@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CAPACITOR_DEBUG</key>
+	<string>$(CAPACITOR_DEBUG)</string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+        <string>Wellora</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+    <false/>
+    <key>UISceneConfigurations</key>
+    <dict>
+      <key>UIWindowSceneSessionRoleApplication</key>
+      <array>
+        <dict>
+            <key>UISceneConfigurationName</key>
+            <string>Default Configuration</string>
+            <key>UISceneDelegateClassName</key>
+            <string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
+            <key>UISceneStoryboardFile</key>
+            <string>Main</string>
+        </dict>
+      </array>
+    </dict>
+	</dict>
+	<key>UILaunchStoryboardName</key>
+	<string>LaunchScreen</string>
+	<key>UIMainStoryboardFile</key>
+	<string>Main</string>
+	<key>UIRequiredDeviceCapabilities</key>
+	<array>
+		<string>armv7</string>
+	</array>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSMotionUsageDescription</key>
+	<string>Wellora uses motion to tilt the figure and the water glass as you move your phone, and to show when you are walking.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Wellora reads your active calories burned, steps, heart rate, and sleep stages from your Apple Watch via Apple Health to power your net metabolic balance and living Bio-Harmony vitality score.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Wellora writes dietary hydration and nutrition into Apple Health so your Apple Watch activity rings stay accurately updated in real time.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Wellora uses your microphone for hands-free voice food logging.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Wellora reads the order screenshot you choose from your photo library to log the meal. Photos stay on your device.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Wellora may save images you choose to export to your photo library.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Wellora uses your location once to find walking and running trails near you. It is not stored or shared.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Wellora uses your camera to scan barcodes on food packages and capture meal photos for automatic nutrition logging.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Wellora transcribes voice meal logging on your device.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.wellora.ios.auth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>app.wellora.ios</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

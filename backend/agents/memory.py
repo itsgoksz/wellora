@@ -56,7 +56,8 @@ def build_meal_context(user_id: int, db: Session) -> str:
     today = date.today()
     meals = db.query(models.MealEntry).filter(
         models.MealEntry.user_id == user_id,
-        func.date(models.MealEntry.created_at) == today
+        models.MealEntry.created_at >= datetime.combine(today, datetime.min.time()),
+        models.MealEntry.created_at < datetime.combine(today, datetime.min.time()) + timedelta(days=1)
     ).all()
     
     if not meals:

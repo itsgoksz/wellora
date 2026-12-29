@@ -1,0 +1,547 @@
+food_name,serving_unit,calories,protein,carbs,fats,fibre,category,diet,source
+Butter Chicken (Murgh Makhani),1 bowl (250g),438,27.0,12.0,31.0,1.5,north_indian,nonveg,wellora_estimated
+Chicken Tikka Masala,1 bowl (250g),365,29.0,13.0,22.0,2.0,north_indian,nonveg,wellora_estimated
+Kadai Chicken,1 bowl (250g),330,28.0,10.0,20.0,2.5,north_indian,nonveg,wellora_estimated
+Chicken Curry (Restaurant Style),1 bowl (250g),310,27.0,9.0,19.0,2.0,north_indian,nonveg,wellora_estimated
+Chicken Korma,1 bowl (250g),420,27.0,11.0,30.0,1.5,north_indian,nonveg,wellora_estimated
+Chicken Do Pyaza,1 bowl (250g),320,27.0,11.0,19.0,2.5,north_indian,nonveg,wellora_estimated
+Chicken Handi,1 bowl (250g),345,28.0,9.0,22.0,2.0,north_indian,nonveg,wellora_estimated
+Chicken Lababdar,1 bowl (250g),400,27.0,12.0,27.0,1.5,north_indian,nonveg,wellora_estimated
+Chicken Chettinad,1 bowl (250g),330,28.0,10.0,20.0,2.5,south_indian,nonveg,wellora_estimated
+Chicken Saagwala,1 bowl (250g),310,28.0,9.0,18.0,3.0,north_indian,nonveg,wellora_estimated
+Mutton Rogan Josh,1 bowl (250g),395,30.0,8.0,27.0,2.0,north_indian,nonveg,wellora_estimated
+Mutton Curry (Restaurant Style),1 bowl (250g),380,30.0,8.0,26.0,2.0,north_indian,nonveg,wellora_estimated
+Mutton Keema,1 bowl (200g),360,27.0,7.0,25.0,2.5,north_indian,nonveg,wellora_estimated
+Keema Matar,1 bowl (200g),340,25.0,10.0,22.0,3.0,north_indian,nonveg,wellora_estimated
+Egg Curry (2 eggs),1 bowl (220g),265,15.0,9.0,19.0,2.0,north_indian,egg,wellora_estimated
+Egg Bhurji (2 eggs),1 serving (150g),235,14.0,5.0,17.0,1.0,north_indian,egg,wellora_estimated
+Anda Masala,1 bowl (220g),280,16.0,10.0,20.0,2.0,north_indian,egg,wellora_estimated
+Fish Curry (Goan),1 bowl (250g),290,26.0,8.0,17.0,1.5,seafood,nonveg,wellora_estimated
+Fish Curry (Bengali Macher Jhol),1 bowl (250g),230,25.0,6.0,12.0,1.0,seafood,nonveg,wellora_estimated
+Prawn Masala,1 bowl (200g),250,24.0,8.0,14.0,1.5,seafood,nonveg,wellora_estimated
+Prawn Curry (Coconut),1 bowl (220g),290,23.0,7.0,19.0,1.5,seafood,nonveg,wellora_estimated
+Fish Fry (Masala),2 pieces (120g),290,24.0,9.0,18.0,1.0,seafood,nonveg,wellora_estimated
+Fish Tikka,6 pieces (150g),220,28.0,4.0,10.0,0.5,tandoor,nonveg,wellora_estimated
+Paneer Butter Masala,1 bowl (250g),420,16.0,14.0,34.0,2.0,north_indian,veg,wellora_estimated
+Kadai Paneer,1 bowl (250g),360,17.0,12.0,27.0,2.5,north_indian,veg,wellora_estimated
+Palak Paneer,1 bowl (250g),310,16.0,11.0,22.0,4.0,north_indian,veg,wellora_estimated
+Shahi Paneer,1 bowl (250g),440,16.0,15.0,35.0,1.5,north_indian,veg,wellora_estimated
+Paneer Tikka Masala,1 bowl (250g),380,18.0,13.0,28.0,2.0,north_indian,veg,wellora_estimated
+Paneer Lababdar,1 bowl (250g),410,16.0,14.0,33.0,1.5,north_indian,veg,wellora_estimated
+Paneer Bhurji,1 serving (180g),330,19.0,7.0,25.0,1.5,north_indian,veg,wellora_estimated
+Matar Paneer,1 bowl (250g),340,16.0,15.0,24.0,4.0,north_indian,veg,wellora_estimated
+Paneer Do Pyaza,1 bowl (250g),350,17.0,13.0,26.0,2.5,north_indian,veg,wellora_estimated
+Malai Kofta,1 bowl (250g),470,11.0,24.0,36.0,3.0,north_indian,veg,wellora_estimated
+Dal Makhani,1 bowl (250g),340,12.0,28.0,20.0,7.0,north_indian,veg,wellora_estimated
+Dal Tadka (Restaurant),1 bowl (250g),230,11.0,27.0,8.0,6.0,north_indian,veg,wellora_estimated
+Dal Fry,1 bowl (250g),220,11.0,26.0,8.0,6.0,north_indian,veg,wellora_estimated
+Dal Palak,1 bowl (250g),200,11.0,25.0,6.0,7.0,north_indian,veg,wellora_estimated
+Chana Masala (Chole),1 bowl (250g),290,13.0,38.0,9.0,11.0,north_indian,veg,wellora_estimated
+Rajma Masala,1 bowl (250g),270,13.0,38.0,7.0,10.0,north_indian,veg,wellora_estimated
+Kadhi Pakora,1 bowl (250g),260,9.0,22.0,15.0,2.0,north_indian,veg,wellora_estimated
+Punjabi Kadhi,1 bowl (250g),180,7.0,15.0,10.0,1.0,north_indian,veg,wellora_estimated
+Aloo Gobi,1 bowl (200g),190,5.0,22.0,9.0,5.0,north_indian,veg,wellora_estimated
+Aloo Matar,1 bowl (200g),210,6.0,26.0,9.0,5.0,north_indian,veg,wellora_estimated
+Jeera Aloo,1 bowl (180g),200,3.0,28.0,9.0,3.0,north_indian,veg,wellora_estimated
+Bhindi Masala,1 bowl (180g),165,4.0,14.0,11.0,4.5,north_indian,veg,wellora_estimated
+Baingan Bharta,1 bowl (200g),180,4.0,14.0,12.0,5.0,north_indian,veg,wellora_estimated
+Mix Veg Curry,1 bowl (220g),210,5.0,20.0,12.0,5.0,north_indian,veg,wellora_estimated
+Veg Kolhapuri,1 bowl (250g),280,7.0,22.0,19.0,5.0,north_indian,veg,wellora_estimated
+Veg Jalfrezi,1 bowl (220g),190,5.0,17.0,11.0,4.0,north_indian,veg,wellora_estimated
+Navratan Korma,1 bowl (250g),370,8.0,27.0,26.0,4.0,north_indian,veg,wellora_estimated
+Mushroom Masala,1 bowl (220g),210,6.0,13.0,15.0,3.0,north_indian,veg,wellora_estimated
+Methi Malai Matar,1 bowl (220g),310,8.0,18.0,23.0,3.0,north_indian,veg,wellora_estimated
+Sarson Ka Saag,1 bowl (200g),210,7.0,14.0,14.0,5.0,north_indian,veg,wellora_estimated
+Dum Aloo (Kashmiri),1 bowl (200g),290,4.0,30.0,17.0,3.5,north_indian,veg,wellora_estimated
+Tawa Roti,1 piece (40g),110,3.5,21.0,1.0,3.0,breads,veg,wellora_estimated
+Butter Roti,1 piece (45g),150,3.5,21.0,6.0,3.0,breads,veg,wellora_estimated
+Plain Naan,1 piece (90g),260,7.0,47.0,4.5,2.0,breads,veg,wellora_estimated
+Butter Naan,1 piece (100g),320,7.0,47.0,11.0,2.0,breads,veg,wellora_estimated
+Garlic Naan,1 piece (100g),310,7.0,46.0,10.0,2.0,breads,veg,wellora_estimated
+Cheese Naan,1 piece (120g),400,13.0,48.0,17.0,2.0,breads,veg,wellora_estimated
+Tandoori Roti,1 piece (50g),120,4.0,24.0,1.0,3.5,breads,veg,wellora_estimated
+Missi Roti,1 piece (60g),160,6.0,26.0,3.5,4.0,breads,veg,wellora_estimated
+Lachha Paratha,1 piece (80g),290,6.0,38.0,12.0,3.0,breads,veg,wellora_estimated
+Aloo Paratha,1 piece (120g),290,6.0,42.0,11.0,3.5,breads,veg,wellora_estimated
+Paneer Paratha,1 piece (130g),330,11.0,38.0,15.0,3.0,breads,veg,wellora_estimated
+Gobi Paratha,1 piece (120g),270,6.0,38.0,11.0,4.0,breads,veg,wellora_estimated
+Plain Paratha,1 piece (70g),230,5.0,31.0,9.0,3.0,breads,veg,wellora_estimated
+Amritsari Kulcha (Aloo),1 piece (130g),340,8.0,55.0,10.0,3.0,breads,veg,wellora_estimated
+Bhatura,1 piece (80g),290,6.0,38.0,13.0,1.5,breads,veg,wellora_estimated
+Poori,1 piece (30g),110,2.0,13.0,5.5,1.0,breads,veg,wellora_estimated
+Malabar Parotta,1 piece (90g),300,5.0,40.0,13.0,1.5,breads,veg,wellora_estimated
+Rumali Roti,1 piece (45g),120,3.5,23.0,1.5,1.0,breads,veg,wellora_estimated
+Chicken Biryani (Restaurant),1 plate (350g),580,32.0,68.0,19.0,3.0,biryani_rice,nonveg,wellora_estimated
+Hyderabadi Chicken Dum Biryani,1 plate (350g),610,33.0,66.0,23.0,3.0,biryani_rice,nonveg,wellora_estimated
+Mutton Biryani,1 plate (350g),650,34.0,65.0,27.0,3.0,biryani_rice,nonveg,wellora_estimated
+Egg Biryani,1 plate (330g),520,20.0,66.0,18.0,3.0,biryani_rice,egg,wellora_estimated
+Veg Biryani,1 plate (330g),470,10.0,70.0,16.0,5.0,biryani_rice,veg,wellora_estimated
+Paneer Biryani,1 plate (350g),560,18.0,68.0,24.0,4.0,biryani_rice,veg,wellora_estimated
+Prawn Biryani,1 plate (350g),540,27.0,68.0,17.0,3.0,biryani_rice,nonveg,wellora_estimated
+Lucknowi Chicken Biryani,1 plate (350g),590,31.0,66.0,22.0,3.0,biryani_rice,nonveg,wellora_estimated
+Kolkata Chicken Biryani (with Potato & Egg),1 plate (380g),650,32.0,78.0,22.0,4.0,biryani_rice,nonveg,wellora_estimated
+Ambur Chicken Biryani,1 plate (350g),600,32.0,68.0,21.0,3.0,biryani_rice,nonveg,wellora_estimated
+Thalappakatti Chicken Biryani,1 plate (350g),620,32.0,66.0,24.0,3.0,biryani_rice,nonveg,wellora_estimated
+Chicken Fried Rice,1 plate (300g),520,20.0,70.0,18.0,2.0,indo_chinese,nonveg,wellora_estimated
+Veg Fried Rice,1 plate (300g),430,9.0,68.0,14.0,3.0,indo_chinese,veg,wellora_estimated
+Egg Fried Rice,1 plate (300g),480,15.0,68.0,17.0,2.0,indo_chinese,egg,wellora_estimated
+Schezwan Fried Rice,1 plate (300g),520,10.0,70.0,20.0,3.0,indo_chinese,veg,wellora_estimated
+Jeera Rice,1 plate (200g),290,5.0,50.0,8.0,2.0,biryani_rice,veg,wellora_estimated
+Steamed Basmati Rice,1 plate (200g),260,5.0,57.0,0.5,1.0,biryani_rice,veg,wellora_estimated
+Plain Rice (Cooked),1 katori (150g),195,4.0,43.0,0.4,0.6,biryani_rice,veg,wellora_estimated
+Veg Pulao,1 plate (250g),380,8.0,58.0,13.0,4.0,biryani_rice,veg,wellora_estimated
+Peas Pulao,1 plate (250g),370,8.0,58.0,12.0,4.0,biryani_rice,veg,wellora_estimated
+Khichdi (Dal Khichdi),1 bowl (250g),310,11.0,50.0,7.0,5.0,biryani_rice,veg,wellora_estimated
+Curd Rice,1 bowl (250g),290,8.0,40.0,11.0,1.5,south_indian,veg,wellora_estimated
+Lemon Rice,1 plate (220g),350,6.0,58.0,11.0,2.0,south_indian,veg,wellora_estimated
+Tamarind Rice (Puliyogare),1 plate (220g),380,6.0,60.0,13.0,3.0,south_indian,veg,wellora_estimated
+Tomato Rice,1 plate (250g),340,6.0,58.0,9.0,3.0,south_indian,veg,wellora_estimated
+Coconut Rice,1 plate (220g),400,6.0,56.0,17.0,3.0,south_indian,veg,wellora_estimated
+Bisi Bele Bath,1 bowl (300g),420,12.0,60.0,15.0,7.0,south_indian,veg,wellora_estimated
+Ven Pongal,1 bowl (250g),340,10.0,50.0,11.0,3.0,south_indian,veg,wellora_estimated
+Rajma Chawal,1 plate (400g),520,18.0,88.0,9.0,13.0,north_indian,veg,wellora_estimated
+Chole Bhature,1 plate (2 bhature + chole),780,22.0,95.0,35.0,13.0,north_indian,veg,wellora_estimated
+Chole Kulche,1 plate (2 kulcha + chole),690,21.0,100.0,22.0,12.0,north_indian,veg,wellora_estimated
+Pav Bhaji,1 plate (2 pav + bhaji),560,13.0,78.0,22.0,8.0,street_food,veg,wellora_estimated
+Masala Dosa,1 piece (200g),390,8.0,58.0,14.0,4.0,south_indian,veg,wellora_estimated
+Plain Dosa,1 piece (100g),170,4.0,28.0,4.5,1.5,south_indian,veg,wellora_estimated
+Ghee Roast Dosa,1 piece (130g),290,5.0,36.0,14.0,1.5,south_indian,veg,wellora_estimated
+Paper Dosa,1 piece (130g),250,4.0,36.0,9.0,1.5,south_indian,veg,wellora_estimated
+Mysore Masala Dosa,1 piece (220g),440,9.0,58.0,19.0,4.0,south_indian,veg,wellora_estimated
+Rava Dosa,1 piece (120g),250,5.0,35.0,10.0,2.0,south_indian,veg,wellora_estimated
+Onion Rava Masala Dosa,1 piece (220g),400,8.0,55.0,16.0,4.0,south_indian,veg,wellora_estimated
+Set Dosa,3 pieces (180g),330,7.0,52.0,10.0,2.0,south_indian,veg,wellora_estimated
+Cheese Dosa,1 piece (160g),390,13.0,34.0,22.0,2.0,south_indian,veg,wellora_estimated
+Paneer Dosa,1 piece (220g),470,15.0,52.0,22.0,3.0,south_indian,veg,wellora_estimated
+Egg Dosa,1 piece (150g),280,10.0,28.0,14.0,1.5,south_indian,egg,wellora_estimated
+Neer Dosa,2 pieces (100g),150,3.0,30.0,1.5,1.0,south_indian,veg,wellora_estimated
+Idli,2 pieces (100g),140,4.0,28.0,0.5,1.5,south_indian,veg,wellora_estimated
+Ghee Podi Idli,2 pieces (120g),290,5.0,34.0,14.0,2.0,south_indian,veg,wellora_estimated
+Rava Idli,2 pieces (120g),190,5.0,30.0,5.5,1.5,south_indian,veg,wellora_estimated
+Thatte Idli,1 piece (130g),210,6.0,42.0,1.0,2.0,south_indian,veg,wellora_estimated
+Idli Sambar (2 idli),1 plate (250g),230,8.0,42.0,3.0,5.0,south_indian,veg,wellora_estimated
+Medu Vada,2 pieces (100g),290,9.0,27.0,16.0,3.0,south_indian,veg,wellora_estimated
+Sambar Vada,2 vada + sambar (250g),360,12.0,40.0,17.0,6.0,south_indian,veg,wellora_estimated
+Curd Vada (Dahi Vada),1 plate (200g),270,9.0,30.0,13.0,3.0,street_food,veg,wellora_estimated
+Uttapam (Onion),1 piece (180g),280,7.0,42.0,9.0,3.0,south_indian,veg,wellora_estimated
+Uttapam (Tomato Onion),1 piece (180g),270,7.0,41.0,8.5,3.0,south_indian,veg,wellora_estimated
+Appam,2 pieces (120g),220,4.0,42.0,3.0,1.5,south_indian,veg,wellora_estimated
+Idiyappam (String Hoppers),3 pieces (150g),230,4.0,50.0,1.0,2.0,south_indian,veg,wellora_estimated
+Puttu with Kadala Curry,1 plate (250g),390,13.0,68.0,7.0,8.0,south_indian,veg,wellora_estimated
+Upma,1 bowl (200g),250,6.0,36.0,9.0,3.0,south_indian,veg,wellora_estimated
+Poha (Maharashtrian),1 plate (200g),270,6.0,44.0,8.0,3.0,breakfast,veg,wellora_estimated
+Indori Poha,1 plate (200g),280,6.0,46.0,8.0,3.0,breakfast,veg,wellora_estimated
+Sabudana Khichdi,1 plate (200g),390,5.0,62.0,14.0,2.0,breakfast,veg,wellora_estimated
+Sabudana Vada,2 pieces (100g),310,4.0,40.0,15.0,1.5,breakfast,veg,wellora_estimated
+Besan Chilla,2 pieces (140g),230,11.0,28.0,8.0,5.0,breakfast,veg,wellora_estimated
+Moong Dal Chilla,2 pieces (140g),210,12.0,26.0,6.0,5.0,breakfast,veg,wellora_estimated
+Masala Oats,1 bowl (200g),190,7.0,31.0,4.0,5.0,breakfast,veg,wellora_estimated
+Vegetable Daliya,1 bowl (200g),210,7.0,36.0,4.0,6.0,breakfast,veg,wellora_estimated
+Misal Pav,1 plate (misal + 2 pav),520,17.0,68.0,20.0,11.0,street_food,veg,wellora_estimated
+Thalipeeth,2 pieces (120g),290,8.0,42.0,10.0,6.0,breakfast,veg,wellora_estimated
+Dhokla (Khaman),4 pieces (120g),190,7.0,30.0,4.5,2.0,breakfast,veg,wellora_estimated
+Khandvi,1 plate (100g),160,6.0,18.0,7.0,1.5,breakfast,veg,wellora_estimated
+Thepla,2 pieces (80g),230,6.0,32.0,9.0,4.0,breakfast,veg,wellora_estimated
+Fafda Jalebi,1 plate (150g),520,9.0,68.0,24.0,2.0,street_food,veg,wellora_estimated
+Bread Omelette,1 serving (2 eggs + 2 bread),360,17.0,28.0,19.0,2.0,breakfast,egg,wellora_estimated
+Masala Omelette (2 eggs),1 serving (140g),215,13.0,3.0,17.0,0.5,egg_nonveg,egg,wellora_estimated
+Boiled Eggs (2),2 eggs (100g),155,13.0,1.0,11.0,0.0,egg_nonveg,egg,wellora_estimated
+Egg Roll (Kathi),1 roll (180g),430,16.0,42.0,22.0,2.0,rolls_wraps,egg,wellora_estimated
+Chicken Kathi Roll,1 roll (200g),470,24.0,44.0,22.0,2.0,rolls_wraps,nonveg,wellora_estimated
+Paneer Kathi Roll,1 roll (200g),490,17.0,45.0,27.0,3.0,rolls_wraps,veg,wellora_estimated
+Veg Kathi Roll,1 roll (180g),380,8.0,48.0,17.0,4.0,rolls_wraps,veg,wellora_estimated
+Mutton Seekh Kebab Roll,1 roll (200g),510,25.0,44.0,26.0,2.0,rolls_wraps,nonveg,wellora_estimated
+Chicken Frankie,1 roll (200g),450,22.0,45.0,20.0,2.0,rolls_wraps,nonveg,wellora_estimated
+Aloo Tikki Burger,1 burger (170g),380,9.0,52.0,15.0,4.0,pizza_burger,veg,wellora_estimated
+Veg Burger,1 burger (170g),390,10.0,50.0,17.0,3.5,pizza_burger,veg,wellora_estimated
+Chicken Burger,1 burger (190g),430,22.0,44.0,18.0,2.5,pizza_burger,nonveg,wellora_estimated
+Zinger Chicken Burger,1 burger (210g),520,24.0,46.0,26.0,2.5,pizza_burger,nonveg,wellora_estimated
+Paneer Burger,1 burger (200g),480,16.0,48.0,25.0,3.0,pizza_burger,veg,wellora_estimated
+Cheese Burger (Veg),1 burger (190g),440,13.0,50.0,21.0,3.0,pizza_burger,veg,wellora_estimated
+Margherita Pizza (Regular),1 slice (~90g),215,9.0,27.0,8.0,1.5,pizza_burger,veg,wellora_estimated
+Veg Supreme Pizza (Regular),1 slice (~100g),230,9.0,28.0,9.0,2.0,pizza_burger,veg,wellora_estimated
+Paneer Tikka Pizza (Regular),1 slice (~105g),250,10.0,28.0,11.0,2.0,pizza_burger,veg,wellora_estimated
+Peppy Paneer Pizza (Regular),1 slice (~105g),255,10.0,28.0,11.0,2.0,pizza_burger,veg,wellora_estimated
+Farmhouse Pizza (Regular),1 slice (~100g),235,9.0,28.0,9.5,2.0,pizza_burger,veg,wellora_estimated
+Chicken Tikka Pizza (Regular),1 slice (~105g),250,13.0,27.0,10.0,1.5,pizza_burger,nonveg,wellora_estimated
+Pepperoni Pizza (Regular),1 slice (~100g),270,12.0,27.0,13.0,1.5,pizza_burger,nonveg,wellora_estimated
+Cheese Burst Pizza,1 slice (~120g),320,13.0,32.0,15.0,1.5,pizza_burger,veg,wellora_estimated
+Garlic Bread (4 pieces),1 serving (100g),330,8.0,40.0,15.0,2.0,pizza_burger,veg,wellora_estimated
+Cheese Garlic Bread (4 pieces),1 serving (130g),420,14.0,42.0,21.0,2.0,pizza_burger,veg,wellora_estimated
+Veg Grilled Sandwich,1 sandwich (160g),330,10.0,45.0,12.0,4.0,pizza_burger,veg,wellora_estimated
+Paneer Grilled Sandwich,1 sandwich (180g),400,16.0,42.0,19.0,3.0,pizza_burger,veg,wellora_estimated
+Chicken Grilled Sandwich,1 sandwich (180g),380,21.0,40.0,15.0,3.0,pizza_burger,nonveg,wellora_estimated
+Bombay Masala Sandwich,1 sandwich (170g),350,9.0,48.0,14.0,4.0,street_food,veg,wellora_estimated
+Cheese Chilli Toast,2 slices (120g),360,12.0,36.0,19.0,2.0,street_food,veg,wellora_estimated
+French Fries (Regular),1 serving (100g),312,3.4,41.0,15.0,3.8,pizza_burger,veg,wellora_estimated
+Peri Peri Fries,1 serving (110g),340,3.5,42.0,17.0,4.0,pizza_burger,veg,wellora_estimated
+Chicken Nuggets (6 pcs),1 serving (110g),280,15.0,18.0,17.0,1.0,pizza_burger,nonveg,wellora_estimated
+Fried Chicken (2 pieces),1 serving (180g),480,34.0,18.0,29.0,1.0,pizza_burger,nonveg,wellora_estimated
+"Chicken Wings (6 pcs, Fried)",1 serving (180g),520,36.0,14.0,35.0,0.5,pizza_burger,nonveg,wellora_estimated
+Veg Hakka Noodles,1 plate (300g),440,10.0,68.0,15.0,4.0,indo_chinese,veg,wellora_estimated
+Chicken Hakka Noodles,1 plate (320g),510,22.0,66.0,17.0,3.0,indo_chinese,nonveg,wellora_estimated
+Egg Hakka Noodles,1 plate (310g),480,16.0,67.0,16.0,3.0,indo_chinese,egg,wellora_estimated
+Schezwan Noodles,1 plate (300g),470,10.0,68.0,17.0,4.0,indo_chinese,veg,wellora_estimated
+Singapore Noodles,1 plate (300g),450,12.0,66.0,15.0,4.0,indo_chinese,veg,wellora_estimated
+Veg Manchurian (Gravy),1 bowl (250g),320,7.0,33.0,18.0,4.0,indo_chinese,veg,wellora_estimated
+Veg Manchurian (Dry),1 plate (200g),340,7.0,36.0,19.0,4.0,indo_chinese,veg,wellora_estimated
+Gobi Manchurian (Dry),1 plate (200g),310,6.0,34.0,17.0,4.0,indo_chinese,veg,wellora_estimated
+Chicken Manchurian (Gravy),1 bowl (250g),360,22.0,24.0,19.0,2.0,indo_chinese,nonveg,wellora_estimated
+Chilli Chicken (Dry),1 plate (220g),390,28.0,17.0,23.0,2.0,indo_chinese,nonveg,wellora_estimated
+Chilli Chicken (Gravy),1 bowl (250g),350,26.0,18.0,19.0,2.0,indo_chinese,nonveg,wellora_estimated
+Chilli Paneer (Dry),1 plate (200g),390,17.0,18.0,28.0,2.0,indo_chinese,veg,wellora_estimated
+Chilli Paneer (Gravy),1 bowl (250g),360,16.0,19.0,25.0,2.0,indo_chinese,veg,wellora_estimated
+Chicken 65,1 plate (180g),380,26.0,14.0,24.0,1.0,indo_chinese,nonveg,wellora_estimated
+Chicken Lollipop (4 pcs),1 serving (160g),420,26.0,18.0,27.0,0.5,indo_chinese,nonveg,wellora_estimated
+Dragon Chicken,1 plate (200g),430,24.0,24.0,26.0,1.5,indo_chinese,nonveg,wellora_estimated
+Honey Chilli Potato,1 plate (180g),390,4.0,50.0,19.0,4.0,indo_chinese,veg,wellora_estimated
+Crispy Corn,1 plate (150g),330,5.0,40.0,17.0,3.0,indo_chinese,veg,wellora_estimated
+"Spring Rolls (Veg, 4 pcs)",1 serving (140g),340,7.0,42.0,16.0,3.0,indo_chinese,veg,wellora_estimated
+"Veg Momos (Steamed, 6 pcs)",1 plate (150g),210,6.0,36.0,4.0,3.0,indo_chinese,veg,wellora_estimated
+"Chicken Momos (Steamed, 6 pcs)",1 plate (150g),240,14.0,30.0,7.0,1.5,indo_chinese,nonveg,wellora_estimated
+"Paneer Momos (Steamed, 6 pcs)",1 plate (150g),270,11.0,31.0,11.0,2.0,indo_chinese,veg,wellora_estimated
+"Veg Momos (Fried, 6 pcs)",1 plate (160g),340,7.0,38.0,18.0,3.0,indo_chinese,veg,wellora_estimated
+"Chicken Momos (Fried, 6 pcs)",1 plate (160g),370,15.0,32.0,20.0,1.5,indo_chinese,nonveg,wellora_estimated
+Tandoori Chicken (Half),4 pieces (250g),370,42.0,6.0,20.0,1.0,tandoor,nonveg,wellora_estimated
+Chicken Tikka (6 pcs),1 serving (180g),270,34.0,6.0,12.0,1.0,tandoor,nonveg,wellora_estimated
+Chicken Malai Tikka (6 pcs),1 serving (180g),330,32.0,6.0,20.0,0.5,tandoor,nonveg,wellora_estimated
+Afghani Chicken (6 pcs),1 serving (180g),340,31.0,7.0,21.0,0.5,tandoor,nonveg,wellora_estimated
+Chicken Seekh Kebab (4 pcs),1 serving (160g),290,27.0,6.0,17.0,1.0,tandoor,nonveg,wellora_estimated
+Mutton Seekh Kebab (4 pcs),1 serving (160g),370,26.0,6.0,27.0,1.0,tandoor,nonveg,wellora_estimated
+Reshmi Kebab (6 pcs),1 serving (180g),320,30.0,6.0,19.0,0.5,tandoor,nonveg,wellora_estimated
+Paneer Tikka (6 pcs),1 serving (180g),370,19.0,10.0,28.0,2.0,tandoor,veg,wellora_estimated
+Hariyali Paneer Tikka (6 pcs),1 serving (180g),350,19.0,10.0,26.0,2.0,tandoor,veg,wellora_estimated
+Tandoori Mushroom (6 pcs),1 serving (150g),140,6.0,9.0,9.0,2.0,tandoor,veg,wellora_estimated
+Tandoori Gobi,1 serving (180g),190,6.0,17.0,11.0,4.0,tandoor,veg,wellora_estimated
+Hara Bhara Kebab (4 pcs),1 serving (160g),280,8.0,28.0,15.0,5.0,tandoor,veg,wellora_estimated
+Dahi Ke Kebab (4 pcs),1 serving (140g),290,10.0,20.0,19.0,2.0,tandoor,veg,wellora_estimated
+Veg Seekh Kebab (4 pcs),1 serving (160g),260,8.0,24.0,15.0,4.0,tandoor,veg,wellora_estimated
+Samosa (Aloo),1 piece (80g),260,4.0,28.0,15.0,2.5,snacks,veg,wellora_estimated
+Samosa Chaat,1 plate (200g),420,10.0,48.0,21.0,6.0,street_food,veg,wellora_estimated
+Kachori (Moong Dal),1 piece (60g),200,4.0,20.0,12.0,2.0,snacks,veg,wellora_estimated
+Raj Kachori,1 piece (220g),440,10.0,55.0,20.0,6.0,street_food,veg,wellora_estimated
+Aloo Tikki (2 pcs),1 serving (140g),250,4.0,32.0,12.0,3.0,street_food,veg,wellora_estimated
+Aloo Tikki Chaat,1 plate (220g),330,8.0,42.0,15.0,5.0,street_food,veg,wellora_estimated
+Pani Puri (6 pcs),1 plate (150g),190,3.0,34.0,5.0,3.0,street_food,veg,wellora_estimated
+Sev Puri (6 pcs),1 plate (150g),340,7.0,38.0,18.0,4.0,street_food,veg,wellora_estimated
+Bhel Puri,1 plate (150g),260,6.0,40.0,9.0,4.0,street_food,veg,wellora_estimated
+Dahi Puri (6 pcs),1 plate (170g),290,8.0,40.0,11.0,3.0,street_food,veg,wellora_estimated
+Papdi Chaat,1 plate (180g),330,8.0,40.0,15.0,4.0,street_food,veg,wellora_estimated
+Dahi Bhalla,1 plate (200g),280,9.0,32.0,12.0,3.0,street_food,veg,wellora_estimated
+Ragda Pattice,1 plate (250g),340,12.0,52.0,9.0,9.0,street_food,veg,wellora_estimated
+Vada Pav,1 piece (130g),290,6.0,40.0,12.0,3.0,street_food,veg,wellora_estimated
+Dabeli,1 piece (120g),290,6.0,42.0,11.0,4.0,street_food,veg,wellora_estimated
+Kolkata Egg Roll,1 roll (170g),420,15.0,40.0,22.0,2.0,street_food,egg,wellora_estimated
+Jhalmuri,1 plate (100g),190,5.0,31.0,5.0,3.0,street_food,veg,wellora_estimated
+Corn Chaat (Masala Corn),1 cup (150g),190,5.0,31.0,6.0,4.0,street_food,veg,wellora_estimated
+"Pakora (Onion, 6 pcs)",1 plate (100g),290,7.0,28.0,17.0,3.0,snacks,veg,wellora_estimated
+Mirchi Bajji (3 pcs),1 serving (100g),260,5.0,24.0,16.0,3.0,snacks,veg,wellora_estimated
+Bread Pakora,1 piece (100g),290,7.0,30.0,15.0,2.0,snacks,veg,wellora_estimated
+Paneer Pakora (6 pcs),1 plate (120g),340,12.0,20.0,23.0,2.0,snacks,veg,wellora_estimated
+Masala Papad,1 piece (40g),110,5.0,12.0,5.0,2.0,snacks,veg,wellora_estimated
+Roasted Papad,1 piece (15g),45,3.0,7.0,0.5,1.0,snacks,veg,wellora_estimated
+Fried Papad,1 piece (15g),70,3.0,7.0,3.5,1.0,snacks,veg,wellora_estimated
+Mixture / Namkeen,1 handful (30g),160,4.0,15.0,9.0,2.0,snacks,veg,wellora_estimated
+Peanut Chikki,1 piece (25g),120,3.0,15.0,5.5,1.0,sweets,veg,wellora_estimated
+Roasted Chana,1 handful (30g),110,6.0,18.0,2.0,5.0,snacks,veg,wellora_estimated
+Makhana Roasted,1 bowl (30g),110,3.5,22.0,1.0,1.5,snacks,veg,wellora_estimated
+Gulab Jamun,2 pieces (80g),290,4.0,45.0,11.0,0.5,sweets,veg,wellora_estimated
+Rasgulla,2 pieces (100g),190,4.0,42.0,1.0,0.0,sweets,veg,wellora_estimated
+Rasmalai,2 pieces (150g),330,10.0,36.0,16.0,0.0,sweets,veg,wellora_estimated
+Jalebi,2 pieces (60g),260,2.0,42.0,10.0,0.5,sweets,veg,wellora_estimated
+Kaju Katli,2 pieces (30g),150,3.0,18.0,7.5,0.5,sweets,veg,wellora_estimated
+Besan Ladoo,1 piece (40g),190,4.0,20.0,10.5,1.5,sweets,veg,wellora_estimated
+Motichoor Ladoo,1 piece (40g),180,2.0,25.0,8.0,0.5,sweets,veg,wellora_estimated
+Soan Papdi,1 piece (30g),150,2.0,18.0,8.0,0.5,sweets,veg,wellora_estimated
+Gajar Halwa,1 katori (130g),290,5.0,36.0,14.0,2.5,sweets,veg,wellora_estimated
+Moong Dal Halwa,1 katori (100g),340,6.0,36.0,20.0,1.5,sweets,veg,wellora_estimated
+Sooji Halwa (Sheera),1 katori (110g),280,4.0,40.0,12.0,1.0,sweets,veg,wellora_estimated
+Kheer (Rice),1 katori (150g),240,6.0,36.0,8.0,0.5,sweets,veg,wellora_estimated
+Payasam (Semiya),1 katori (150g),260,5.0,40.0,9.0,0.5,sweets,veg,wellora_estimated
+Kulfi,1 piece (80g),190,5.0,22.0,9.0,0.0,sweets,veg,wellora_estimated
+Falooda,1 glass (300g),370,7.0,62.0,11.0,1.0,sweets,veg,wellora_estimated
+Mysore Pak,1 piece (35g),190,2.0,15.0,13.5,0.5,sweets,veg,wellora_estimated
+Badam Halwa,1 katori (100g),420,7.0,40.0,26.0,2.0,sweets,veg,wellora_estimated
+Shrikhand,1 katori (100g),210,6.0,31.0,7.0,0.0,sweets,veg,wellora_estimated
+Basundi,1 katori (150g),260,7.0,32.0,11.0,0.0,sweets,veg,wellora_estimated
+Mishti Doi,1 cup (100g),160,4.0,23.0,6.0,0.0,sweets,veg,wellora_estimated
+Sandesh,2 pieces (60g),150,6.0,18.0,6.0,0.0,sweets,veg,wellora_estimated
+Chocolate Brownie (with Ice Cream),1 serving (180g),520,7.0,65.0,26.0,3.0,desserts,veg,wellora_estimated
+Brownie,1 piece (80g),340,4.0,40.0,19.0,2.0,desserts,veg,wellora_estimated
+Chocolate Lava Cake,1 piece (100g),380,5.0,44.0,21.0,2.0,desserts,veg,wellora_estimated
+Chocolate Cake,1 slice (100g),370,5.0,50.0,17.0,2.0,desserts,veg,wellora_estimated
+Black Forest Pastry,1 piece (100g),310,4.0,40.0,15.0,1.0,desserts,veg,wellora_estimated
+Cheesecake,1 slice (110g),400,7.0,34.0,27.0,0.5,desserts,veg,wellora_estimated
+Vanilla Ice Cream,1 scoop (70g),140,2.5,16.0,7.0,0.0,desserts,veg,wellora_estimated
+Chocolate Ice Cream,1 scoop (70g),150,2.5,18.0,8.0,1.0,desserts,veg,wellora_estimated
+Masala Chai,1 cup (150ml),90,2.5,13.0,3.0,0.0,beverages,veg,wellora_estimated
+Cutting Chai,1 glass (100ml),65,2.0,9.0,2.5,0.0,beverages,veg,wellora_estimated
+Chai (No Sugar),1 cup (150ml),55,2.5,5.0,2.5,0.0,beverages,veg,wellora_estimated
+Filter Coffee (with Milk & Sugar),1 cup (150ml),90,3.0,12.0,3.0,0.0,beverages,veg,wellora_estimated
+Black Coffee (No Sugar),1 cup (200ml),5,0.3,1.0,0.0,0.0,beverages,veg,wellora_estimated
+Cappuccino (Regular),1 cup (240ml),120,6.0,10.0,6.0,0.0,beverages,veg,wellora_estimated
+Café Latte (Regular),1 cup (240ml),150,8.0,13.0,7.0,0.0,beverages,veg,wellora_estimated
+Cold Coffee,1 glass (300ml),230,6.0,35.0,7.0,0.0,beverages,veg,wellora_estimated
+Cold Coffee with Ice Cream,1 glass (350ml),340,8.0,48.0,13.0,0.0,beverages,veg,wellora_estimated
+Iced Latte,1 glass (300ml),140,7.0,12.0,7.0,0.0,beverages,veg,wellora_estimated
+Frappe (Mocha),1 glass (350ml),380,6.0,58.0,14.0,1.0,beverages,veg,wellora_estimated
+Hot Chocolate,1 cup (240ml),220,7.0,30.0,8.0,2.0,beverages,veg,wellora_estimated
+Green Tea (No Sugar),1 cup (200ml),2,0.0,0.5,0.0,0.0,beverages,veg,wellora_estimated
+Sweet Lassi,1 glass (250ml),220,7.0,34.0,6.0,0.0,beverages,veg,wellora_estimated
+Salted Lassi,1 glass (250ml),130,7.0,11.0,6.0,0.0,beverages,veg,wellora_estimated
+Mango Lassi,1 glass (250ml),250,7.0,42.0,6.0,0.5,beverages,veg,wellora_estimated
+Chaas (Buttermilk),1 glass (250ml),60,3.0,6.0,2.5,0.0,beverages,veg,wellora_estimated
+Masala Chaas,1 glass (250ml),65,3.0,7.0,2.5,0.0,beverages,veg,wellora_estimated
+Fresh Lime Soda (Sweet),1 glass (250ml),90,0.0,23.0,0.0,0.0,beverages,veg,wellora_estimated
+Fresh Lime Soda (Salted),1 glass (250ml),15,0.0,4.0,0.0,0.0,beverages,veg,wellora_estimated
+Jaljeera,1 glass (250ml),30,0.5,7.0,0.0,0.5,beverages,veg,wellora_estimated
+Coconut Water,1 glass (250ml),50,0.5,12.0,0.3,0.0,beverages,veg,wellora_estimated
+Sugarcane Juice,1 glass (250ml),180,0.0,45.0,0.0,0.0,beverages,veg,wellora_estimated
+Orange Juice (Fresh),1 glass (250ml),110,2.0,26.0,0.5,0.5,beverages,veg,wellora_estimated
+Watermelon Juice,1 glass (250ml),80,1.5,19.0,0.3,0.5,beverages,veg,wellora_estimated
+Mango Shake,1 glass (300ml),290,8.0,48.0,8.0,1.0,beverages,veg,wellora_estimated
+Banana Shake,1 glass (300ml),260,8.0,40.0,8.0,2.0,beverages,veg,wellora_estimated
+Chocolate Milkshake,1 glass (300ml),330,9.0,48.0,12.0,1.0,beverages,veg,wellora_estimated
+Oreo Milkshake,1 glass (350ml),420,9.0,60.0,16.0,1.0,beverages,veg,wellora_estimated
+Rose Milk,1 glass (250ml),190,6.0,30.0,5.0,0.0,beverages,veg,wellora_estimated
+Badam Milk,1 glass (250ml),210,8.0,26.0,8.0,1.0,beverages,veg,wellora_estimated
+Haldi Doodh (Turmeric Milk),1 glass (250ml),150,8.0,13.0,7.0,0.0,beverages,veg,wellora_estimated
+Cola / Soft Drink (Can),1 can (330ml),140,0.0,35.0,0.0,0.0,beverages,veg,wellora_estimated
+Thums Up / Pepsi (600ml),1 bottle (600ml),250,0.0,63.0,0.0,0.0,beverages,veg,wellora_estimated
+Beer (Regular),1 pint (500ml),215,1.5,17.0,0.0,0.0,beverages,veg,wellora_estimated
+"Veg Thali (North Indian, Restaurant)",1 thali,820,24.0,115.0,28.0,14.0,thali_combo,veg,wellora_estimated
+Veg Thali (Gujarati),1 thali,880,24.0,120.0,31.0,15.0,thali_combo,veg,wellora_estimated
+"South Indian Meals (Veg, Unlimited Plate)",1 plate,780,20.0,125.0,22.0,12.0,thali_combo,veg,wellora_estimated
+Rajasthani Thali (Dal Baati Churma),1 thali,1050,25.0,125.0,50.0,14.0,thali_combo,veg,wellora_estimated
+Non-Veg Thali (Chicken),1 thali,900,40.0,105.0,33.0,9.0,thali_combo,nonveg,wellora_estimated
+Dal Baati Churma,1 serving (3 baati),780,18.0,92.0,36.0,9.0,north_indian,veg,wellora_estimated
+Litti Chokha,2 pieces + chokha,420,12.0,60.0,14.0,9.0,north_indian,veg,wellora_estimated
+Pav Bhaji (Extra Butter),1 plate (2 pav + bhaji),640,13.0,78.0,31.0,8.0,street_food,veg,wellora_estimated
+"Veg Sandwich (Cold, Mumbai)",1 sandwich (150g),280,7.0,38.0,11.0,4.0,street_food,veg,wellora_estimated
+Mix Veg Raita,1 katori (120g),80,4.0,7.0,4.0,1.0,north_indian,veg,wellora_estimated
+Boondi Raita,1 katori (120g),110,4.0,10.0,6.0,0.5,north_indian,veg,wellora_estimated
+Plain Curd (Dahi),1 katori (100g),60,3.5,4.5,3.0,0.0,north_indian,veg,wellora_estimated
+Green Salad,1 plate (120g),35,1.5,7.0,0.3,2.5,healthy,veg,wellora_estimated
+Kachumber Salad,1 plate (120g),45,1.5,9.0,0.5,2.5,healthy,veg,wellora_estimated
+Sprouts Salad,1 bowl (150g),150,10.0,22.0,2.0,6.0,healthy,veg,wellora_estimated
+Chicken Salad (Grilled),1 bowl (250g),280,30.0,12.0,13.0,4.0,healthy,nonveg,wellora_estimated
+Paneer Salad Bowl,1 bowl (250g),320,18.0,16.0,20.0,4.0,healthy,veg,wellora_estimated
+Quinoa Veg Bowl,1 bowl (300g),390,13.0,58.0,11.0,8.0,healthy,veg,wellora_estimated
+Grilled Chicken Bowl (Rice & Veggies),1 bowl (400g),520,40.0,58.0,13.0,6.0,healthy,nonveg,wellora_estimated
+Greek Yogurt Bowl with Fruits,1 bowl (200g),190,12.0,26.0,4.0,2.0,healthy,veg,wellora_estimated
+Overnight Oats,1 jar (250g),330,12.0,46.0,11.0,7.0,healthy,veg,wellora_estimated
+Protein Shake (1 Scoop Whey in Water),1 glass (300ml),125,24.0,3.0,1.5,0.0,healthy,veg,wellora_estimated
+Peanut Butter Toast (2 slices),2 slices (90g),340,13.0,36.0,17.0,5.0,healthy,veg,wellora_estimated
+Avocado Toast (2 slices),2 slices (160g),360,9.0,38.0,20.0,10.0,healthy,veg,wellora_estimated
+Egg White Omelette (4 whites),1 serving (140g),90,18.0,1.0,0.5,0.0,healthy,egg,wellora_estimated
+Chicken Tikka Wrap,1 wrap (220g),450,28.0,46.0,17.0,3.0,rolls_wraps,nonveg,wellora_estimated
+Paneer Tikka Wrap,1 wrap (220g),480,19.0,48.0,22.0,4.0,rolls_wraps,veg,wellora_estimated
+Veg Wrap,1 wrap (200g),370,9.0,48.0,15.0,4.0,rolls_wraps,veg,wellora_estimated
+Subway Veg Delite 6-inch (Approx.),1 sub (6 inch),260,9.0,44.0,3.5,5.0,rolls_wraps,veg,wellora_estimated
+Chicken Teriyaki Sub 6-inch (Approx.),1 sub (6 inch),330,24.0,47.0,5.0,4.0,rolls_wraps,nonveg,wellora_estimated
+Chicken Shawarma Roll,1 roll (220g),460,26.0,42.0,21.0,2.0,rolls_wraps,nonveg,wellora_estimated
+Chicken Shawarma Plate,1 plate (350g),680,38.0,62.0,31.0,5.0,rolls_wraps,nonveg,wellora_estimated
+Falafel Wrap,1 wrap (220g),470,15.0,55.0,20.0,8.0,rolls_wraps,veg,wellora_estimated
+Hummus with Pita,1 serving (150g),330,11.0,38.0,15.0,6.0,rolls_wraps,veg,wellora_estimated
+Chicken Soup (Clear),1 bowl (250ml),70,7.0,5.0,2.5,0.5,soups_salads,nonveg,wellora_estimated
+Tomato Soup,1 bowl (250ml),90,2.0,15.0,3.0,1.5,soups_salads,veg,wellora_estimated
+Sweet Corn Soup (Veg),1 bowl (250ml),110,3.0,20.0,2.0,2.0,soups_salads,veg,wellora_estimated
+Hot & Sour Soup (Veg),1 bowl (250ml),80,3.0,13.0,2.0,1.5,soups_salads,veg,wellora_estimated
+Manchow Soup (Veg),1 bowl (250ml),130,3.0,15.0,6.0,2.0,soups_salads,veg,wellora_estimated
+Lemon Coriander Soup,1 bowl (250ml),50,2.0,8.0,1.0,1.0,soups_salads,veg,wellora_estimated
+Mutton Paya Soup,1 bowl (250ml),180,14.0,4.0,12.0,0.0,soups_salads,nonveg,wellora_estimated
+Haleem,1 bowl (250g),390,24.0,30.0,19.0,6.0,north_indian,nonveg,wellora_estimated
+Nihari (Mutton),1 bowl (250g),470,30.0,9.0,34.0,2.0,north_indian,nonveg,wellora_estimated
+Butter Garlic Prawns,1 plate (180g),290,24.0,6.0,19.0,0.5,seafood,nonveg,wellora_estimated
+Tandoori Prawns (6 pcs),1 serving (150g),200,26.0,4.0,9.0,0.5,tandoor,nonveg,wellora_estimated
+Pomfret Fry,1 piece (150g),280,25.0,8.0,16.0,0.5,seafood,nonveg,wellora_estimated
+Fish & Chips,1 plate (300g),620,28.0,58.0,31.0,4.0,seafood,nonveg,wellora_estimated
+Appam with Veg Stew,2 appam + stew (300g),380,7.0,58.0,13.0,5.0,south_indian,veg,wellora_estimated
+Chicken Stew with Appam,2 appam + stew (350g),480,26.0,52.0,17.0,3.0,south_indian,nonveg,wellora_estimated
+Kerala Beef Fry,1 serving (150g),340,28.0,6.0,23.0,1.5,south_indian,nonveg,wellora_estimated
+Fish Curry Meals (Kerala),1 plate (400g),560,28.0,78.0,15.0,5.0,south_indian,nonveg,wellora_estimated
+Chicken 65 Biryani,1 plate (380g),680,35.0,70.0,27.0,3.0,biryani_rice,nonveg,wellora_estimated
+Sambar (Restaurant),1 katori (180g),110,5.0,16.0,3.0,4.0,south_indian,veg,wellora_estimated
+Rasam,1 katori (180g),45,2.0,8.0,1.0,1.5,south_indian,veg,wellora_estimated
+Coconut Chutney,2 tbsp (30g),55,1.0,3.0,4.5,1.0,south_indian,veg,wellora_estimated
+Tomato Chutney,2 tbsp (30g),30,0.5,4.0,1.5,0.5,south_indian,veg,wellora_estimated
+Mint Chutney,2 tbsp (30g),15,0.5,2.0,0.5,0.5,south_indian,veg,wellora_estimated
+Gunpowder (Idli Podi) with Oil,1 tbsp (15g),85,3.0,6.0,5.5,2.0,south_indian,veg,wellora_estimated
+Avial,1 katori (150g),150,3.0,13.0,10.0,4.0,south_indian,veg,wellora_estimated
+Poriyal (Cabbage / Beans),1 katori (100g),90,2.5,9.0,5.0,3.0,south_indian,veg,wellora_estimated
+Kootu,1 katori (150g),140,6.0,16.0,6.0,4.0,south_indian,veg,wellora_estimated
+Ghee Rice,1 plate (200g),390,6.0,50.0,18.0,1.0,biryani_rice,veg,wellora_estimated
+Kheema Pav,1 plate (2 pav + kheema),580,28.0,55.0,27.0,4.0,street_food,nonveg,wellora_estimated
+Bun Maska,1 piece (90g),290,6.0,38.0,12.0,1.5,breakfast,veg,wellora_estimated
+Maska Pav,2 pieces (110g),340,7.0,44.0,15.0,2.0,breakfast,veg,wellora_estimated
+Chicken Sandwich (Cold),1 sandwich (170g),360,18.0,36.0,16.0,2.0,rolls_wraps,nonveg,wellora_estimated
+Nutella Sandwich,1 sandwich (110g),330,6.0,42.0,16.0,2.0,desserts,veg,wellora_estimated
+Chocolate Donut,1 piece (70g),300,4.0,36.0,16.0,1.0,desserts,veg,wellora_estimated
+Glazed Donut,1 piece (60g),250,3.0,30.0,13.0,1.0,desserts,veg,wellora_estimated
+Chocolate Croissant,1 piece (80g),340,6.0,36.0,19.0,2.0,desserts,veg,wellora_estimated
+Butter Croissant,1 piece (70g),290,5.0,31.0,16.0,1.5,desserts,veg,wellora_estimated
+Veg Puff,1 piece (80g),250,4.0,25.0,15.0,1.5,snacks,veg,wellora_estimated
+Paneer Puff,1 piece (90g),290,8.0,25.0,18.0,1.5,snacks,veg,wellora_estimated
+Egg Puff,1 piece (90g),270,8.0,25.0,16.0,1.0,snacks,egg,wellora_estimated
+Chicken Puff,1 piece (90g),290,9.0,25.0,17.0,1.0,snacks,nonveg,wellora_estimated
+Cream Roll,1 piece (60g),240,3.0,28.0,13.0,0.5,desserts,veg,wellora_estimated
+Khari Biscuit (2 pcs),2 pieces (30g),160,3.0,18.0,8.0,0.5,snacks,veg,wellora_estimated
+Rusk (2 pcs),2 pieces (25g),105,2.5,19.0,2.0,0.8,snacks,veg,wellora_estimated
+Parle-G Biscuits (5 pcs),5 pieces (28g),125,2.0,21.0,3.5,0.3,snacks,veg,wellora_estimated
+Digestive Biscuits (2 pcs),2 pieces (30g),140,2.0,20.0,6.0,1.0,snacks,veg,wellora_estimated
+Peanut Butter (1 tbsp),1 tbsp (16g),95,4.0,3.0,8.0,1.0,healthy,veg,wellora_estimated
+Almonds (10 pcs),10 pieces (12g),70,2.5,2.5,6.0,1.5,healthy,veg,wellora_estimated
+Mixed Nuts,1 handful (30g),180,5.0,7.0,16.0,2.0,healthy,veg,wellora_estimated
+Banana (Medium),1 piece (120g),105,1.3,27.0,0.4,3.0,healthy,veg,wellora_estimated
+Apple (Medium),1 piece (180g),95,0.5,25.0,0.3,4.5,healthy,veg,wellora_estimated
+"Paneer Cubes (Raw, 100g)",100 g,265,18.0,3.0,21.0,0.0,healthy,veg,wellora_estimated
+Boiled Chana (1 katori),1 katori (100g),165,9.0,27.0,2.5,8.0,healthy,veg,wellora_estimated
+Moong Dal Cooked (1 katori),1 katori (150g),145,10.0,25.0,0.5,5.0,healthy,veg,wellora_estimated
+"Chicken Breast (Grilled, 100g)",100 g,165,31.0,0.0,3.6,0.0,healthy,nonveg,wellora_estimated
+Tofu Stir Fry,1 bowl (200g),240,17.0,10.0,15.0,3.0,healthy,veg,wellora_estimated
+McDonald's Chicken Maharaja Mac,1 serving,545,32.0,60.0,34.0,0.0,fast_food,nonveg,official_chain
+McDonald's McChicken,1 serving,431,15.0,49.0,19.4,0.0,fast_food,nonveg,official_chain
+McDonald's McVeggie,1 serving,426,9.0,56.0,18.4,0.0,fast_food,veg,official_chain
+McDonald's Regular French Fries,1 serving,343,5.0,41.0,17.7,0.0,fast_food,veg,official_chain
+McDonald's Medium French Fries,1 serving,487,7.0,58.0,25.2,0.0,fast_food,veg,official_chain
+McDonald's Large French Fries,1 serving,685,10.0,82.0,35.2,0.0,fast_food,veg,official_chain
+McDonald's Filet-O-Fish,1 serving,388,15.0,39.0,19.1,0.0,fast_food,nonveg,official_chain
+McDonald's Veg Pizza McPuff,1 serving,226,4.0,24.0,13.0,0.0,fast_food,veg,official_chain
+McDonald's McSpicy Chicken,1 serving,481,22.0,49.0,21.9,0.0,fast_food,nonveg,official_chain
+McDonald's BigSpicy Chicken Wrap,1 serving,638,25.0,57.0,34.4,0.0,fast_food,nonveg,official_chain
+McDonald's McSpicy Paneer,1 serving,705,21.0,52.0,45.9,0.0,fast_food,veg,official_chain
+McDonald's BigSpicy Paneer Wrap,1 serving,808,24.0,63.0,51.1,0.0,fast_food,veg,official_chain
+McDonald's Minute Maid,1 serving,84,0.0,21.0,0.0,0.0,beverages,veg,official_chain
+McDonald's Iced Tea,1 serving,133,0.0,33.0,0.1,0.0,beverages,veg,official_chain
+McDonald's Filter Coffee,1 serving,34,1.0,3.0,2.0,0.0,beverages,veg,official_chain
+McDonald's Plain Tea,1 serving,26,1.0,1.0,2.0,0.0,beverages,veg,official_chain
+McDonald's Cold Coffee,1 serving,210,5.0,27.0,9.1,0.0,beverages,veg,official_chain
+McDonald's Fanta,1 serving,129,0.0,32.0,0.1,0.0,beverages,veg,official_chain
+McDonald's Thums Up,1 serving,100,0.0,25.0,0.0,0.0,beverages,veg,official_chain
+McDonald's McShake Strawberry,1 serving,102,2.0,20.0,1.6,0.0,beverages,veg,official_chain
+McDonald's McShake Chocolate,1 serving,175,4.0,30.0,4.3,0.0,beverages,veg,official_chain
+McDonald's McAloo Tikki Burger,1 serving,353,8.0,50.0,13.4,0.0,fast_food,veg,official_chain
+McDonald's Chicken McGrill,1 serving,282,12.0,33.0,11.3,0.0,fast_food,nonveg,official_chain
+McDonald's Coke Float,1 serving,139,2.0,29.0,1.7,0.0,beverages,veg,official_chain
+McDonald's Soft Serve (Regular),1 serving,127,2.0,21.0,3.9,0.0,fast_food,veg,official_chain
+McDonald's McEgg Burger,1 serving,281,12.0,32.0,11.7,0.0,fast_food,nonveg,official_chain
+McDonald's Grill Chicken Wrap with Chipotle Sauce,1 serving,638,25.0,57.0,34.4,0.0,fast_food,nonveg,official_chain
+McDonald's Egg Wrap with Chipotle Sauce,1 serving,310,10.0,24.0,19.3,0.0,fast_food,nonveg,official_chain
+McDonald's McAloo Wrap with Chipotle Sauce,1 serving,357,5.0,39.0,20.1,0.0,fast_food,veg,official_chain
+McDonald's Mexican Aloo Wrap,1 serving,365,6.0,39.0,20.0,0.0,fast_food,veg,official_chain
+McDonald's Green Chilli Aloo Naan,1 serving,350,7.8,45.8,15.1,0.0,fast_food,veg,official_chain
+McDonald's Green Chilli Kabab Naan,1 serving,392,15.0,41.8,18.3,0.0,fast_food,nonveg,official_chain
+McDonald's Cheesy Rice Bowl,1 serving,574,12.25,70.88,26.81,0.0,fast_food,veg,official_chain
+McDonald's Spicy Rice Bowl,1 serving,523,11.73,79.14,17.75,0.0,fast_food,veg,official_chain
+McDonald's Cheesy Rice Bowl with Chicken Nuggets,1 serving,751,23.54,82.34,36.41,0.0,fast_food,nonveg,official_chain
+McDonald's Spicy Rice Bowl with Chicken Nuggets,1 serving,701,23.01,90.6,27.34,0.0,fast_food,nonveg,official_chain
+McDonald's Cheesy Rice Bowl with Chicken Strips,1 serving,699,21.57,78.21,33.32,0.0,fast_food,nonveg,official_chain
+McDonald's Spicy Rice Bowl with Chicken Strips,1 serving,648,21.04,86.47,24.26,0.0,fast_food,nonveg,official_chain
+McDonald's Regular Chocolate Milkshake,1 serving,175,4.0,30.0,4.0,0.0,beverages,veg,official_chain
+McDonald's Medium Chocolate Milkshake,1 serving,241,6.0,42.0,6.0,0.0,beverages,veg,official_chain
+McDonald's Large Chocolate Milkshake,1 serving,349,8.0,60.0,8.0,0.0,beverages,veg,official_chain
+McDonald's McFlurry Choco Crunch Small,1 serving,153,3.0,23.0,5.0,0.0,fast_food,veg,official_chain
+McDonald's McFlurry Choco Crunch Regular,1 serving,336,5.0,42.0,16.0,0.0,fast_food,veg,official_chain
+Pizza Hut Corn n Cheese Pan Pizza (Personal),2 slices (143.5 g),433,17.91,65.64,10.93,3.85,fast_food,veg,official_chain
+Pizza Hut Country Feast Pan Pizza (Personal),2 slices (178 g),408,16.73,67.11,8.03,7.19,fast_food,veg,official_chain
+Pizza Hut Mexican Fiesta Pan Pizza (Personal),2 slices (169.5 g),425,18.3,54.1,15.0,4.8,fast_food,veg,official_chain
+Pizza Hut Nawabi Murg Makhni Pan Pizza (Personal),2 slices (182 g),434,22.0,51.5,15.5,6.6,fast_food,nonveg,official_chain
+Pizza Hut Awesome American Cheesy Chicken Pan Pizza (Personal),2 slices (171 g),479,21.1,53.5,20.1,5.7,fast_food,nonveg,official_chain
+Pizza Hut Margherita Pan Pizza (Personal),2 slices (130.5 g),362,15.93,50.69,10.58,4.08,fast_food,veg,official_chain
+Pizza Hut Spiced Paneer Pan Pizza (Personal),2 slices (157 g),408,21.68,47.54,14.57,6.92,fast_food,veg,official_chain
+Pizza Hut Sizzling Schezwan Chicken Pan Pizza (Personal),2 slices (145.5 g),379,19.9,49.6,11.3,6.7,fast_food,nonveg,official_chain
+Pizza Hut Tandoori Paneer Pan Pizza (Personal),2 slices (167.5 g),532,17.82,76.38,17.25,7.07,fast_food,veg,official_chain
+Pizza Hut Ultimate Tandoori Veggie Pan Pizza (Personal),2 slices (178.5 g),530,16.0,77.6,17.2,5.6,fast_food,veg,official_chain
+Pizza Hut Cheezy Mushroom Magic Pan Pizza (Personal),2 slices (161 g),355,6.5,41.3,18.2,3.7,fast_food,veg,official_chain
+Pizza Hut Veggie Feast Pan Pizza (Personal),2 slices (160.5 g),408,17.75,60.57,10.53,4.24,fast_food,veg,official_chain
+Pizza Hut Mazedar Makhni Paneer Pan Pizza (Personal),2 slices (161.5 g),439,20.0,50.3,17.6,4.2,fast_food,veg,official_chain
+Pizza Hut Veggie Supreme Pan Pizza (Personal),2 slices (178 g),427,17.75,55.39,14.42,4.43,fast_food,veg,official_chain
+Pizza Hut Dhabe Da Keema Pan Pizza (Personal),2 slices (169 g),432,20.0,49.7,17.0,6.9,fast_food,nonveg,official_chain
+Pizza Hut Sausage & Sweet Corn Pan Pizza (Personal),2 slices (157.5 g),410,18.5,52.2,14.1,9.6,fast_food,nonveg,official_chain
+Pizza Hut Chicken Pepperoni Pan Pizza (Personal),2 slices (154.5 g),439,14.85,50.41,19.79,4.74,fast_food,nonveg,official_chain
+Pizza Hut Chicken Sausage Pan Pizza (Personal),2 slices (151.5 g),443,17.98,48.93,19.48,4.68,fast_food,nonveg,official_chain
+Pizza Hut Chicken Supreme Pan Pizza (Personal),2 slices (172.5 g),445,23.87,47.37,17.78,5.18,fast_food,nonveg,official_chain
+Pizza Hut Chicken Tikka Supreme Pan Pizza (Personal),2 slices (172.5 g),435,22.49,49.46,16.32,4.31,fast_food,nonveg,official_chain
+Pizza Hut Awesome American Cheesy Pan Pizza (Personal),2 slices (161 g),440,18.6,51.0,18.0,6.6,fast_food,veg,official_chain
+Pizza Hut Murg Malai Chicken Pan Pizza (Personal),2 slices (167.5 g),425,21.62,53.99,13.67,3.9,fast_food,nonveg,official_chain
+Pizza Hut Triple Chicken Feast Pan Pizza (Personal),2 slices (193.5 g),424,24.15,50.12,22.76,4.88,fast_food,nonveg,official_chain
+Pizza Hut Chicken Tikka Pan Pizza (Personal),2 slices (151.5 g),395,17.56,48.43,14.53,6.83,fast_food,nonveg,official_chain
+Pizza Hut Schezwan Margherita Pan Pizza (Personal),2 slices (130.5 g),371,15.82,51.9,11.14,4.48,fast_food,veg,official_chain
+Pizza Hut Farmer's Pick Pan Pizza (Personal),2 slices (177 g),408,19.91,53.93,12.53,2.46,fast_food,veg,official_chain
+Pizza Hut Veg Exotica Pan Pizza (Personal),2 slices (170.5 g),363,13.66,55.12,9.77,4.28,fast_food,veg,official_chain
+Pizza Hut Nawabi Murg Makhni Pan Pizza (Medium),2 slices (238 g),567,28.7,67.4,20.3,8.6,fast_food,nonveg,official_chain
+Pizza Hut Mexican Fiesta Pan Pizza (Medium),2 slices (219.3 g),550,23.7,70.0,19.5,6.3,fast_food,veg,official_chain
+Pizza Hut Awesome American Cheesy Chicken Pan Pizza (Medium),2 slices (215 g),602,26.5,67.3,25.3,7.2,fast_food,nonveg,official_chain
+Pizza Hut Sizzling Schezwan Chicken Pan Pizza (Medium),2 slices (185.7 g),484,25.4,63.3,14.4,8.6,fast_food,nonveg,official_chain
+Pizza Hut Ultimate Tandoori Veggie Pan Pizza (Medium),2 slices (231.7 g),688,20.8,100.8,22.4,7.2,fast_food,veg,official_chain
+Pizza Hut Corn n Cheese Pan Pizza (Medium),2 slices (185 g),558,23.09,84.62,14.1,4.96,fast_food,veg,official_chain
+Pizza Hut Country Feast Pan Pizza (Medium),2 slices (237 g),543,22.28,89.35,10.69,9.57,fast_food,veg,official_chain
+Pizza Hut Cheezy Mushroom Magic Pan Pizza (Medium),2 slices (207.7 g),458,8.4,53.3,23.5,4.8,fast_food,veg,official_chain
+Pizza Hut Mazedar Makhni Paneer Pan Pizza (Medium),2 slices (211.3 g),575,26.2,65.8,23.0,5.6,fast_food,veg,official_chain
+Pizza Hut Margherita Pan Pizza (Medium),2 slices (165.6 g),459,20.22,64.32,13.43,5.18,fast_food,veg,official_chain
+Pizza Hut Spiced Paneer Pan Pizza (Medium),2 slices (205 g),533,28.31,62.08,19.02,9.04,fast_food,veg,official_chain
+Pizza Hut Dhabe Da Keema Pan Pizza (Medium),2 slices (216 g),553,25.6,63.6,21.8,8.8,fast_food,nonveg,official_chain
+Pizza Hut Tandoori Paneer Pan Pizza (Medium),2 slices (215 g),683,22.88,98.04,22.15,9.07,fast_food,veg,official_chain
+Pizza Hut Sausage & Sweet Corn Pan Pizza (Medium),2 slices (206.3 g),537,24.2,68.4,18.5,12.6,fast_food,nonveg,official_chain
+Pizza Hut Awesome American Cheesy Pan Pizza (Medium),2 slices (206 g),564,23.9,65.3,23.0,8.4,fast_food,veg,official_chain
+Pizza Hut Veggie Feast Pan Pizza (Medium),2 slices (209.6 g),533,23.18,79.1,13.75,5.53,fast_food,veg,official_chain
+Pizza Hut Veggie Supreme Pan Pizza (Medium),2 slices (229.6 g),550,22.89,71.45,18.6,5.72,fast_food,veg,official_chain
+Pizza Hut Chicken Pepperoni Pan Pizza (Medium),2 slices (197.6 g),562,18.99,64.48,25.31,6.07,fast_food,nonveg,official_chain
+Pizza Hut Chicken Sausage Pan Pizza (Medium),2 slices (194 g),567,23.03,62.66,24.95,5.99,fast_food,nonveg,official_chain
+Pizza Hut Chicken Supreme Pan Pizza (Medium),2 slices (227 g),586,31.42,62.33,23.4,6.81,fast_food,nonveg,official_chain
+Pizza Hut Chicken Tikka Supreme Pan Pizza (Medium),2 slices (223.6 g),563,29.16,64.11,21.15,5.59,fast_food,nonveg,official_chain
+Pizza Hut Murg Malai Chicken Pan Pizza (Medium),2 slices (215.6 g),548,27.83,69.49,17.59,5.02,fast_food,nonveg,official_chain
+Pizza Hut Triple Chicken Feast Pan Pizza (Medium),2 slices (253 g),555,31.57,65.53,29.75,6.38,fast_food,nonveg,official_chain
+Pizza Hut Chicken Tikka Pan Pizza (Medium),2 slices (226 g),589,26.19,72.25,21.67,10.19,fast_food,nonveg,official_chain
+Pizza Hut Schezwan Margherita Pan Pizza (Medium),2 slices (165.6 g),471,20.08,65.81,14.11,5.67,fast_food,veg,official_chain
+Pizza Hut Farmer's Pick Pan Pizza (Medium),2 slices (229 g),528,25.76,69.78,16.21,3.18,fast_food,veg,official_chain
+Pizza Hut Veg Exotica Pan Pizza (Medium),2 slices (214 g),456,17.14,69.19,12.26,5.37,fast_food,veg,official_chain
+Pizza Hut Classic Corn Flavour Fun Pizza,2 slices (136 g),395,8.6,52.97,16.56,5.9,fast_food,veg,official_chain
+Pizza Hut Classic Onion Capsicum Flavour Fun Pizza,2 slices (140 g),390,8.15,55.17,15.22,4.54,fast_food,veg,official_chain
+Pizza Hut Italian Onion Tomato Flavour Fun Pizza,2 slices (143.5 g),407,7.81,54.49,17.56,5.93,fast_food,veg,official_chain
+Pizza Hut Tandoori Mushroom & Sweet Corn Flavour Fun Pizza,2 slices (142 g),421,8.18,58.16,17.28,5.58,fast_food,veg,official_chain
+Pizza Hut Schezwan Corn & Capsicum Flavour Fun Pizza,2 slices (144 g),392,6.03,55.73,16.08,5.63,fast_food,veg,official_chain
+Pizza Hut Only Cheesy Flavour Fun Pizza,2 slices (103 g),342,11.08,42.47,14.15,4.19,fast_food,veg,official_chain
+Pizza Hut Classic Paneer Capsicum & Onion Flavour Fun Pizza,2 slices (157 g),444,12.87,57.4,18.09,10.9,fast_food,veg,official_chain
+Pizza Hut Classic Sausage Flavour Fun Pizza,2 slices (135 g),403,9.25,52.7,17.2,6.3,fast_food,nonveg,official_chain
+Pizza Hut Italian Pepperoni & Onion Flavour Fun Pizza,2 slices (144 g),425,9.32,56.91,17.81,6.88,fast_food,nonveg,official_chain
+Pizza Hut Schezwan Meatball & Capsicum Flavour Fun Pizza,2 slices (146 g),401,10.44,50.98,17.29,9.75,fast_food,nonveg,official_chain
+Pizza Hut Tandoori Tikka & Onion Flavour Fun Pizza,2 slices (145 g),427,10.92,56.26,17.63,6.31,fast_food,unknown,official_chain
+Pizza Hut Classic Loaded Chicken Delight Flavour Fun Pizza,2 slices (160.5 g),428,11.99,52.78,17.63,9.45,fast_food,nonveg,official_chain
+Pizza Hut Veg Kabab With Tandoori Sauce Flavour Fun Pizza,2 slices (151.5 g),489,11.07,58.17,23.57,5.54,fast_food,veg,official_chain
+Pizza Hut Spicy Baked Chicken Wings,1 serving (74 g),140,14.12,6.77,8.7,1.69,fast_food,nonveg,official_chain
+Pizza Hut Garlic Bread,1 serving (55 g),247,3.58,18.45,17.63,2.14,fast_food,veg,official_chain
+Pizza Hut Classic Bread Stix,1 serving (98.5 g),258,7.8,55.61,1.08,2.22,fast_food,veg,official_chain
+Pizza Hut Garlic Bread Cheese,1 serving (75 g),272,5.18,27.39,15.84,2.07,fast_food,veg,official_chain
+Pizza Hut Garlic Bread Spicy Supreme,1 serving (85.5 g),270,5.27,29.21,14.7,2.7,fast_food,veg,official_chain
+Pizza Hut Creamy Bread Stix,1 serving (115 g),337,8.2,56.56,9.15,2.29,fast_food,veg,official_chain
+Pizza Hut Exotica Veggie Garlic Bread,1 serving (96 g),391,6.71,36.02,24.43,3.08,fast_food,veg,official_chain
+Pizza Hut Creamy Mushroom Pasta,1 serving (137.5 g),302,5.51,35.16,15.51,3.25,fast_food,veg,official_chain
+Pizza Hut Spiced Tomato Twist Pasta (Veg),1 serving (155.5 g),260,17.68,21.3,11.51,6.03,fast_food,veg,official_chain
+Pizza Hut Spiced Tomato Twist Pasta (Chicken),1 serving (155.5 g),260,17.68,21.32,11.51,3.17,fast_food,nonveg,official_chain
+Pizza Hut Cheesy Comfort Pasta (Veg),1 serving (169 g),332,18.81,28.68,15.78,3.3,fast_food,veg,official_chain
+Pizza Hut Cheesy Comfort Pasta (Chicken),1 serving (173.5 g),439,20.35,29.6,26.58,4.01,fast_food,nonveg,official_chain
+Pizza Hut Spicy Schezwan Pasta (Veg),1 serving (160 g),290,5.74,38.98,12.3,7.52,fast_food,veg,official_chain
+Pizza Hut Spicy Schezwan Pasta (Chicken),1 serving (170 g),289,7.38,40.9,10.63,8.67,fast_food,nonveg,official_chain
+Pizza Hut Keema Makhni Pasta,1 serving (140 g),257,7.12,33.57,10.5,5.99,fast_food,nonveg,official_chain
+Pizza Hut Classic Makhni Pasta,1 serving (138 g),246,6.08,34.2,9.41,5.66,fast_food,veg,official_chain
+Pizza Hut Sprinkled Fries,1 serving (153 g),312,6.03,56.24,6.98,6.98,fast_food,veg,official_chain
+Pizza Hut Zesty Pocket (Veg),1 serving (77.5 g),193,5.7,22.1,9.08,1.94,fast_food,veg,official_chain
+Pizza Hut Zesty Pocket (Chicken),1 serving (78.5 g),158,6.97,18.01,6.45,1.81,fast_food,nonveg,official_chain
+Pizza Hut Cheesey Jalapeno Poppers,1 serving (60.5 g),153,4.1,18.39,6.97,0.0,fast_food,veg,official_chain
+Pizza Hut Choco Lava Cake,1 serving (82 g),262,5.72,45.71,12.78,2.57,desserts,veg,official_chain
+Pizza Hut Choco Vanilla Romance,1 serving (55 g),90,1.36,17.93,1.62,0.45,desserts,veg,official_chain
+Pizza Hut Ebony & Ivory With Brownie,1 serving (118 g),381,5.09,51.31,17.2,1.47,desserts,veg,official_chain
+Pizza Hut Choco Chip Cookie Sundae,1 serving (113 g),209,3.31,29.97,8.44,1.14,desserts,veg,official_chain
+Pizza Hut Brow-wow-nie,1 serving (55 g),273,3.34,38.08,11.9,1.29,desserts,veg,official_chain
+Pizza Hut Hut Choco Cookie,1 serving (50 g),122,1.77,19.2,4.19,0.98,desserts,veg,official_chain
+Pizza Hut Lemon Mint Mojito,1 glass (220 ml),133,0.0,33.2,0.0,0.0,beverages,veg,official_chain
+Pizza Hut Fresh Lime Soda (Sweet),1 glass (215 ml),43,0.0,10.8,0.0,0.0,beverages,veg,official_chain
+Pizza Hut Masala Lemonade,1 glass (280 ml),218,0.0,53.28,0.0,0.0,beverages,veg,official_chain
+Pizza Hut Jamuntini,1 glass (250 ml),134,0.21,32.18,0.0,0.14,beverages,veg,official_chain
+Pizza Hut Masala Pepsi,1 glass (250 ml),126,0.21,30.93,0.0,0.14,beverages,veg,official_chain
+Pizza Hut Masala Mirinda,1 glass (250 ml),156,0.21,38.18,0.0,0.14,beverages,veg,official_chain
+Pizza Hut Pepsi,1 glass (250 ml),108,0.0,27.25,0.0,0.0,beverages,veg,official_chain
+Pizza Hut 7up,1 glass (250 ml),115,0.0,28.5,0.0,0.0,beverages,veg,official_chain
+Pizza Hut Mirinda,1 glass (250 ml),138,0.0,34.5,0.0,0.0,beverages,veg,official_chain
+Pizza Hut Pepsi Black,1 glass (250 ml),0,0.0,0.0,0.0,0.0,beverages,veg,official_chain

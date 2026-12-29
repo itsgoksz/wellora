@@ -11,7 +11,7 @@ export default function Landing() {
       {/* Hero Section */}
       <section className="relative w-full min-h-[85vh] md:min-h-[90vh] flex flex-col items-center justify-center pt-10 md:pt-20">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[320px] sm:max-w-[600px] aspect-square pointer-events-none z-0">
-          <ThreeOrb className="w-full h-full opacity-60 mix-blend-screen" />
+          <ThreeOrb className="landing-orb w-full h-full opacity-60 mix-blend-screen" />
         </div>
         
         <div className="z-10 flex flex-col items-center text-center space-y-6 md:space-y-8 max-w-4xl mx-auto px-4 mt-12 md:mt-20">

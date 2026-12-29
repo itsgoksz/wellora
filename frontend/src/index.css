@@ -14,7 +14,7 @@
 @layer base {
   /* ─── DARK MODE (default) ─── */
   :root {
-    --bg-base: #050505;
+    --bg-base: #060609;
     --bg-surface: #0c0c0e;
     --bg-elevated: #151518;
     --bg-card: rgba(255, 255, 255, 0.025);
@@ -112,6 +112,114 @@
     --chat-submit-text: #f5f5f7;
   }
 
+  /* Light mode: the app is written with white-on-dark utilities, so flip the palette they read from. */
+  :root.light {
+    --color-white: #1b1630;
+    --color-black: #ffffff;
+    --color-zinc-50: #14101c;
+    --color-zinc-100: #1f1a2b;
+    --color-zinc-200: #2e2840;
+    --color-zinc-300: #4a4458;
+    --color-zinc-400: #6b6578;
+    --color-zinc-500: #857f93;
+    --color-zinc-600: #a39db0;
+    --color-zinc-700: #cfcad8;
+    --color-zinc-800: #e4e0ec;
+    --color-zinc-900: #f1eef6;
+    --color-zinc-950: #faf9fc;
+    --color-lime-100: #3f6212;
+    --color-lime-200: #3f6212;
+    --color-lime-300: #4d7c0f;
+    --color-lime-400: #65a30d;
+    --color-violet-100: #5b21b6;
+    --color-violet-50: #5b21b6;
+    --color-purple-100: #6b21a8;
+    --color-purple-50: #6b21a8;
+    --color-indigo-100: #3730a3;
+    --color-indigo-50: #3730a3;
+    --color-sky-100: #075985;
+    --color-sky-50: #075985;
+    --color-cyan-100: #155e75;
+    --color-cyan-50: #155e75;
+    --color-teal-100: #115e59;
+    --color-teal-50: #115e59;
+    --color-emerald-100: #065f46;
+    --color-emerald-50: #065f46;
+    --color-green-100: #166534;
+    --color-green-50: #166534;
+    --color-amber-100: #92400e;
+    --color-amber-50: #92400e;
+    --color-yellow-100: #854d0e;
+    --color-yellow-50: #854d0e;
+    --color-orange-100: #9a3412;
+    --color-orange-50: #9a3412;
+    --color-rose-100: #9f1239;
+    --color-rose-50: #9f1239;
+    --color-red-100: #991b1b;
+    --color-red-50: #991b1b;
+    --color-pink-100: #9d174d;
+    --color-pink-50: #9d174d;
+    --color-blue-100: #1e40af;
+    --color-blue-50: #1e40af;
+    --color-fuchsia-100: #86198f;
+    --color-fuchsia-50: #86198f;
+    --color-violet-200: #5b21b6;
+    --color-violet-300: #6d28d9;
+    --color-violet-400: #7c3aed;
+    --color-purple-200: #6b21a8;
+    --color-purple-300: #7e22ce;
+    --color-purple-400: #9333ea;
+    --color-indigo-200: #3730a3;
+    --color-indigo-300: #4338ca;
+    --color-indigo-400: #4f46e5;
+    --color-sky-200: #075985;
+    --color-sky-300: #0369a1;
+    --color-sky-400: #0284c7;
+    --color-cyan-200: #155e75;
+    --color-cyan-300: #0e7490;
+    --color-cyan-400: #0891b2;
+    --color-teal-200: #115e59;
+    --color-teal-300: #0f766e;
+    --color-teal-400: #0d9488;
+    --color-emerald-200: #065f46;
+    --color-emerald-300: #047857;
+    --color-emerald-400: #059669;
+    --color-green-200: #166534;
+    --color-green-300: #15803d;
+    --color-green-400: #16a34a;
+    --color-amber-200: #92400e;
+    --color-amber-300: #b45309;
+    --color-amber-400: #d97706;
+    --color-yellow-200: #854d0e;
+    --color-yellow-300: #a16207;
+    --color-yellow-400: #ca8a04;
+    --color-orange-200: #9a3412;
+    --color-orange-300: #c2410c;
+    --color-orange-400: #ea580c;
+    --color-rose-200: #9f1239;
+    --color-rose-300: #be123c;
+    --color-rose-400: #e11d48;
+    --color-red-200: #991b1b;
+    --color-red-300: #b91c1c;
+    --color-red-400: #dc2626;
+    --color-pink-200: #9d174d;
+    --color-pink-300: #be185d;
+    --color-pink-400: #db2777;
+    --color-blue-200: #1e40af;
+    --color-blue-300: #1d4ed8;
+    --color-blue-400: #2563eb;
+    --color-fuchsia-200: #86198f;
+    --color-fuchsia-300: #a21caf;
+    --color-fuchsia-400: #c026d3;
+  }
+
+  html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    touch-action: manipulation;
+  }
+
   html.lenis, html.lenis body {
     height: auto;
   }
@@ -202,8 +310,211 @@ textarea::placeholder { color: var(--chat-input-placeholder); }
 .prose a { color: var(--accent-violet) !important; }
 .prose code { color: var(--accent-lavender) !important; }
 
-/* Smooth theme transitions on key elements */
+/* Smooth theme transitions on key elements - scoped specifically to avoid layout/button click jank */
 .glass-panel,
-.glass-card,
-input,
-button { transition: background 0.4s ease, border-color 0.4s ease, color 0.3s ease, box-shadow 0.4s ease; }
+.glass-card { transition: background 0.3s ease, border-color 0.3s ease; }
+
+/* ─── GPU-ACCELERATED LIQUID WAVE KEYFRAMES ─── */
+@keyframes waveFlowForward {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes waveFlowBackward {
+  0% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.wave-layer-front {
+  animation: waveFlowForward 4s linear infinite;
+  will-change: transform;
+}
+
+.wave-layer-back {
+  animation: waveFlowBackward 6s linear infinite;
+  will-change: transform;
+}
+
+/* Light mode: keep white text on solid brand-coloured buttons (text-white is ink in light mode). */
+:root.light :is([class*="bg-violet-5"], [class*="bg-violet-6"], [class*="bg-purple-5"], [class*="bg-purple-6"], [class*="bg-indigo-5"], [class*="bg-indigo-6"], [class*="bg-emerald-5"], [class*="bg-rose-5"]):not([class*="/"]).text-white { color: #fff; }
+:root.light ::-webkit-scrollbar-track { background: transparent; }
+
+/* Light mode: the dark "hero" cards become soft white surfaces. */
+:root.light .hero-card {
+  background: linear-gradient(160deg, rgba(var(--glass-tint, 124, 92, 210), 0.22), transparent 58%), linear-gradient(155deg, rgba(255,255,255,0.80), rgba(255,255,255,0.42) 55%, rgba(255,255,255,0.64)) !important;
+  border-color: transparent !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.45), inset 0 1.5px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(var(--glass-tint, 124, 92, 210), 0.22), 0 20px 30px -26px rgba(var(--glass-tint, 124, 92, 210), 0.55), 0 6px 14px -12px rgba(60, 40, 110, 0.22) !important;
+}
+:root.light [class*="shadow-[0_-12px_4"] { box-shadow: 0 -10px 40px rgba(80, 60, 140, 0.18) !important; }
+:root.light :is([class*="rgba(0,0,0,0.8"], [class*="rgba(0,0,0,0.9"]):not([class*="shadow-[0_-12px_4"]) { box-shadow: 0 12px 28px -14px rgba(80, 60, 140, 0.28) !important; }
+:root.light :is(.shadow-2xl, .shadow-xl, .shadow-lg) { --tw-shadow-color: rgba(80, 60, 140, 0.2); }
+:root.light .hero-card--flat { background: #ffffff !important; box-shadow: 0 6px 18px -10px rgba(70, 50, 130, 0.25) !important; }
+:root.light .hero-card--pop { box-shadow: 0 18px 40px -12px rgba(70, 50, 130, 0.4) !important; }
+
+:root.light .text-\[\#f6ece4\], :root.light .text-\[\#d9d0f0\]\/80, :root.light .text-\[\#d9d0f0\] { color: #1b1630; }
+
+:root.light .wv-key { background: linear-gradient(180deg, #ffffff, #f1eefa) !important; box-shadow: 0 6px 14px -8px rgba(70,50,130,0.35), inset 0 0 0 1px rgba(110,90,160,0.12) !important; }
+:root.light .wv-keynum { color: #1d5566 !important; text-shadow: none !important; }
+:root.light .text-\[\#8fd3da\], :root.light [class*="text-[#8fd3da]"] { color: #1d7f93; }
+:root.light .text-cyan-50 { color: #155e75; }
+:root.light [class*="from-white/[0.04]"][class*="to-"] { background: linear-gradient(165deg, #ffffff, #f6f3fc) !important; border-color: rgba(110, 90, 160, 0.13) !important; box-shadow: 0 8px 24px -14px rgba(70, 50, 130, 0.28), 0 1px 2px rgba(70, 50, 130, 0.05) !important; }
+:root.light :is([class*="bg-[#121218]"], [class*="bg-[#101016]"], [class*="bg-[#101014]"], [class*="bg-[#0c0c14]"], [class*="from-[#101014]"], [class*="bg-[#050507]"]) { background: #fbfaff !important; }
+:root.light [class*="bg-black/"] { --tw-bg: rgba(40, 30, 70, 0.35); }
+
+:root.light .text-\[\#e8783a\] { color: #a86f00; }
+:root.light .text-\[\#e8783a\]\/80 { color: rgba(168, 111, 0, 0.85); }
+
+/* ── Companion chat ── */
+@keyframes orb-spin { to { transform: rotate(360deg); } }
+@keyframes orb-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@keyframes aurora-drift { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(18px, -14px, 0) scale(1.12); } }
+@keyframes wave-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .cc-motion { animation: none !important; }
+}
+
+/* ── Light mode: pale accents and readouts that are set inline, darkened so they read on white ── */
+:root.light .wv-readout { color: #17485a !important; text-shadow: none !important; }
+:root.light [style*="color: rgb(134, 214, 208)"] { color: #167a74 !important; }
+:root.light [style*="color: rgb(166, 240, 143)"] { color: #2c7a16 !important; }
+:root.light [style*="color: rgb(255, 179, 107)"] { color: #b05508 !important; }
+:root.light [style*="color: rgb(195, 168, 255)"] { color: #6a3fd6 !important; }
+
+/* Arena gauge accents on white */
+:root.light .text-\[\#e8c98a\] { color: #b4801f; }
+:root.light .bg-\[\#c8d97a\] { background-color: #6f8f12; }
+:root.light [class*="border-[#e8c98a]/"] { border-color: rgba(180, 128, 31, 0.55); }
+:root.light [class*="bg-[#e8c98a]/10"] { background-color: rgba(180, 128, 31, 0.1); }
+:root.light [class*="border-[#c8d97a]/"] { border-color: rgba(111, 143, 18, 0.5); }
+:root.light [class*="bg-[#c8d97a]/10"] { background-color: rgba(111, 143, 18, 0.1); }
+
+/* Companion sheet: a soft white surface in light mode */
+:root.light [class*="bg-[#0d0d14]"] { background: #fbfaff !important; }
+:root.light [class*="from-[#0d0d14]"] { --tw-gradient-from: #fbfaff; }
+:root.light .prose-invert { --tw-prose-body: #2e2840; --tw-prose-bold: #14101c; --tw-prose-headings: #14101c; --tw-prose-bullets: #857f93; --tw-prose-counters: #857f93; }
+:root.light [class*="text-[#b9dde1]"] { color: #3f6f7c; }
+:root.light { --color-white-soft: rgba(52, 40, 98, 0.62); }
+
+/* Switching Home tabs and days: a quick, light fade that never blocks the next frame */
+@keyframes seg-in { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: none; } }
+.seg-in, .day-in { animation: seg-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .seg-in, .day-in { animation: none; } }
+
+/* A page sitting behind the Companion sheet is not visible, so its looping animations stop costing frames */
+.cc-paused *, .cc-paused *::before, .cc-paused *::after { animation-play-state: paused !important; }
+
+:root.light .landing-orb { opacity: 0.22; mix-blend-mode: normal; }
+
+/* ─── Popups: liquid-glass sheets over a blurred page ─── */
+.glass-sheet {
+  background: linear-gradient(160deg, rgba(139, 92, 246, 0.16), transparent 52%), linear-gradient(155deg, rgba(255,255,255,0.06), rgba(255,255,255,0.012) 55%, rgba(255,255,255,0.03)), rgba(16, 14, 26, 0.74) !important;
+  border: none !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), inset 0 1.5px 0 rgba(255,255,255,0.30), 0 -18px 36px -26px rgba(139, 92, 246, 0.5) !important;
+}
+:root.light .glass-sheet {
+  background: linear-gradient(160deg, rgba(167, 139, 250, 0.26), transparent 55%), linear-gradient(155deg, rgba(255,255,255,0.85), rgba(255,255,255,0.5) 55%, rgba(255,255,255,0.7)), rgba(250, 248, 255, 0.55) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.8), inset 0 1.5px 0 #fff, 0 -18px 36px -26px rgba(110, 80, 200, 0.55) !important;
+}
+.fixed:has(.glass-sheet) { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.fixed:has(.glass-sheet), .fixed:has(.glass-sheet) > [class*="bg-black"] { background-color: rgba(8, 6, 18, 0.42) !important; }
+:root.light .fixed:has(.glass-sheet), :root.light .fixed:has(.glass-sheet) > [class*="bg-black"] { background-color: rgba(70, 50, 120, 0.2) !important; }
+/* Food detail sheets: neutral dark-grey / black glass, no colour tint */
+.glass-sheet.glass-sheet-neutral {
+  background: linear-gradient(155deg, rgba(255,255,255,0.075), rgba(255,255,255,0.014) 55%, rgba(255,255,255,0.035)), rgba(14, 14, 16, 0.8) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), inset 0 1.5px 0 rgba(255,255,255,0.28), 0 -18px 36px -26px rgba(0,0,0,0.9) !important;
+}
+:root.light .glass-sheet.glass-sheet-neutral {
+  background: linear-gradient(155deg, rgba(255,255,255,0.9), rgba(255,255,255,0.55) 55%, rgba(255,255,255,0.75)), rgba(244, 244, 246, 0.6) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.8), inset 0 1.5px 0 #fff, 0 -18px 36px -26px rgba(0,0,0,0.35) !important;
+}
+.fixed:has(.glass-sheet-neutral), .fixed:has(.glass-sheet-neutral) > [class*="bg-black"] { background-color: rgba(4, 4, 6, 0.5) !important; }
+:root.light .fixed:has(.glass-sheet-neutral), :root.light .fixed:has(.glass-sheet-neutral) > [class*="bg-black"] { background-color: rgba(40, 40, 50, 0.22) !important; }
+
+/* No visible scrollbars anywhere (scrolling still works) */
+* { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* ── Liquid-glass popups: the page behind the sheet is bent like water, with a bright edge ── */
+.glass-sheet {
+  -webkit-backdrop-filter: blur(10px) saturate(1.5);
+  backdrop-filter: blur(10px) saturate(1.5);
+}
+:root.lg-refract .glass-sheet {
+  -webkit-backdrop-filter: url(#wellora-liquid) blur(2px) saturate(1.6) brightness(1.05);
+  backdrop-filter: url(#wellora-liquid) blur(2px) saturate(1.6) brightness(1.05);
+}
+.glass-sheet {
+  background: linear-gradient(160deg, rgba(139, 92, 246, 0.12), transparent 52%), linear-gradient(155deg, rgba(255,255,255,0.07), rgba(255,255,255,0.015) 55%, rgba(255,255,255,0.04)), rgba(16, 14, 26, 0.58) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14), inset 0 1.5px 0 rgba(255,255,255,0.4), inset 0 0 26px rgba(255,255,255,0.05), 0 -18px 36px -26px rgba(139, 92, 246, 0.5) !important;
+}
+.glass-sheet.glass-sheet-neutral {
+  background: linear-gradient(155deg, rgba(255,255,255,0.09), rgba(255,255,255,0.02) 55%, rgba(255,255,255,0.05)), rgba(14, 14, 16, 0.58) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15), inset 0 1.5px 0 rgba(255,255,255,0.42), inset 0 0 26px rgba(255,255,255,0.05), 0 -18px 36px -26px rgba(0,0,0,0.9) !important;
+}
+:root.light .glass-sheet.glass-sheet-neutral {
+  background: linear-gradient(155deg, rgba(255,255,255,0.8), rgba(255,255,255,0.45) 55%, rgba(255,255,255,0.65)), rgba(244, 244, 246, 0.4) !important;
+}
+/* lighter scrim so there is a page to bend */
+.fixed:has(.glass-sheet) { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.fixed:has(.glass-sheet), .fixed:has(.glass-sheet) > [class*="bg-black"] { background-color: rgba(8, 6, 18, 0.3) !important; }
+.fixed:has(.glass-sheet-neutral), .fixed:has(.glass-sheet-neutral) > [class*="bg-black"] { background-color: rgba(4, 4, 6, 0.32) !important; }
+
+:root.lg-refract .glass-nav {
+  -webkit-backdrop-filter: url(#wellora-liquid-nav) blur(1.5px) saturate(1.6) brightness(1.08) !important;
+  backdrop-filter: url(#wellora-liquid-nav) blur(1.5px) saturate(1.6) brightness(1.08) !important;
+}
+/* a popup's own scrolling never leaks to the page behind it */
+.glass-sheet { overscroll-behavior: contain; }
+html.popup-open, html.popup-open body { overflow: hidden !important; overscroll-behavior: none; }
+
+/* Android WebView: no SVG backdrop filter (it paints square corners). Plain blur, clipped to the rounded shape. */
+:root.lg-android .glass-sheet {
+  -webkit-backdrop-filter: blur(18px) saturate(1.5) !important;
+  backdrop-filter: blur(18px) saturate(1.5) !important;
+  isolation: isolate;
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+  mask-image: radial-gradient(white, black);
+  background-clip: padding-box;
+}
+:root.lg-android .glass-sheet { overflow-y: auto; }
+/* Android glass nav: see-through with a light blur (cheaper than the sheets' 18px) and a bright rim */
+:root.lg-android .glass-nav {
+  -webkit-backdrop-filter: blur(10px) saturate(1.8) brightness(1.08) !important;
+  backdrop-filter: blur(10px) saturate(1.8) brightness(1.08) !important;
+  isolation: isolate;
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+  mask-image: radial-gradient(white, black);
+  background: linear-gradient(160deg, rgba(255,255,255,0.12), rgba(255,255,255,0.02) 45%, rgba(255,255,255,0.08)), rgba(10,9,16,0.38) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), inset 0 1.5px 0 rgba(255,255,255,0.32), inset 0 0 18px rgba(255,255,255,0.05) !important;
+}
+:root.light.lg-android .glass-nav {
+  background: linear-gradient(160deg, rgba(255,255,255,0.6), rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.45)) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.75), inset 0 1.5px 0 #fff, inset 0 -1.5px 0 rgba(140,110,220,0.22) !important;
+}
+:root.lg-android .glass-nav .nav-pill { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* compact on scroll: labels fade and icons drop to the middle, using only opacity and transform */
+:root .glass-nav.nav-compact button > span, :root .glass-nav.nav-compact .nav-pill { opacity: 0 !important; }
+:root .glass-nav.nav-compact button > div:not(.nav-pill) { transform: translateY(9px) scale(1.12) !important; }
+:root.lg-android .fixed:has(.glass-sheet) { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+/* Safe-area insets: iOS gives them through env(); on Android the app is edge-to-edge and MainActivity injects them as
+   --safe-area-inset-* (in px) because older WebViews report 0 for env(). */
+:root { --sai-top: env(safe-area-inset-top, 0px); --sai-bottom: env(safe-area-inset-bottom, 0px); }
+:root.lg-android { --sai-top: var(--safe-area-inset-top, 0px); --sai-bottom: var(--safe-area-inset-bottom, 0px); }
+
+/* Android: the floating nav keeps its glass look; the active tab gets a Material-style pill behind its icon. */
+:root.lg-android .glass-nav .nav-pill {
+  inset: auto !important; top: 50% !important; left: 50% !important; width: 60px !important; height: 30px !important;
+  margin-left: -30px; margin-top: -24px;
+  border-radius: 15px !important; border: none !important; box-shadow: none !important;
+  background: rgba(139, 92, 246, 0.34) !important;
+}
+:root.light.lg-android .glass-nav .nav-pill { background: rgba(110, 70, 220, 0.2) !important; }
+:root.lg-android .glass-nav button { -webkit-tap-highlight-color: transparent; }
+
+/* Android: Material feedback is a ripple, not the iOS press-scale */
+:root.lg-android .active\:scale-95:active, :root.lg-android .active\:scale-90:active, :root.lg-android .active\:scale-\[0\.97\]:active { scale: none !important; }
+
+/* Widget editor colour sliders: the track shows the colours, so it cannot be the browser's default */
+input[type="range"].hue-range { -webkit-appearance: none; appearance: none; }
+input[type="range"].hue-range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,0.5); }

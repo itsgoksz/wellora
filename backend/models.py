@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Text, Boolean
+from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Text, Boolean, Index
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from database import Base
@@ -56,6 +56,9 @@ class MealEntry(Base):
 
     user = relationship("User", back_populates="meals")
 
+    __table_args__ = (Index('ix_meal_user_created', 'user_id', 'created_at'),)
+
+
 class WellnessEntry(Base):
     __tablename__ = "wellness_entries"
     
@@ -67,6 +70,9 @@ class WellnessEntry(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     user = relationship("User", back_populates="wellness_entries")
+
+    __table_args__ = (Index('ix_wellness_user_type_created', 'user_id', 'type', 'created_at'),)
+
 
 class DailySummary(Base):
     __tablename__ = "daily_summaries"
@@ -102,6 +108,9 @@ class ConversationHistory(Base):
     content = Column(Text)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
+    __table_args__ = (Index('ix_conv_user_created', 'user_id', 'created_at'),)
+
+
 class SemanticMemory(Base):
     __tablename__ = "semantic_memories"
     
@@ -112,3 +121,66 @@ class SemanticMemory(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     
     user = relationship("User")
+
+class UserProfile(Base):
+    __tablename__ = "user_profiles"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), unique=True)
+    gender = Column(String, default="male")
+    age = Column(Integer, default=28)
+    height_cm = Column(Float, default=175.0)
+    current_weight_kg = Column(Float, default=80.0)
+    starting_weight_kg = Column(Float, default=80.0)
+    target_weight_kg = Column(Float, default=72.0)
+    activity_level = Column(String, default="moderate")
+    weekly_pace_kg = Column(Float, default=0.5)
+    bmr = Column(Float, default=1759.0)
+    tdee = Column(Float, default=2726.0)
+    daily_calorie_target = Column(Integer, default=2176)
+    daily_protein_target = Column(Float, default=144.0)
+    daily_carbs_target = Column(Float, default=265.0)
+    daily_fats_target = Column(Float, default=60.0)
+    daily_fibre_target = Column(Float, default=30.0)
+    daily_water_target_ml = Column(Integer, default=2800)
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    user = relationship("User")
+
+class WeightLog(Base):
+    __tablename__ = "weight_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    weight_kg = Column(Float)
+    date = Column(String)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    user = relationship("User")
+
+
+class WearableSync(Base):
+    __tablename__ = "wearable_syncs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    device_name = Column(String, nullable=True) # Real Apple Watch or iPhone device name
+    device_model = Column(String, nullable=True) # Exact hardware model (e.g. Apple Watch Ultra 2)
+    is_apple_watch = Column(Boolean, default=False)
+    source = Column(String, default="apple_health") # apple_health, apple_watch
+    steps = Column(Integer, default=0)
+    active_calories = Column(Float, default=0.0) # Active Energy Burned (kcal)
+    resting_heart_rate = Column(Float, nullable=True) # bpm
+    current_heart_rate = Column(Float, nullable=True) # bpm
+    sleep_hours = Column(Float, nullable=True) # hours
+    hrv_ms = Column(Float, nullable=True) # ms
+    distance_km = Column(Float, default=0.0)
+    synced_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    is_connected = Column(Boolean, default=False)
+
+    user = relationship("User")
+
+    __table_args__ = (Index('ix_wearable_user', 'user_id'),)
+
+
+

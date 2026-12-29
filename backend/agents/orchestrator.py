@@ -177,7 +177,7 @@ async def process_user_message(message: str, user_id: int, db: Session):
 
     
     # 2. Intent & Emotion Classification
-    intent, emotional_tone = classify_intent(message, context=short_term_memory)
+    intent, emotional_tone = await asyncio.to_thread(classify_intent, message, context=short_term_memory)
     print(f"[Wellora] Intent: {intent} | Tone: {emotional_tone}")
 
     # Fire background emotion tracking event
@@ -214,7 +214,7 @@ async def process_user_message(message: str, user_id: int, db: Session):
         else:
             print("[Wellora] Semantic Memory Routing: OFF (Authoritative Statement)")
         
-        data = extract_food(message, context=extractor_context, semantic_context=semantic_context)
+        data = await asyncio.to_thread(extract_food, message, context=extractor_context, semantic_context=semantic_context)
         extracted_data.update(data)
 
         
@@ -237,7 +237,8 @@ async def process_user_message(message: str, user_id: int, db: Session):
             instruction = FOLLOWUP_INSTRUCTIONS.get(followup_intent, FOLLOWUP_INSTRUCTIONS["ask_more_details"])
             
             # Generate through focused companion for natural follow-up questions
-            response_text = generate_followup_question(
+            response_text = await asyncio.to_thread(
+                generate_followup_question,
                 message=message,
                 short_term_memory=short_term_memory,
                 instruction=instruction
@@ -291,7 +292,7 @@ async def process_user_message(message: str, user_id: int, db: Session):
                 print(f"[Orchestrator DB] Adding MealEntry: {m_form} (user_id={user_id}, cal={m.get('calories')}, is_alcohol={is_alc})")
                 db.add(meal_entry)
             db.commit()
-            print(f"[Orchestrator DB] Committed successfully! Total meals count in session: {db.query(models.MealEntry).count()} session={id(db)}")
+            print("[Orchestrator DB] Committed meals")
             
             # Publish event instead of blocking to update habits
             asyncio.create_task(bus.publish("HABIT_UPDATE", user_id=user_id, habit_name="logging_meals"))
@@ -360,14 +361,51 @@ async def process_user_message(message: str, user_id: int, db: Session):
             else:
                 ml = 250 # Default safe fallback
             
-        wellness = models.WellnessEntry(user_id=user_id, type="water", value=float(ml), notes=message)
+        # Detect beverage type and hydration multiplier (Waterllama-style)
+        bev_type = "water"
+        multiplier = 1.0
+        if "coconut" in msg_lower:
+            bev_type = "coconut_water"
+            multiplier = 1.0
+        elif "green tea" in msg_lower or "matcha" in msg_lower:
+            bev_type = "green_tea"
+            multiplier = 0.95
+        elif "tea" in msg_lower or "chai" in msg_lower:
+            bev_type = "herbal_tea"
+            multiplier = 0.95
+        elif "coffee" in msg_lower or "espresso" in msg_lower or "latte" in msg_lower or "cappuccino" in msg_lower:
+            bev_type = "coffee"
+            multiplier = 0.85
+        elif "electrolyte" in msg_lower or "gatorade" in msg_lower or "powerade" in msg_lower or "liquid iv" in msg_lower:
+            bev_type = "electrolytes"
+            multiplier = 1.0
+        elif "juice" in msg_lower:
+            bev_type = "juice"
+            multiplier = 0.85
+        elif "milk" in msg_lower:
+            bev_type = "milk"
+            multiplier = 0.90
+        elif "soda" in msg_lower or "sparkling" in msg_lower:
+            bev_type = "soda"
+            multiplier = 0.70
+
+        net_ml = round(ml * multiplier, 1)
+        import json
+        notes_json = json.dumps({
+            "beverage": bev_type,
+            "gross_ml": ml,
+            "multiplier": multiplier,
+            "user_note": message
+        })
+        wellness = models.WellnessEntry(user_id=user_id, type="water", value=float(net_ml), notes=notes_json)
         db.add(wellness)
         db.commit()
         
         # Update habit async
         asyncio.create_task(bus.publish("HABIT_UPDATE", user_id=user_id, habit_name="hydration"))
         
-        instructions = f"The user logged {ml}ml of water. Acknowledge it positively and briefly. Maybe say something like 'Nice, staying hydrated! 🌿'"
+        bev_label = bev_type.replace("_", " ")
+        instructions = f"The user logged {ml}ml of {bev_label} (net hydration {int(net_ml)}ml). Acknowledge it concisely and warmly (e.g. 'Logged your {ml}ml of {bev_label} 🌿')."
         
     elif intent == "sleep_log":
         # Extract hours
@@ -469,7 +507,8 @@ async def process_user_message(message: str, user_id: int, db: Session):
 
     # 4. Generate response via companion LLM
     companion_meal_context = "" if intent == "food_log" else (meal_context + "\n" + long_term_insights)
-    response_text = generate_companion_response(
+    response_text = await asyncio.to_thread(
+        generate_companion_response,
         message=message,
         short_term_memory=short_term_memory,
         meal_context=companion_meal_context,

@@ -1,0 +1,7 @@
+<resources>
+    <string name="widget_steps_label">Wellora steps</string>
+    <string name="widget_steps_description">Today\'s steps, counted by your phone</string>
+    <string name="widget_edit_label">Edit this widget</string>
+    <string name="widget_meals_label">Wellora meals</string>
+    <string name="widget_meals_description">See what you have logged and add the next meal in one tap</string>
+</resources>

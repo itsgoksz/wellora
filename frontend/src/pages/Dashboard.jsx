@@ -1,31 +1,58 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useStore } from '../store/useStore';
-import { motion, AnimatePresence, useInView } from 'framer-motion';
-import { Sparkles, Clock, Trash2, ChevronDown, ChevronUp, Flame } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Clock, Trash2, Pencil, Minus, Plus, UtensilsCrossed, WifiOff, MessageCircle } from 'lucide-react';
+import { localFetch } from '../utils/api';
+import WaterLlamaVessel from '../components/WaterLlamaVessel';
+import ActivitySyncCard from '../components/ActivitySyncCard';
+import CalendarCard from '../components/CalendarCard';
+import WeightLossJourneyCard from '../components/WeightLossJourneyCard';
+import WeightLossModal from '../components/WeightLossModal';
+import { getSavedWeightProfile, activeBurnCredit } from '../utils/weightLossEngine';
+import { triggerHaptic } from '../utils/haptics';
+import { playClickSound } from '../utils/audio';
+import { scaleMealQuantity, mealQuantity } from '../utils/mealEdit';
+import { isDeleted } from '../utils/tombstones';
+import { getOfflineMeals, getOfflineWater, deleteOfflineMeal, setOfflineMealQuantity, logMealOffline, mergeRemoteMeals, mergeRemoteWater } from '../utils/offlineStore';
+import { combineDay } from '../utils/mealMatch';
+import { groupMealsBySlot } from '../utils/mealSlots';
+import { MACRO_COLORS } from '../utils/macroColors';
+import CalorieDial from '../components/CalorieDial';
+import MacroRings from '../components/MacroRings';
+import TimelineRail from '../components/TimelineRail';
+import QuickLogCard from '../components/QuickLogCard';
+import { unlinkClaimedTreatByMealId } from '../utils/movementEngine';
+import { fetchMealsFromSupabase, fetchWaterFromSupabase, fetchRecentMealsFromSupabase, fetchRecentWaterFromSupabase } from '../utils/supabase';
+import { IconGlacialWater, IconMacroProtein, IconSleepWave, IconHeartSinus, IconActivityVelocity, IconRecoveryShield } from '../components/Icons';
 
 const T = (v) => `var(${v})`;
 
-// Animated count-up hook
-function useCountUp(target, duration = 1200) {
-  const [value, setValue] = useState(0);
+// Smooth count-up hook (preserves current value across tab navigation)
+function useCountUp(target, duration = 600) {
+  const [value, setValue] = useState(target || 0);
+  const prevTarget = useRef(target);
   const ref = useRef(null);
-  const inView = useInView(ref, { once: true });
+
   useEffect(() => {
-    if (!inView || !target) return;
+    if (target === prevTarget.current) return;
+    const fromVal = value;
+    const toVal = target;
+    prevTarget.current = target;
+
     const start = performance.now();
     const tick = (now) => {
       const elapsed = now - start;
       const progress = Math.min(elapsed / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(Math.round(target * eased));
+      setValue(Math.round(fromVal + (toVal - fromVal) * eased));
       if (progress < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-  }, [inView, target, duration]);
+  }, [target, duration]);
+
   return { value, ref };
 }
-
-const API_BASE = 'http://' + window.location.hostname + ':8000';
 
 // Color maps for wellness modules
 const COLOR_MAP = {
@@ -42,9 +69,70 @@ const TONE_COLORS = {
   calm: 'text-purple-600 dark:text-purple-300/70',
 };
 
+const SEGMENTS = [
+  { key: 'all', label: 'All' },
+  { key: 'fuel', label: 'Energy' },
+  { key: 'water', label: 'Water' },
+  { key: 'meals', label: 'Meals' },
+];
+
+// Which Home tab is showing. It lives outside the page so a tab switch re-renders only the picker and the panes,
+// never the whole Dashboard (its cards keep the same elements and React skips them).
+let segmentValue = 'all';
+const segmentSubs = new Set();
+const setSegment = (v) => { if (v === segmentValue) return; segmentValue = v; segmentSubs.forEach((f) => f()); };
+const useSegment = () => useSyncExternalStore((f) => { segmentSubs.add(f); return () => segmentSubs.delete(f); }, () => segmentValue);
+
+function SegmentPicker() {
+  const activeSegment = useSegment();
+  const light = useStore((s) => s.theme) === 'light';
+  return (
+      <div className="relative select-none w-full grid grid-cols-4 p-1 rounded-[20px]"
+        style={light
+          ? { background: 'linear-gradient(160deg, rgba(255,255,255,0.7), rgba(255,255,255,0.3))', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.85), inset 0 1.5px 0 #fff, 0 14px 26px -16px rgba(90,60,160,0.4)' }
+          : { background: 'linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.07), inset 0 1px 0 rgba(255,255,255,0.10), 0 10px 24px -14px rgba(0,0,0,0.7)' }}>
+        {SEGMENTS.map((seg) => {
+          const isCurrent = activeSegment === seg.key;
+          return (
+            <button
+              key={seg.key}
+              type="button"
+              onClick={() => { triggerHaptic('light'); playClickSound(); setSegment(seg.key); }}
+              className={`relative h-10 text-[13.5px] tracking-[0.01em] transition-colors cursor-pointer flex items-center justify-center rounded-2xl active:scale-95 ${isCurrent ? (light ? 'text-[#1b1630] font-semibold' : 'text-white font-semibold') : (light ? 'text-[#6b6578] font-medium' : 'text-zinc-500 hover:text-zinc-300 font-medium')}`}
+            >
+              {isCurrent && (
+                <motion.span layoutId="segment-pill" className="absolute inset-0 rounded-2xl"
+                  style={light
+                    ? { background: 'linear-gradient(160deg, rgba(255,255,255,0.95), rgba(255,255,255,0.6))', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.9), 0 6px 14px -6px rgba(90,60,160,0.4)' }
+                    : { background: 'rgba(255,255,255,0.10)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.12), inset 0 1.5px 0 rgba(255,255,255,0.22), 0 4px 12px -4px rgba(0,0,0,0.5)' }}
+                  transition={{ type: 'spring', stiffness: 380, damping: 30 }} />
+              )}
+              <span className="relative">{seg.label}</span>
+            </button>
+          );
+        })}
+      </div>
+  );
+}
+
+/** A section of the Home view. It is built the first time it is shown and then kept, so switching tabs only shows or hides it. */
+function Pane({ of, children }) {
+  const seg = useSegment();
+  const show = of.split(' ').includes(seg);
+  const built = useRef(false);
+  if (show) built.current = true;
+  if (!built.current) return null;
+  return <div hidden={!show} className={show ? 'seg-in' : undefined}>{children}</div>;
+}
+
 export default function Dashboard() {
-  const { dashboardData, setDashboardData, theme } = useStore();
+  const navigate = useNavigate();
+  const { dashboardData, setDashboardData, theme, selectedDate, setSelectedDate } = useStore();
   const [expandedMeal, setExpandedMeal] = useState(null);
+  const openSearch = (slot) => { triggerHaptic('light'); navigate('/search', { state: slot ? { slot } : undefined }); };
+  const [showWeightModal, setShowWeightModal] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
+  const [cacheVersion, setCacheVersion] = useState(0);
   const isLight = theme === 'light';
 
   const getLocalDateString = (dateObj) => {
@@ -54,79 +142,330 @@ export default function Dashboard() {
     return `${year}-${month}-${day}`;
   };
 
-  const [selectedDate, setSelectedDate] = useState(() => getLocalDateString(new Date()));
+  const buildOfflineFallback = useCallback((dateStr, customMeals = null, customWater = null) => {
+    const offlineMeals = customMeals || getOfflineMeals(dateStr);
+    const offlineWater = customWater || getOfflineWater(dateStr);
+    const weightProfile = getSavedWeightProfile();
+    const plan = weightProfile.plan;
 
-  const fetchDashboard = async (dateStr) => {
-    try {
-      const response = await fetch(`${API_BASE}/api/dashboard/1?date=${dateStr}`);
-      const data = await response.json();
-      setDashboardData(data);
-    } catch (error) {
-      console.error("Failed to fetch dashboard data:", error);
+    const totalCal = offlineMeals.reduce((acc, m) => acc + (m.calories || 0), 0);
+    const totalP = offlineMeals.reduce((acc, m) => acc + (m.protein || 0), 0);
+    const totalC = offlineMeals.reduce((acc, m) => acc + (m.carbs || 0), 0);
+    const totalF = offlineMeals.reduce((acc, m) => acc + (m.fats || 0), 0);
+    const totalFb = offlineMeals.reduce((acc, m) => acc + (m.fibre || 0), 0);
+    const totalWater = offlineWater.reduce((acc, w) => acc + (w.volume_ml || 0), 0);
+
+    const calGoal = plan?.dailyCalorieTarget || 2176;
+    const proteinGoal = plan?.macros?.proteinG || 144;
+    const waterGoal = plan?.waterTargetMl || 2800;
+
+    return {
+      date: dateStr,
+      total_calories: totalCal,
+      total_protein: totalP,
+      total_carbs: totalC,
+      total_fats: totalF,
+      total_fibre: totalFb,
+      water_ml: totalWater,
+      caloric_goal: calGoal,
+      weight_profile: weightProfile,
+      recent_meals: offlineMeals.map(m => ({
+        id: m.id,
+        meal_name: m.meal_name,
+        description: m.meal_name,
+        calories: m.calories,
+        protein: m.protein,
+        carbs: m.carbs,
+        fats: m.fats,
+        fibre: m.fibre,
+        meal_type: m.meal_type || 'meal',
+        created_at: m.created_at,
+        time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Logged',
+        is_offline: true
+      })),
+      insight_text: totalCal > 0 
+        ? `${totalCal} kcal logged today • ${Math.max(0, calGoal - totalCal)} kcal remaining to maintain your ${weightProfile.weeklyPaceKg || 0.5} kg/wk pace.`
+        : `You have ${calGoal} kcal remaining today to stay on track for your ${weightProfile.targetWeightKg} kg goal.`,
+      daily_rhythm: [
+        ...(totalWater > 0 ? [{ icon: '', text: `${totalWater} ml water`, tone: 'positive' }] : []),
+        ...(totalCal > 0 ? [{ icon: '', text: `${totalCal} kcal logged`, tone: 'positive' }] : [])
+      ],
+      wellness_modules: [
+        { 
+          key: 'energy', 
+          title: 'Metabolic Energy', 
+          value: totalCal, 
+          unit: 'kcal', 
+          score: Math.min(100, (totalCal / calGoal) * 100), 
+          color: 'orange', 
+          reason: totalCal > 0 ? `${Math.max(0, calGoal - totalCal)} kcal budget remaining` : 'No meals logged yet' 
+        },
+        { 
+          key: 'protein', 
+          title: 'Protein', 
+          value: totalP, 
+          unit: 'g', 
+          score: Math.min(100, (totalP / proteinGoal) * 100), 
+          color: 'emerald', 
+          reason: totalP >= proteinGoal ? 'Target reached — optimal muscle sparing!' : `${Math.max(0, Math.round(proteinGoal - totalP))}g to target` 
+        },
+        { 
+          key: 'hydration', 
+          title: 'Hydration', 
+          value: totalWater, 
+          unit: 'ml', 
+          score: Math.min(100, (totalWater / waterGoal) * 100), 
+          color: 'blue', 
+          reason: totalWater >= waterGoal ? 'Goal achieved!' : `${Math.max(0, waterGoal - totalWater)}ml to goal` 
+        },
+        { 
+          key: 'balance', 
+          title: 'Vitality Score', 
+          value: Math.min(100, Math.round(((totalCal / calGoal) * 0.5 + (totalWater / waterGoal) * 0.5) * 100)), 
+          unit: '%', 
+          score: Math.min(100, Math.round(((totalCal / calGoal) * 0.5 + (totalWater / waterGoal) * 0.5) * 100)), 
+          color: 'purple', 
+          reason: 'Daily weight loss adherence' 
+        }
+      ]
+    };
+  }, []);
+
+  // Only the most recent request may update the screen. Without this, a slow load for one day (started when a meal
+  // was logged for it) could finish after the user switched days and paint that day's meals onto the new day.
+  const fetchSeq = useRef(0);
+  const hiddenTwins = useRef(new Map()); // shown server id -> on-device copy of the same meal (see combineDay)
+  const fetchDashboard = useCallback(async (dateStr) => {
+    const seq = ++fetchSeq.current;
+    const isCurrent = () => seq === fetchSeq.current;
+    // If offline, immediately build fallback with 0ms delay
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setIsOffline(true);
+      const fallback = buildOfflineFallback(dateStr);
+      if (isCurrent()) setDashboardData(fallback);
+      return;
     }
-  };
+
+    try {
+      const response = await localFetch(`/api/dashboard/1?date=${dateStr}`, {
+        signal: AbortSignal.timeout(2000)
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+
+      // The on-device plan engine is the single source of truth for targets. The dev backend still runs an
+      // older formula, so never let its numbers replace the user's own calculated plan.
+      const localProfile = getSavedWeightProfile();
+      data.weight_profile = localProfile;
+      data.caloric_goal = localProfile.plan?.dailyCalorieTarget || data.caloric_goal;
+      // never show a meal the user already deleted, even if the server still returns it
+      {
+        const gone = (data.recent_meals || []).filter((m) => isDeleted(m.id));
+        if (gone.length) {
+          data.recent_meals = data.recent_meals.filter((m) => !isDeleted(m.id));
+          const sub = (k) => gone.reduce((a, m) => a + (m[k] || 0), 0);
+          data.total_calories = Math.max(0, (data.total_calories || 0) - sub('calories'));
+          data.total_protein = Math.max(0, (data.total_protein || 0) - sub('protein'));
+          data.total_carbs = Math.max(0, (data.total_carbs || 0) - sub('carbs'));
+          data.total_fats = Math.max(0, (data.total_fats || 0) - sub('fats'));
+          data.total_fibre = Math.max(0, (data.total_fibre || 0) - sub('fibre'));
+        }
+      }
+
+      // Merge local offline meals that haven't synced yet
+      const offlineMeals = getOfflineMeals(dateStr);
+      // a meal the dev backend already holds under its own id must not be added a second time
+      const { unmerged, twins } = combineDay(offlineMeals, data.recent_meals, dateStr, isDeleted);
+
+      if (unmerged.length > 0) {
+        const extraCal = unmerged.reduce((acc, m) => acc + (m.calories || 0), 0);
+        const extraP = unmerged.reduce((acc, m) => acc + (m.protein || 0), 0);
+        const extraC = unmerged.reduce((acc, m) => acc + (m.carbs || 0), 0);
+        const extraF = unmerged.reduce((acc, m) => acc + (m.fats || 0), 0);
+        data.total_calories = (data.total_calories || 0) + extraCal;
+        data.total_protein = (data.total_protein || 0) + extraP;
+        data.total_carbs = (data.total_carbs || 0) + extraC;
+        const extraFb = unmerged.reduce((acc, m) => acc + (m.fibre || 0), 0);
+        data.total_fats = (data.total_fats || 0) + extraF;
+        data.total_fibre = (data.total_fibre || 0) + extraFb;
+        data.recent_meals = [
+          ...unmerged.map(m => ({
+            id: m.id,
+            meal_name: m.meal_name,
+            description: m.meal_name,
+            calories: m.calories,
+            protein: m.protein,
+            carbs: m.carbs,
+            fats: m.fats,
+            fibre: m.fibre,
+            meal_type: m.meal_type || 'meal',
+            created_at: m.created_at,
+            time: 'Just now',
+            is_offline: true
+          })),
+          ...(data.recent_meals || [])
+        ];
+      }
+
+      mergeRemoteMeals(data.recent_meals, dateStr);
+      if (!isCurrent()) return;
+      data.date = dateStr;
+      hiddenTwins.current = twins;
+      setDashboardData(data);
+      setIsOffline(false);
+    } catch {
+      // Local backend is offline or unreachable — check Supabase cloud first
+      try {
+        const cloudMeals = await fetchMealsFromSupabase(dateStr);
+        const cloudWater = await fetchWaterFromSupabase(dateStr);
+        
+        mergeRemoteMeals(cloudMeals, dateStr);
+        if (!isCurrent()) return;
+        const { meals: allMeals, twins } = combineDay(getOfflineMeals(dateStr), cloudMeals, dateStr, isDeleted);
+        hiddenTwins.current = twins;
+
+        const localWater = getOfflineWater(dateStr);
+        const cloudWaterIds = new Set((cloudWater || []).map(w => String(w.id)));
+        const unmergedWater = localWater.filter(w => !cloudWaterIds.has(String(w.id)));
+        const allWater = [...unmergedWater, ...(cloudWater || []).filter((w) => !isDeleted(w.id)).map(w => ({
+          id: w.id,
+          volume_ml: w.volume_ml,
+          beverage_type: w.beverage_type,
+          timestamp: w.created_at
+        }))];
+
+        const fallback = buildOfflineFallback(dateStr, allMeals, allWater);
+        if (isCurrent()) setDashboardData(fallback);
+        setIsOffline(false);
+      } catch {
+        setIsOffline(true);
+        const fallback = buildOfflineFallback(dateStr);
+        if (isCurrent()) setDashboardData(fallback);
+      }
+    }
+  }, [buildOfflineFallback, setDashboardData]);
+
+  const handleSyncUpdate = useCallback(() => {
+    fetchDashboard(selectedDate);
+  }, [fetchDashboard, selectedDate]);
+
+  // Pre-fetch all meals and water across the last 14 days so all 7 calendar strip
+  // indicators are ALWAYS present upfront, regardless of which day is selected!
+  useEffect(() => {
+    Promise.all([
+      fetchRecentMealsFromSupabase(14),
+      fetchRecentWaterFromSupabase(14)
+    ]).then(([meals, water]) => {
+      let hasUpdates = false;
+      if (meals && meals.length > 0) {
+        mergeRemoteMeals(meals);
+        hasUpdates = true;
+      }
+      if (water && water.length > 0) {
+        mergeRemoteWater(water);
+        hasUpdates = true;
+      }
+      if (hasUpdates) {
+        setCacheVersion(v => v + 1);
+      }
+    });
+  }, []);
 
   useEffect(() => {
+    // Never leave another day's meals on screen while this day loads: show what is on the device straight away.
+    if (useStore.getState().dashboardData?.date !== selectedDate) setDashboardData(buildOfflineFallback(selectedDate));
     fetchDashboard(selectedDate);
-    let interval;
-    if (selectedDate === getLocalDateString(new Date())) {
-      interval = setInterval(() => fetchDashboard(selectedDate), 10000);
+    // Poll only while the app is visible; refresh immediately on return.
+    const interval = setInterval(() => {
+      if (!document.hidden) fetchDashboard(selectedDate);
+    }, 30000);
+    const handleVisible = () => { if (!document.hidden) fetchDashboard(selectedDate); };
+    document.addEventListener('visibilitychange', handleVisible);
+
+    // Listen to custom updates from BottomTabBar or Modals
+    const handleUpdate = () => {
+      setCacheVersion(v => v + 1);
+      fetchDashboard(selectedDate);
+    };
+    window.addEventListener('wellora:dataUpdated', handleUpdate);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisible);
+      window.removeEventListener('wellora:dataUpdated', handleUpdate);
+    };
+  }, [selectedDate, fetchDashboard, buildOfflineFallback, setDashboardData]);
+
+  // Change a meal's quantity. A meal that only lives on the server is copied onto the device at the new amount, and the old copy is removed.
+  const handleEditMeal = async (meal, qty) => {
+    triggerHaptic('light');
+    if (setOfflineMealQuantity(meal.id, qty)) { fetchDashboard(selectedDate); return; }
+    // The row shown is the server's copy. The same meal usually also sits on the device under another id: change that one and drop the server copy.
+    const norm = (t) => String(t || '').trim().toLowerCase();
+    const twin = getOfflineMeals(selectedDate).find((l) => String(l.id) !== String(meal.id) && norm(l.meal_name) === norm(meal.meal_name) && Math.round(l.calories || 0) === Math.round(meal.calories || 0));
+    if (twin) {
+      setOfflineMealQuantity(twin.id, qty);
+    } else {
+      const scaled = scaleMealQuantity({ ...meal, meal_name: meal.description || meal.meal_name }, qty);
+      await logMealOffline({ mealName: scaled.meal_name, calories: scaled.calories, protein: scaled.protein, carbs: scaled.carbs, fats: scaled.fats, fibre: scaled.fibre, mealType: meal.meal_type, dateStr: selectedDate });
     }
-    return () => { if (interval) clearInterval(interval); };
-  }, [selectedDate]);
+    hiddenTwins.current.delete(String(meal.id)); // the on-device copy now carries the new amount: keep it
+    await handleDeleteMeal(meal.id);
+    fetchDashboard(selectedDate);
+  };
 
   const handleDeleteMeal = async (mealId) => {
+    triggerHaptic('medium');
+    unlinkClaimedTreatByMealId(mealId);
+    // Always remove it locally and from Supabase (and remember the delete so a cloud pull can't bring it back).
+    // take the row off the screen at once, then wait for the backend copy to go before refreshing (otherwise the refresh brings it back)
+    const shown = useStore.getState().dashboardData;
+    if (shown) setDashboardData({ ...shown, recent_meals: (shown.recent_meals || []).filter((m) => String(m.id) !== String(mealId)) });
+    const twin = hiddenTwins.current.get(String(mealId)); // read before the delete refreshes the list
+    if (twin) deleteOfflineMeal(twin, { backendCopy: false });
+    await deleteOfflineMeal(mealId);
+    if (String(mealId).startsWith('offline_')) {
+      fetchDashboard(selectedDate);
+      return;
+    }
     try {
-      await fetch(`${API_BASE}/api/dashboard/meal/${mealId}`, { method: 'DELETE' });
+      await localFetch(`/api/dashboard/meal/${mealId}`, { 
+        method: 'DELETE',
+        signal: AbortSignal.timeout(3000)
+      });
       fetchDashboard(selectedDate);
     } catch (error) {
       console.error("Failed to delete meal:", error);
     }
   };
 
-  const handleQuickLogWater = async (ml) => {
-    try {
-      await fetch(`${API_BASE}/api/dashboard/quick-log/water/1/${ml}`, { method: 'POST' });
-      fetchDashboard(selectedDate);
-    } catch (error) {
-      console.error("Failed to quick log water:", error);
+  function getModuleIcon(key) {
+    switch (key) {
+      case 'energy': return <IconActivityVelocity className="w-4 h-4 text-orange-400" />;
+      case 'protein': return <IconMacroProtein className="w-4 h-4 text-[#8750f2]" />;
+      case 'hydration': return <IconGlacialWater className="w-4 h-4 text-cyan-400" />;
+      case 'sleep': return <IconSleepWave className="w-4 h-4 text-purple-400" />;
+      case 'heart': return <IconHeartSinus className="w-4 h-4 text-rose-400" />;
+      default: return <IconRecoveryShield className="w-4 h-4 text-indigo-400" />;
     }
-  };
-
-  // Calendar days
-  const calendarDays = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    calendarDays.push({
-      dateStr: getLocalDateString(d),
-      dayName: d.toLocaleDateString('en-US', { weekday: 'short' }),
-      dayNum: d.getDate(),
-      isToday: getLocalDateString(d) === getLocalDateString(new Date())
-    });
   }
 
-  if (!dashboardData) return (
-    <div className="space-y-5 max-w-5xl mx-auto px-2 md:px-0 pt-4 animate-pulse">
-      <div className="flex justify-between items-center pb-5" style={{ borderBottom: `1px solid ${T('--border-subtle')}` }}>
-        <div>
-          <div className="h-7 w-48 rounded-xl mb-2" style={{ background: T('--bg-card') }}></div>
-          <div className="h-4 w-32 rounded-lg" style={{ background: T('--bg-card') }}></div>
+  if (!dashboardData) {
+    return (
+      <div className="space-y-5 max-w-5xl mx-auto px-2 md:px-0 pt-4 animate-pulse">
+        <div className="flex justify-between items-center pb-5" style={{ borderBottom: `1px solid ${T('--border-subtle')}` }}>
+          <div>
+            <div className="h-7 w-48 rounded-xl mb-2" style={{ background: T('--bg-card') }}></div>
+            <div className="h-4 w-32 rounded-lg" style={{ background: T('--bg-card') }}></div>
+          </div>
         </div>
-        <div className="flex gap-1.5 p-1.5 rounded-2xl" style={{ background: T('--bg-card') }}>
-          {[...Array(7)].map((_, i) => <div key={i} className="w-11 h-14 rounded-xl" style={{ background: T('--bg-elevated') }}></div>)}
+        <div className="h-32 rounded-3xl" style={{ background: T('--bg-card') }}></div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {[...Array(4)].map((_, i) => <div key={i} className="h-28 rounded-2xl" style={{ background: T('--bg-card') }}></div>)}
         </div>
       </div>
-      <div className="h-32 rounded-3xl" style={{ background: T('--bg-card'), border: `1px solid ${T('--border-subtle')}` }}></div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {[...Array(4)].map((_, i) => <div key={i} className="h-28 rounded-2xl" style={{ background: T('--bg-card'), border: `1px solid ${T('--border-subtle')}` }}></div>)}
-      </div>
-      <div className="grid md:grid-cols-3 gap-4">
-        <div className="h-44 rounded-2xl" style={{ background: T('--bg-card'), border: `1px solid ${T('--border-subtle')}` }}></div>
-        <div className="md:col-span-2 h-44 rounded-2xl" style={{ background: T('--bg-card'), border: `1px solid ${T('--border-subtle')}` }}></div>
-      </div>
-    </div>
-  );
+    );
+  }
 
   const hasMeals = dashboardData.recent_meals?.length > 0;
   const todayStr = getLocalDateString(new Date());
@@ -135,14 +474,6 @@ export default function Dashboard() {
   const dailyRhythm = dashboardData.daily_rhythm || [];
   const wellnessModules = dashboardData.wellness_modules || [];
 
-  // Time-adaptive ambient gradient
-  const ambientGradient = timePeriod === 'morning'
-    ? 'from-amber-500/5 via-purple-500/3 to-transparent'
-    : timePeriod === 'evening' || timePeriod === 'night'
-    ? 'from-indigo-500/5 via-purple-900/5 to-transparent'
-    : 'from-purple-500/5 via-transparent to-transparent';
-
-  // Daily state title
   const stateTitle = isSelectedToday
     ? (timePeriod === 'morning' ? 'Morning Rhythm' : timePeriod === 'afternoon' ? "Today's Rhythm" : timePeriod === 'evening' ? 'Evening Reflection' : 'Nightly Review')
     : new Date(selectedDate + "T00:00:00").toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
@@ -152,486 +483,277 @@ export default function Dashboard() {
     : 'Historical wellness data';
 
   return (
-    <div className="space-y-5 max-w-5xl mx-auto px-2 md:px-0 relative overflow-x-hidden pb-8" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 2rem)' }}>
-      {/* Time-adaptive ambient glow */}
-      <div className={`fixed top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-gradient-to-b ${ambientGradient} rounded-full blur-[100px] pointer-events-none -z-10 opacity-60 transition-all duration-[2000ms]`}></div>
-
-      {/* ═══ HEADER + CALENDAR ═══ */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 pb-5 mt-2" style={{ borderBottom: `1px solid ${T('--border-subtle')}` }}>
-        <div>
-          <h1 className="font-display text-2xl md:text-3xl font-medium tracking-tight" style={{ color: T('--text-primary') }}>{stateTitle}</h1>
-          <p className="text-sm mt-0.5" style={{ color: T('--text-secondary') }}>{stateSubtitle}</p>
-        </div>
-        <div className="flex gap-1.5 p-1.5 rounded-2xl overflow-x-auto no-scrollbar" style={{ background: T('--bg-card'), border: `1px solid ${T('--border-subtle')}` }}>
-          {calendarDays.map((day) => {
-            const isSelected = selectedDate === day.dateStr;
-            return (
-              <button key={day.dateStr} onClick={() => setSelectedDate(day.dateStr)}
-                className="relative flex flex-col items-center justify-center w-11 h-14 md:w-13 md:h-18 rounded-xl transition-all duration-300 active:scale-95 cursor-pointer select-none shrink-0"
-                style={{ color: isSelected ? T('--text-primary') : T('--text-secondary') }}>
-                <span className="text-[9px] md:text-[10px] font-semibold uppercase tracking-wider mb-1 opacity-70">{day.dayName}</span>
-                <span className="font-display text-sm md:text-lg font-bold leading-none">{day.dayNum}</span>
-                {day.isToday && <span className={`absolute bottom-2 w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${isSelected ? 'bg-purple-300' : 'bg-purple-500/60'}`}></span>}
-                {isSelected && (
-                  <motion.div layoutId="active-date-pill" className="absolute inset-0 border border-purple-500/30 bg-purple-500/8 rounded-xl pointer-events-none shadow-[0_0_20px_rgba(139,92,246,0.08)]"
-                    transition={{ type: "spring", stiffness: 400, damping: 30 }} />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <AnimatePresence mode="wait">
-        <motion.div key={selectedDate} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35 }} className="space-y-6">
-
-          {/* ═══ 1. COGNITIVE INSIGHT — emotional centerpiece ═══ */}
-          <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
-            className="relative overflow-hidden rounded-3xl backdrop-blur-xl p-6 md:p-8 group" style={{ background: T('--bg-card'), border: `1px solid ${T('--border-accent')}` }}>
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-500/[0.06] via-transparent to-indigo-500/[0.03] pointer-events-none"></div>
-            <div className="absolute -top-16 -right-16 w-48 h-48 bg-purple-500/10 blur-[70px] rounded-full group-hover:bg-purple-500/15 transition-colors duration-1000"></div>
-            <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-indigo-500/8 blur-[50px] rounded-full"></div>
-            <h2 className="text-[10px] md:text-xs font-semibold mb-3 flex items-center gap-2 text-purple-300/80 uppercase tracking-[0.15em] relative z-10">
-              <Sparkles size={12} /> Cognitive Insight
-            </h2>
-            <p className="text-lg md:text-xl leading-relaxed font-light relative z-10 max-w-3xl" style={{ color: T('--text-primary') }}>
-              {dashboardData.insight_text}
-            </p>
-          </motion.div>
-
-          {/* ═══ ALCOHOL RECOVERY INTELLIGENCE ALERT ═══ */}
-          {dashboardData.recovery_alert && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.08, duration: 0.5 }}
-              className="rounded-3xl backdrop-blur-xl p-5 md:p-6 border relative overflow-hidden"
-              style={{
-                background: dashboardData.recovery_alert.severity === 'warning'
-                  ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(139, 92, 246, 0.04) 100%)'
-                  : 'linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(139, 92, 246, 0.04) 100%)',
-                borderColor: dashboardData.recovery_alert.severity === 'warning'
-                  ? 'rgba(239, 68, 68, 0.25)'
-                  : 'rgba(16, 185, 129, 0.25)',
-              }}
-            >
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg">
-                      {dashboardData.recovery_alert.severity === 'warning' ? '⚠️' : '✨'}
-                    </span>
-                    <h4
-                      className="font-display font-medium text-xs md:text-sm uppercase tracking-wider"
-                      style={{
-                        color: dashboardData.recovery_alert.severity === 'warning'
-                          ? 'rgba(248, 113, 113, 0.9)'
-                          : 'rgba(52, 211, 153, 0.9)'
-                      }}
-                    >
-                      {dashboardData.recovery_alert.title}
-                    </h4>
-                  </div>
-                  <p className="text-xs md:text-sm max-w-2xl leading-relaxed" style={{ color: T('--text-primary') }}>
-                    {dashboardData.recovery_alert.message}
-                  </p>
-                </div>
-                {dashboardData.recovery_suggestions?.length > 0 && (
-                  <div className="flex flex-wrap gap-2 shrink-0">
-                    {dashboardData.recovery_suggestions.map((sug, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => {
-                          if (sug.action === 'drink_water') {
-                            handleQuickLogWater(500);
-                          } else if (sug.action === 'sip_water') {
-                            handleQuickLogWater(250);
-                          } else {
-                            // Show a gentle notification or browser toast
-                            alert(`Recommendation: ${sug.text}`);
-                          }
-                        }}
-                        className="px-3.5 py-2 rounded-xl text-[11px] font-medium backdrop-blur-md transition-all duration-300 active:scale-95 cursor-pointer hover:shadow-lg border"
-                        style={{
-                          background: T('--bg-card'),
-                          borderColor: T('--border-subtle'),
-                          color: T('--text-primary'),
-                        }}
-                      >
-                        {sug.text}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          )}
-
-          {/* ═══ CALORIE SUMMARY HERO ═══ */}
-          {hasMeals && <CalorieSummary data={dashboardData} />}
-
-          {/* ═══ 2. DAILY RHYTHM — narrative timeline ═══ */}
-          {dailyRhythm.length > 0 && (
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.5 }}
-              className="rounded-3xl backdrop-blur-xl p-5 md:p-6" style={{ background: T('--bg-card'), border: `1px solid ${T('--border-subtle')}` }}>
-              <h3 className="text-[10px] md:text-xs font-semibold uppercase tracking-[0.15em] mb-4" style={{ color: T('--text-secondary') }}>Today's Rhythm</h3>
-              <div className="flex gap-2 md:gap-3 overflow-x-auto no-scrollbar md:flex-wrap pb-1 md:pb-0">
-                {dailyRhythm.map((item, i) => (
-                  <motion.div key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + i * 0.06 }}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-xl shrink-0 whitespace-nowrap ${TONE_COLORS[item.tone] || ''}`}
-                    style={{ background: T('--bg-card'), border: `1px solid ${T('--border-subtle')}`, color: TONE_COLORS[item.tone] ? undefined : T('--text-secondary') }}>
-                    <span className="text-base">{item.icon}</span>
-                    <span className="text-xs md:text-sm font-medium">{item.text}</span>
-                  </motion.div>
-                ))}
-              </div>
-            </motion.div>
-          )}
-
-          {/* ═══ 3. WELLNESS MODULES — adaptive metric cards ═══ */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">
-            {wellnessModules.map((mod, i) => {
-              const colors = COLOR_MAP[mod.color] || COLOR_MAP.purple;
-              return (
-                <motion.div key={mod.key} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.15 + i * 0.07, ease: [0.16, 1, 0.3, 1] }}
-                  whileHover={{ y: -2, boxShadow: 'var(--shadow-elevated)' }}
-                  className="rounded-2xl md:rounded-3xl backdrop-blur-xl p-4 md:p-5 flex flex-col justify-between relative overflow-hidden cursor-default" style={{ background: T('--bg-card'), border: `1px solid ${T('--border-subtle')}`, transition: 'all 0.4s ease' }}>
-                  <div className={`absolute -top-8 -right-8 w-20 h-20 ${colors.bg} blur-[30px] rounded-full opacity-50 group-hover:opacity-80 transition-opacity duration-700`}></div>
-                  <div className="flex items-center justify-between mb-3 relative z-10">
-                    <h3 className="text-[10px] md:text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: T('--text-secondary') }}>{mod.title}</h3>
-                    <div className={`w-6 h-6 md:w-7 md:h-7 rounded-full ${colors.bg} flex items-center justify-center`}>
-                      <div className={`w-2 h-2 rounded-full ${colors.bar}`}></div>
-                    </div>
-                  </div>
-                  <div className="relative z-10">
-                    <p className="font-display text-2xl md:text-3xl font-medium tracking-tight">
-                      {typeof mod.value === 'number' ? Math.round(mod.value) : mod.value}
-                      <span className="text-xs md:text-sm text-[#a1a1aa] ml-1 font-sans font-normal">{mod.unit}</span>
-                    </p>
-                    {/* Score bar */}
-                    <div className="h-1.5 w-full rounded-full overflow-hidden mt-2.5 mb-1.5" style={{ background: T('--bar-track') }}>
-                      <motion.div initial={{ width: 0 }} animate={{ width: `${Math.min(100, mod.score)}%` }}
-                        transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.3 + i * 0.1 }}
-                        className={`h-full ${colors.bar} rounded-full`}
-                        style={{ boxShadow: `0 0 8px ${colors.glow}` }} />
-                    </div>
-                    <p className="text-[10px] md:text-[11px] leading-snug" style={{ color: T('--text-muted') }}>{mod.reason}</p>
-                  </div>
-                </motion.div>
-              );
-            })}
+    <div className="space-y-5 max-w-5xl mx-auto relative overflow-x-hidden pb-1">
+      
+      {/* ═══ OFFLINE NOTICE PILL ═══ */}
+      {isOffline && (
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-center justify-between px-3.5 py-2 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-medium"
+        >
+          <div className="flex items-center gap-2">
+            <WifiOff size={13} className="text-amber-400" />
+            <span>Local Offline Mode • Food & Water save locally & sync with Apple Health</span>
           </div>
+          <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 font-bold">
+            100% Offline
+          </span>
+        </motion.div>
+      )}
 
-          {/* ═══ 4. NUTRITION TIMELINE + MACROS ═══ */}
-          <div className="flex flex-col md:grid md:grid-cols-3 gap-5 md:gap-6">
-            {hasMeals ? (
-              <>
-                {/* Macros Panel */}
-                <div className="w-full md:col-span-1 rounded-2xl md:rounded-3xl backdrop-blur-xl p-5 md:p-6 flex flex-col justify-center" style={{ background: T('--bg-card'), border: `1px solid ${T('--border-subtle')}` }}>
-                  <h3 className="text-[10px] md:text-xs uppercase tracking-[0.15em] mb-1 font-semibold" style={{ color: T('--text-secondary') }}>Macro Distribution</h3>
-                  <p className="text-[10px] mb-4" style={{ color: T('--text-muted') }}>Daily target progress</p>
-                  <div className="space-y-2.5">
-                    <MacroBar label="Protein" value={dashboardData.total_protein} max={150} color="bg-emerald-400" />
-                    <MacroBar label="Carbs" value={dashboardData.total_carbs} max={300} color="bg-indigo-400" />
-                    <MacroBar label="Fats" value={dashboardData.total_fats} max={100} color="bg-rose-400" />
-                    <MacroBar label="Fibre" value={dashboardData.total_fibre || 0} max={30} color="bg-amber-400" />
-                  </div>
-                </div>
+      {/* ═══ EXPANDABLE NATIVE CIRCADIAN CALENDAR CARD ═══ */}
+      <CalendarCard
+        selectedDate={selectedDate}
+        onSelectDate={setSelectedDate}
+        todayStr={todayStr}
+        isSelectedToday={isSelectedToday}
+        calendarAdherence={dashboardData?.calendar_adherence}
+        recentMeals={dashboardData?.recent_meals}
+        cacheVersion={cacheVersion}
+        title={stateTitle}
+        subtitle={stateSubtitle}
+      />
 
-                {/* Chronological Timeline */}
-                <div className="w-full md:col-span-2 rounded-2xl md:rounded-3xl backdrop-blur-xl p-4 md:p-6 overflow-hidden" style={{ background: T('--bg-card'), border: `1px solid ${T('--border-subtle')}` }}>
-                  <div className="flex items-center justify-between mb-3 md:mb-4 px-1 md:px-0">
-                    <h3 className="text-[10px] md:text-xs uppercase tracking-[0.15em] font-semibold flex items-center gap-2" style={{ color: T('--text-secondary') }}>
-                      <Clock size={12} /> Nutrition Timeline
-                    </h3>
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full tabular-nums" style={{ color: T('--text-muted'), background: T('--bg-input') }}>
-                      {dashboardData.recent_meals.length} meal{dashboardData.recent_meals.length !== 1 ? 's' : ''}
-                    </span>
+      {/* ═══ TACTILE LIQUID GLASS SEGMENT VIEW PICKER (Modern & Elegant VisionOS Capsule) ═══ */}
+      <SegmentPicker />
+
+      <div key={selectedDate} className="space-y-6 day-in">
+
+          {/* ═══ 1. CALORIE & ACTIVE BURN METABOLIC HERO (Visible on top in All, Fuel, or Meals) ═══ */}
+          <Pane of="all fuel">
+            <CalorieSummary
+              data={dashboardData}
+              period={timePeriod === 'morning' ? 'Morning plan' : timePeriod === 'afternoon' ? 'Midday rhythm' : 'Evening balance'}
+              onOpenPlan={() => { triggerHaptic('light'); setShowWeightModal(true); }} />
+          </Pane>
+
+          {/* ═══ 3. NUTRITION TIMELINE + MACROS (Visible in All or Meals) ═══ */}
+          <Pane of="all meals">
+            <div className="flex flex-col md:grid md:grid-cols-3 gap-5 md:gap-6">
+              {hasMeals ? (
+                <>
+                  <div className="w-full md:col-span-1">
+                    {(() => {
+                      const pm = dashboardData.weight_profile?.plan?.macros || { proteinG: 144, carbsG: 265, fatsG: 60, fibreG: 30 };
+                      return (
+                        <MacroRings
+                          values={{ protein: dashboardData.total_protein || 0, carbs: dashboardData.total_carbs || 0, fats: dashboardData.total_fats || 0, fibre: dashboardData.total_fibre || 0 }}
+                          targets={{ protein: pm.proteinG || 144, carbs: pm.carbsG || 265, fats: pm.fatsG || 60, fibre: pm.fibreG || 30 }}
+                          totalKcal={dashboardData.total_calories || 0}
+                          burnKcal={dashboardData.wearable_data?.active_calories || 0}
+                          goalKcal={dashboardData.weight_profile?.plan?.dailyCalorieTarget || dashboardData.caloric_goal} />
+                      );
+                    })()}
                   </div>
-                  <div className="space-y-0.5">
-                    <AnimatePresence>
-                      {dashboardData.recent_meals.map((meal, i) => (
+
+                  {/* Chronological Timeline */}
+                  <div className="w-full md:col-span-2 py-2 md:py-4">
+                    <div className="flex items-center justify-between mb-3 px-1">
+                      <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] flex items-center gap-2 text-[#d9d0f0]/80 whitespace-nowrap">
+                        <Clock size={13} /> Nutrition Timeline
+                      </h3>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => openSearch()}
+                          className="px-3 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.12] text-zinc-200 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer active:scale-95"
+                        >
+                          <Plus size={13} strokeWidth={2.5} />
+                          <span>Log Meal</span>
+                        </button>
+                        <span className="hidden min-[400px]:inline text-xs font-medium px-2.5 py-0.5 rounded-full text-zinc-300 bg-white/5 border border-white/5 whitespace-nowrap">
+                          {dashboardData.recent_meals.length} meal{dashboardData.recent_meals.length !== 1 ? 's' : ''}
+                        </span>
+                      </div>
+                    </div>
+                    <TimelineRail
+                      groups={groupMealsBySlot(dashboardData.recent_meals)}
+                      onAdd={openSearch}
+                      isToday={isSelectedToday}
+                      goal={dashboardData.caloric_goal || 2176}
+                      
+                      renderMeal={(meal, i) => (
                         <MealTimelineEntry key={meal.id} meal={meal} index={i}
                           expanded={expandedMeal === meal.id}
                           onToggle={() => setExpandedMeal(expandedMeal === meal.id ? null : meal.id)}
-                          onDelete={() => handleDeleteMeal(meal.id)} />
-                      ))}
-                    </AnimatePresence>
+                          onDelete={() => handleDeleteMeal(meal.id)}
+                          onEdit={(qty) => handleEditMeal(meal, qty)} />
+                      )} />
+                  </div>
+                </>
+              ) : (
+                <div className="w-full md:col-span-3 py-10 px-4 text-center flex flex-col items-center justify-center select-none">
+                  <div className="relative w-14 h-14 mb-4 flex items-center justify-center">
+                    <div className="absolute inset-0 rounded-full" style={{ background: 'radial-gradient(circle, rgba(140,100,230,0.22), transparent 70%)' }} />
+                    <div className="absolute inset-1 rounded-full border border-dashed border-violet-300/20" />
+                    <div className="relative w-11 h-11 rounded-full bg-white/[0.05] border border-white/[0.09] flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                      <UtensilsCrossed className="text-violet-200/80" size={19} strokeWidth={1.7} />
+                    </div>
+                  </div>
+                  <h3 className="font-display text-lg font-medium mb-1.5 tracking-tight" style={{ background: 'linear-gradient(180deg,#fff,#cfc8e6)', WebkitBackgroundClip: 'text', color: 'transparent' }}>
+                    {isSelectedToday ? "No meals logged yet today" : "No entries on this day"}
+                  </h3>
+                  <p className="text-zinc-400 text-xs max-w-[17rem] mx-auto font-light leading-relaxed">
+                    {isSelectedToday ? "Search from 4,500+ foods or tell your companion to start tracking today." : "Nothing recorded for this date yet — log a meal below to backfill it."}
+                  </p>
+                  <div className="mt-5 flex items-stretch justify-center gap-2.5 w-full max-w-[19rem]">
+                  <button
+                    onClick={() => openSearch()}
+                    className="flex-1 basis-0 justify-center py-2.5 bg-white text-black font-semibold text-xs rounded-full shadow-[0_0_22px_rgba(167,139,250,0.28),0_6px_18px_rgba(0,0,0,0.45)] hover:bg-zinc-100 transition-all cursor-pointer active:scale-95 flex items-center gap-1.5"
+                  >
+                    <Plus size={13} strokeWidth={2.5} />
+                    <span>Log Meal</span>
+                  </button>
+                    <button
+                      onClick={() => { triggerHaptic('light'); navigate('/chat'); }}
+                      className="flex-1 basis-0 justify-center py-2.5 bg-white/[0.06] border border-violet-300/25 text-violet-100 font-semibold text-xs rounded-full shadow-[0_0_18px_rgba(167,139,250,0.14)] hover:bg-white/[0.1] transition-all cursor-pointer active:scale-95 flex items-center gap-1.5"
+                    >
+                      <MessageCircle size={13} strokeWidth={2.2} />
+                      <span>Talk to Wellora</span>
+                    </button>
                   </div>
                 </div>
-              </>
-            ) : (
-              <div className="w-full md:col-span-3 rounded-2xl md:rounded-3xl backdrop-blur-xl p-8 md:p-14 text-center flex flex-col items-center justify-center min-h-[260px] md:min-h-[300px] relative overflow-hidden group" style={{ background: T('--bg-card'), border: `1px solid ${T('--border-subtle')}` }}>
-                <div className="absolute -top-10 -left-10 w-40 h-40 bg-purple-500/5 blur-[50px] rounded-full"></div>
-                <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-indigo-500/5 blur-[50px] rounded-full"></div>
-                <div className="w-14 h-14 rounded-full bg-white/[0.03] border border-white/[0.05] flex items-center justify-center mb-5 group-hover:scale-105 transition-transform duration-500">
-                  <Sparkles className="text-purple-300/40" size={22} />
-                </div>
-                <h3 className="font-display text-xl md:text-2xl font-medium tracking-tight mb-2">
-                  {isSelectedToday ? "Your day awaits 🌿" : "A quiet day in your journal"}
-                </h3>
-                <p className="text-[#a1a1aa] text-sm max-w-md mx-auto leading-relaxed font-light">
-                  {isSelectedToday ? "Log your first meal to see your wellness rhythm come alive." : "No wellness data was logged on this day."}
-                </p>
-                {isSelectedToday && (
-                  <motion.a href="/chat" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
-                    className="mt-6 px-6 py-2.5 bg-white text-black font-semibold text-xs md:text-sm rounded-full shadow-[0_4px_20px_rgba(255,255,255,0.1)] hover:shadow-[0_4px_25px_rgba(255,255,255,0.2)] transition-all duration-300 cursor-pointer">
-                    Log a Meal
-                  </motion.a>
-                )}
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          </Pane>
 
-        </motion.div>
-      </AnimatePresence>
+          {/* fast logging comes before everything that is only for reading */}
+          <Pane of="all meals"><QuickLogCard activeDate={selectedDate} onLogged={() => fetchDashboard(selectedDate)} /></Pane>
+
+          {/* ═══ 4. WATERLLAMA HYDRATION VESSEL (Visible in All or Water) ═══ */}
+          <Pane of="all water">
+            <WaterLlamaVessel 
+              selectedDate={selectedDate} 
+              onHydrationUpdate={handleSyncUpdate} 
+            />
+          </Pane>
+
+          {/* ═══ 2. WEIGHT LOSS JOURNEY & CLINICAL TARGET PROGRESS (Visible in All only) ═══ */}
+          <Pane of="all">
+            <WeightLossJourneyCard 
+              onOpenPlanModal={() => setShowWeightModal(true)} 
+            />
+          </Pane>
+
+          {/* ═══ 5. ACTIVITY: ANY WATCH, HEALTH APP OR THIS PHONE (Visible below in All or Fuel) ═══ */}
+          <Pane of="all fuel">
+            <ActivitySyncCard 
+              dashboardData={dashboardData}
+              onSyncUpdate={handleSyncUpdate}
+              selectedDate={selectedDate}
+            />
+          </Pane>
+
+      </div>
+
+      {/* ═══ WEIGHT LOSS & METABOLIC PLAN MODAL ═══ */}
+      <WeightLossModal
+        isOpen={showWeightModal}
+        onClose={() => setShowWeightModal(false)}
+        onProfileSaved={() => fetchDashboard(selectedDate)}
+      />
     </div>
   );
 }
 
 /* ═══ SUB-COMPONENTS ═══ */
 
-function CalorieSummary({ data }) {
+function CalorieSummary({ data, period, onOpenPlan }) {
   const cal = useCountUp(Math.round(data.total_calories || 0));
-  const compactMacros = [
-    { label: 'Protein', value: Math.round(data.total_protein || 0), unit: 'g', color: 'rgb(52,211,153)' },
-    { label: 'Carbs', value: Math.round(data.total_carbs || 0), unit: 'g', color: 'rgb(129,140,248)' },
-    { label: 'Fats', value: Math.round(data.total_fats || 0), unit: 'g', color: 'rgb(251,113,133)' },
-  ];
+  const burn = Math.round(data.wearable_data?.active_calories || 0);
+  const wp = data.weight_profile;
+  const deficit = Math.max(0, Math.round((wp?.plan?.tdee || 2678) - (data.caloric_goal || 2176)));
+  const credit = activeBurnCredit(wp?.plan, burn);
+  const pl = wp?.plan;
+  const deltaLabel = !pl?.goalType ? undefined : pl.goalType === 'lose_fat' ? `${pl.dailyDeficit} kcal deficit` : pl.dailySurplus > 0 ? `${pl.dailySurplus} kcal surplus` : 'maintenance';
+  return <CalorieDial eaten={cal.value} goal={data.caloric_goal || 2176} burn={burn} credit={credit} count={cal} deltaLabel={deltaLabel}
+    protein={data.total_protein || 0} carbs={data.total_carbs || 0} fats={data.total_fats || 0}
+    proteinGoal={pl?.macros?.proteinG || 0} carbsGoal={pl?.macros?.carbsG || 0} fatsGoal={pl?.macros?.fatsG || 0} steps={Math.round(data.wearable_data?.steps || 0)} meals={data.recent_meals || []}
+    period={period} pace={pl?.goalType ? (pl.goalType === 'lose_fat' ? pl.effectiveWeeklyLossKg : pl.effectiveWeeklyGainKg) : (wp?.weeklyPaceKg || 0.75)} deficit={deficit} goalKg={wp?.targetWeightKg || 57} onOpenPlan={onOpenPlan} />;
+}
+
+/** "2× Steamed Idli" or "Sambar (1 large katori (about 200 g))" into a quantity, a main name and a quiet detail line. */
+function splitMealName(raw) {
+  const text = String(raw || '').trim();
+  const q = text.match(/^(\d+(?:\.\d+)?\s*[×x])\s*(.*)$/i);
+  const qty = q ? q[1].replace(/\s+/g, '').replace(/x$/i, '×') : null;
+  const rest = q ? q[2] : text;
+  const open = rest.indexOf('(');
+  if (open > 0 && rest.trimEnd().endsWith(')')) return { qty, main: rest.slice(0, open).trim(), detail: rest.slice(open + 1, rest.lastIndexOf(')')).trim() };
+  return { qty, main: rest, detail: '' };
+}
+
+function MealTimelineEntry({ meal, index, expanded, onToggle, onDelete, onEdit }) {
+  const [editing, setEditing] = useState(false);
+  const [amount, setAmount] = useState(1);
+  const preview = scaleMealQuantity({ meal_name: meal.description || meal.meal_name, calories: meal.calories }, amount).calories;
+  const { qty, main, detail } = splitMealName(meal.description || meal.meal_name);
+  const stats = [['Protein', meal.protein, MACRO_COLORS.protein[0]], ['Carbs', meal.carbs, MACRO_COLORS.carbs[0]], ['Fat', meal.fats, MACRO_COLORS.fat[0]], ['Fibre', meal.fibre, MACRO_COLORS.fibre[0]]];
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.08, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className="flex items-center justify-between rounded-2xl md:rounded-3xl backdrop-blur-xl px-5 py-4 md:px-8 md:py-5"
-      style={{ background: T('--bg-card'), border: `1px solid ${T('--border-subtle')}` }}
+      initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }}
+      transition={{ delay: index * 0.03, duration: 0.3 }}
+      className="overflow-hidden"
     >
-      <div className="flex items-center gap-3" ref={cal.ref}>
-        <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl flex items-center justify-center bg-orange-500/10">
-          <Flame size={18} className="text-orange-400" />
-        </div>
-        <div>
-          <p className="font-display text-2xl md:text-3xl font-semibold tabular-nums tracking-tight leading-none">
-            {cal.value}
-            <span className="text-xs md:text-sm font-normal ml-1" style={{ color: T('--text-muted') }}>kcal</span>
+      <button type="button" onClick={onToggle} className="w-full flex items-start gap-3 px-4 py-3 text-left cursor-pointer active:bg-white/[0.03] transition-colors">
+        <div className="min-w-0 flex-1">
+          <p className="text-[14px] font-medium leading-snug text-white">
+            {qty && <span className="mr-1.5 inline-block align-[1px] text-[10.5px] font-semibold tabular-nums px-1.5 py-[1px] rounded-md bg-white/[0.07] text-zinc-300">{qty}</span>}
+            {main}
           </p>
-          <span className="text-[10px] font-medium uppercase tracking-widest" style={{ color: T('--text-muted') }}>Total today</span>
+          {detail && <p className="mt-0.5 text-[11.5px] leading-snug text-zinc-500">{detail}</p>}
         </div>
-      </div>
-      <div className="flex items-center gap-4 md:gap-6">
-        {compactMacros.map((m) => (
-          <div key={m.label} className="flex flex-col items-center">
-            <span className="font-display text-sm md:text-base font-semibold tabular-nums" style={{ color: m.color }}>{m.value}<span className="text-[9px] font-normal opacity-60">{m.unit}</span></span>
-            <span className="text-[8px] md:text-[9px] uppercase tracking-widest font-medium" style={{ color: T('--text-muted') }}>{m.label}</span>
-          </div>
-        ))}
-      </div>
-    </motion.div>
-  );
-}
-
-const MACRO_META = {
-  Protein: { target: 60, emoji: '🥩', gradient: 'from-emerald-500 to-emerald-400' },
-  Carbs:   { target: 250, emoji: '🌾', gradient: 'from-indigo-500 to-indigo-400' },
-  Fats:    { target: 65, emoji: '🥑', gradient: 'from-rose-500 to-rose-400' },
-  Fibre:   { target: 25, emoji: '🥬', gradient: 'from-amber-500 to-amber-400' },
-};
-
-function MacroBar({ label, value, max, color }) {
-  const pct = Math.min(100, Math.round((value / max) * 100));
-  const meta = MACRO_META[label] || {};
-  const targetPct = meta.target ? Math.min(100, Math.round((meta.target / max) * 100)) : null;
-
-  return (
-    <div className="group py-1">
-      <div className="flex items-baseline justify-between mb-1.5">
-        <div className="flex items-center gap-1.5">
-          <span className="text-xs" aria-hidden>{meta.emoji}</span>
-          <span className="text-xs md:text-sm font-medium" style={{ color: T('--text-primary') }}>{label}</span>
-        </div>
-        <div className="flex items-baseline gap-1.5">
-          <span className="font-display text-sm md:text-base font-semibold tabular-nums" style={{ color: T('--text-primary') }}>{Math.round(value)}</span>
-          <span className="text-[10px] tabular-nums" style={{ color: T('--text-muted') }}>/ {meta.target || max}g</span>
-          <span className="text-[10px] font-medium tabular-nums ml-0.5 px-1.5 py-0.5 rounded-full" style={{
-            color: pct >= 80 ? 'rgb(34,197,94)' : pct >= 40 ? T('--text-secondary') : 'rgb(251,146,60)',
-            background: pct >= 80 ? 'rgba(34,197,94,0.1)' : pct >= 40 ? T('--bg-card') : 'rgba(251,146,60,0.1)'
-          }}>{pct}%</span>
-        </div>
-      </div>
-      <div className="relative h-2 w-full rounded-full overflow-hidden" style={{ background: T('--bar-track') }}>
-        <motion.div
-          initial={{ width: 0 }}
-          animate={{ width: `${pct}%` }}
-          transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-          className={`h-full bg-gradient-to-r ${meta.gradient || color} rounded-full relative`}
-        >
-          <div className="absolute inset-0 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" style={{ boxShadow: `0 0 12px 2px rgba(139,92,246,0.15)` }} />
-        </motion.div>
-        {targetPct && (
-          <div className="absolute top-0 h-full w-px opacity-30" style={{ left: `${targetPct}%`, background: T('--text-secondary') }} />
-        )}
-      </div>
-    </div>
-  );
-}
-
-function MealTimelineEntry({ meal, index, expanded, onToggle, onDelete }) {
-  const tags = meal.tags || [];
-  const foodParts = (meal.description || '').split(',');
-  const mainFood = foodParts[0]?.trim();
-  const sideFoods = foodParts.slice(1).map(s => s.trim()).filter(Boolean).join(', ');
-
-  const macroPills = [
-    { label: 'P', value: meal.protein, color: 'emerald' },
-    { label: 'C', value: meal.carbs, color: 'indigo' },
-    { label: 'F', value: meal.fats, color: 'rose' },
-  ];
-  if (meal.fibre > 0) macroPills.push({ label: 'Fi', value: meal.fibre, color: 'amber' });
-
-  const bulletClass = meal.is_alcohol
-    ? "from-rose-500 to-amber-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]"
-    : "from-purple-400 to-indigo-400 shadow-[0_0_8px_rgba(139,92,246,0.3)]";
-
-  const mobileBulletClass = meal.is_alcohol
-    ? "bg-rose-500/80 shadow-[0_0_6px_rgba(239,68,68,0.5)]"
-    : "bg-purple-400/60 shadow-[0_0_6px_rgba(167,139,250,0.3)]";
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, height: 0 }}
-      transition={{ delay: index * 0.05, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-      className="group rounded-xl md:rounded-2xl transition-all duration-300 overflow-hidden"
-      style={{
-        borderBottom: `1px solid ${T('--border-subtle')}`,
-        background: meal.is_alcohol ? 'rgba(239, 68, 68, 0.02)' : 'transparent'
-      }}
-    >
-      {/* ── MOBILE layout ── */}
-      <div className="block md:hidden" onClick={onToggle}>
-        <div className="px-3.5 py-4 cursor-pointer active:opacity-80 transition-opacity">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                <div className={`w-1.5 h-1.5 rounded-full ${mobileBulletClass} shrink-0`}></div>
-                <span className="text-[10px] tabular-nums font-medium" style={{ color: T('--text-muted') }}>{meal.time || '—'}</span>
-                {meal.meal_type && (
-                  <span className="text-[7px] uppercase tracking-widest px-1.5 py-0.5 rounded-full font-bold animate-pulse" 
-                    style={{ 
-                      color: meal.is_alcohol ? 'rgb(239,68,68)' : T('--tag-purple-text'), 
-                      background: meal.is_alcohol ? 'rgba(239,68,68,0.1)' : T('--tag-purple-bg') 
-                    }}
-                  >
-                    {meal.is_alcohol ? '🍷 alcohol' : meal.meal_type}
-                  </span>
-                )}
-                {tags.map((t, i) => (
-                  <span key={i} className="text-[7px] uppercase tracking-widest px-1.5 py-0.5 rounded-full font-bold" style={{ color: T('--tag-amber-text'), background: T('--tag-amber-bg') }}>
-                    {t}
-                  </span>
+        <p className="shrink-0 tabular-nums text-right leading-none pt-0.5">
+          <span className="text-[15px] font-semibold text-white">{meal.calories || 0}</span>
+          <span className="ml-1 text-[10px] text-zinc-500">kcal</span>
+        </p>
+      </button>
+      <AnimatePresence>
+        {expanded && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+            <div className="px-4 pb-3.5">
+              <div className="grid grid-cols-4 gap-2">
+                {stats.map(([k, v, col]) => (
+                  <div key={k} className="rounded-xl bg-white/[0.04] px-2.5 py-2">
+                    <p className="flex items-center gap-1 text-[10px] text-zinc-500"><span className="w-1 h-1 rounded-full" style={{ background: col }} />{k}</p>
+                    <p className="text-[13px] font-semibold text-zinc-100 tabular-nums">{Math.round((v || 0) * 10) / 10}<span className="text-[10px] font-normal text-zinc-500"> g</span></p>
+                  </div>
                 ))}
               </div>
-              <p className="font-semibold text-[14px] leading-snug pl-3.5" style={{ color: T('--text-primary') }}>{mainFood}</p>
-              {sideFoods && <p className="text-[11px] leading-snug pl-3.5 mt-1" style={{ color: T('--text-muted') }}>{sideFoods}</p>}
-            </div>
-            <div className="flex flex-col items-end gap-0.5 shrink-0">
-              <p className="font-display font-semibold text-base tabular-nums leading-none" style={{ color: meal.is_alcohol ? 'rgb(239,68,68)' : T('--text-primary') }}>
-                {meal.calories || '—'}
-              </p>
-              <span className="text-[9px] font-medium" style={{ color: T('--text-muted') }}>kcal</span>
-            </div>
-          </div>
-        </div>
-        <AnimatePresence>
-          {expanded && (
-            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
-              <div className="px-3.5 pb-4 pl-7">
-                <div className="flex flex-wrap gap-1.5 mb-2.5">
-                  {macroPills.map((m, i) => (
-                    <motion.span key={m.label} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.05 }}
-                      className={`text-[10px] font-semibold px-2 py-1 rounded-lg tabular-nums bg-${m.color}-500/10 text-${m.color}-500`}>
-                      {Math.round(m.value || 0)}g <span className="font-normal opacity-70">{m.label}</span>
-                    </motion.span>
-                  ))}
+              {editing ? (
+                <div className="mt-3 rounded-xl bg-white/[0.04] border border-white/[0.08] p-3" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[12px] text-zinc-400">Quantity</span>
+                    <div className="flex items-center gap-1">
+                      <button type="button" aria-label="Less" onClick={() => setAmount((q) => Math.max(0.5, Math.round((q - 0.5) * 10) / 10))} className="w-9 h-9 rounded-full bg-white/[0.07] flex items-center justify-center text-white active:scale-90 cursor-pointer"><Minus size={15} /></button>
+                      <span className="w-12 text-center text-[16px] font-semibold text-white tabular-nums">{amount}</span>
+                      <button type="button" aria-label="More" onClick={() => setAmount((q) => Math.min(50, Math.round((q + 0.5) * 10) / 10))} className="w-9 h-9 rounded-full bg-white/[0.07] flex items-center justify-center text-white active:scale-90 cursor-pointer"><Plus size={15} /></button>
+                    </div>
+                  </div>
+                  <p className="mt-2 text-[12px] text-zinc-500">Becomes <span className="text-zinc-200 font-semibold tabular-nums">{preview} kcal</span></p>
+                  <div className="mt-3 flex gap-2">
+                    <button type="button" onClick={() => { onEdit(amount); setEditing(false); }} className="flex-1 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-[13px] font-semibold text-white active:scale-[0.98] cursor-pointer">Save</button>
+                    <button type="button" onClick={() => setEditing(false)} className="px-4 h-10 rounded-xl bg-white/[0.07] text-[13px] font-medium text-zinc-300 active:scale-[0.98] cursor-pointer">Cancel</button>
+                  </div>
                 </div>
-                {meal.normalized && <p className="text-[10px]" style={{ color: T('--text-muted') }}>{meal.normalized}</p>}
-                <button onClick={(e) => { e.stopPropagation(); onDelete(); }}
-                  className="flex items-center gap-1.5 text-[10px] font-medium mt-3 px-2.5 py-1.5 rounded-lg transition-colors active:scale-95 cursor-pointer"
-                  style={{ color: 'rgb(244,63,94)', background: 'rgba(244,63,94,0.08)' }}>
-                  <Trash2 size={10} /> Remove
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* ── DESKTOP layout ── */}
-      <div className="hidden md:block">
-        <div className="flex items-center gap-4 py-4 px-5 cursor-pointer rounded-xl transition-all duration-300" onClick={onToggle}
-          style={{ '--hover-bg': T('--bg-card-hover') }}>
-          <div className="w-16 shrink-0 text-right">
-            <span className="text-[11px] tabular-nums font-medium" style={{ color: T('--text-muted') }}>{meal.time || '—'}</span>
-          </div>
-          <div className="flex flex-col items-center shrink-0">
-            <div className={`w-2.5 h-2.5 rounded-full bg-gradient-to-br ${bulletClass}`}></div>
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1">
-              {meal.meal_type && (
-                <span className="text-[8px] uppercase tracking-widest px-2 py-0.5 rounded-full font-bold" 
-                  style={{ 
-                    color: meal.is_alcohol ? 'rgb(239,68,68)' : T('--tag-purple-text'), 
-                    background: meal.is_alcohol ? 'rgba(239,68,68,0.1)' : T('--tag-purple-bg') 
-                  }}
-                >
-                  {meal.is_alcohol ? '🍷 alcohol' : meal.meal_type}
-                </span>
+              ) : (
+                <div className="mt-3 flex items-center gap-2">
+                  <button type="button" onClick={(e) => { e.stopPropagation(); setAmount(mealQuantity(meal.description || meal.meal_name)); setEditing(true); }}
+                    className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg text-zinc-200 bg-white/[0.07] active:scale-95 cursor-pointer">
+                    <Pencil size={12} /> Edit
+                  </button>
+                  <button type="button" onClick={(e) => { e.stopPropagation(); onDelete(); }}
+                    className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg text-rose-300/90 bg-rose-500/10 active:scale-95 cursor-pointer">
+                    <Trash2 size={12} /> Delete
+                  </button>
+                </div>
               )}
-              {tags.map((t, i) => (
-                <span key={i} className="text-[7px] uppercase tracking-widest px-1.5 py-0.5 rounded-full font-bold" style={{ color: T('--tag-amber-text'), background: T('--tag-amber-bg') }}>
-                  {t}
-                </span>
-              ))}
             </div>
-            <p className="font-semibold text-[15px] leading-snug truncate" style={{ color: T('--text-primary') }}>{mainFood}</p>
-            {sideFoods && <p className="text-[12px] truncate mt-0.5" style={{ color: T('--text-muted') }}>{sideFoods}</p>}
-          </div>
-          <div className="flex items-center gap-4 shrink-0">
-            <div className="text-right">
-              <p className="font-display font-semibold text-xl tabular-nums leading-none" style={{ color: meal.is_alcohol ? 'rgb(239,68,68)' : T('--text-primary') }}>
-                {meal.calories || '—'}
-              </p>
-              <span className="text-[9px] font-medium" style={{ color: T('--text-muted') }}>kcal</span>
-            </div>
-            <button onClick={(e) => { e.stopPropagation(); onDelete(); }}
-              className="opacity-0 group-hover:opacity-100 p-2 transition-all rounded-xl active:scale-90 cursor-pointer"
-              style={{ color: T('--text-muted') }}>
-              <Trash2 size={14} />
-            </button>
-            <div className="opacity-40 group-hover:opacity-70 transition-opacity" style={{ color: T('--text-muted') }}>
-              {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-            </div>
-          </div>
-        </div>
-        <AnimatePresence>
-          {expanded && (
-            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
-              <div className="px-5 pb-4 ml-[calc(4rem+1.75rem)]">
-                <div className="flex gap-2 mb-2">
-                  {macroPills.map((m, i) => (
-                    <motion.span key={m.label} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}
-                      className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg tabular-nums bg-${m.color}-500/10 text-${m.color}-500`}>
-                      {Math.round(m.value || 0)}g <span className="font-normal opacity-60">{m.label === 'P' ? 'protein' : m.label === 'C' ? 'carbs' : m.label === 'F' ? 'fats' : 'fibre'}</span>
-                    </motion.span>
-                  ))}
-                </div>
-                {meal.normalized && <p className="text-[11px] mt-1" style={{ color: T('--text-muted') }}>{meal.normalized}</p>}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }
+

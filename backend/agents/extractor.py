@@ -240,9 +240,6 @@ def _process_single_meal(food_items: list[str], meal_type: str, user_only_text: 
 
 def extract_food(message: str, context: str = "", semantic_context: str = ""):
     try:
-        # ── LOCAL LLM INSTANTIATION TO PREVENT STATE POLLUTION ──
-        llm = ChatOllama(model="gemma3:4b", temperature=0.0)
-
         # ── TRANSCRIPT PREPARATION ──
         history_lines = [line for line in context.strip().split("\n") if "User:" in line or "Wellora:" in line]
         # Use more history lines for follow-up chains to ensure full meal reconstruction

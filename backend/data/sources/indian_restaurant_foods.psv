@@ -1,0 +1,402 @@
+# name|serving|kcal|protein|carbs|fat|fibre|category|diet
+# Pipe-separated. Values are PER SERVING as described. source=wellora_estimated (recipe-based estimates, restaurant-style portions).
+Butter Chicken (Murgh Makhani)|1 bowl (250g)|438|27|12|31|1.5|north_indian|nonveg
+Chicken Tikka Masala|1 bowl (250g)|365|29|13|22|2|north_indian|nonveg
+Kadai Chicken|1 bowl (250g)|330|28|10|20|2.5|north_indian|nonveg
+Chicken Curry (Restaurant Style)|1 bowl (250g)|310|27|9|19|2|north_indian|nonveg
+Chicken Korma|1 bowl (250g)|420|27|11|30|1.5|north_indian|nonveg
+Chicken Do Pyaza|1 bowl (250g)|320|27|11|19|2.5|north_indian|nonveg
+Chicken Handi|1 bowl (250g)|345|28|9|22|2|north_indian|nonveg
+Chicken Lababdar|1 bowl (250g)|400|27|12|27|1.5|north_indian|nonveg
+Chicken Chettinad|1 bowl (250g)|330|28|10|20|2.5|south_indian|nonveg
+Chicken Saagwala|1 bowl (250g)|310|28|9|18|3|north_indian|nonveg
+Mutton Rogan Josh|1 bowl (250g)|395|30|8|27|2|north_indian|nonveg
+Mutton Curry (Restaurant Style)|1 bowl (250g)|380|30|8|26|2|north_indian|nonveg
+Mutton Keema|1 bowl (200g)|360|27|7|25|2.5|north_indian|nonveg
+Keema Matar|1 bowl (200g)|340|25|10|22|3|north_indian|nonveg
+Egg Curry (2 eggs)|1 bowl (220g)|265|15|9|19|2|north_indian|egg
+Egg Bhurji (2 eggs)|1 serving (150g)|235|14|5|17|1|north_indian|egg
+Anda Masala|1 bowl (220g)|280|16|10|20|2|north_indian|egg
+Fish Curry (Goan)|1 bowl (250g)|290|26|8|17|1.5|seafood|nonveg
+Fish Curry (Bengali Macher Jhol)|1 bowl (250g)|230|25|6|12|1|seafood|nonveg
+Prawn Masala|1 bowl (200g)|250|24|8|14|1.5|seafood|nonveg
+Prawn Curry (Coconut)|1 bowl (220g)|290|23|7|19|1.5|seafood|nonveg
+Fish Fry (Masala)|2 pieces (120g)|290|24|9|18|1|seafood|nonveg
+Fish Tikka|6 pieces (150g)|220|28|4|10|0.5|tandoor|nonveg
+Paneer Butter Masala|1 bowl (250g)|420|16|14|34|2|north_indian|veg
+Kadai Paneer|1 bowl (250g)|360|17|12|27|2.5|north_indian|veg
+Palak Paneer|1 bowl (250g)|310|16|11|22|4|north_indian|veg
+Shahi Paneer|1 bowl (250g)|440|16|15|35|1.5|north_indian|veg
+Paneer Tikka Masala|1 bowl (250g)|380|18|13|28|2|north_indian|veg
+Paneer Lababdar|1 bowl (250g)|410|16|14|33|1.5|north_indian|veg
+Paneer Bhurji|1 serving (180g)|330|19|7|25|1.5|north_indian|veg
+Matar Paneer|1 bowl (250g)|340|16|15|24|4|north_indian|veg
+Paneer Do Pyaza|1 bowl (250g)|350|17|13|26|2.5|north_indian|veg
+Malai Kofta|1 bowl (250g)|470|11|24|36|3|north_indian|veg
+Dal Makhani|1 bowl (250g)|340|12|28|20|7|north_indian|veg
+Dal Tadka (Restaurant)|1 bowl (250g)|230|11|27|8|6|north_indian|veg
+Dal Fry|1 bowl (250g)|220|11|26|8|6|north_indian|veg
+Dal Palak|1 bowl (250g)|200|11|25|6|7|north_indian|veg
+Chana Masala (Chole)|1 bowl (250g)|290|13|38|9|11|north_indian|veg
+Rajma Masala|1 bowl (250g)|270|13|38|7|10|north_indian|veg
+Kadhi Pakora|1 bowl (250g)|260|9|22|15|2|north_indian|veg
+Punjabi Kadhi|1 bowl (250g)|180|7|15|10|1|north_indian|veg
+Aloo Gobi|1 bowl (200g)|190|5|22|9|5|north_indian|veg
+Aloo Matar|1 bowl (200g)|210|6|26|9|5|north_indian|veg
+Jeera Aloo|1 bowl (180g)|200|3|28|9|3|north_indian|veg
+Bhindi Masala|1 bowl (180g)|165|4|14|11|4.5|north_indian|veg
+Baingan Bharta|1 bowl (200g)|180|4|14|12|5|north_indian|veg
+Mix Veg Curry|1 bowl (220g)|210|5|20|12|5|north_indian|veg
+Veg Kolhapuri|1 bowl (250g)|280|7|22|19|5|north_indian|veg
+Veg Jalfrezi|1 bowl (220g)|190|5|17|11|4|north_indian|veg
+Navratan Korma|1 bowl (250g)|370|8|27|26|4|north_indian|veg
+Mushroom Masala|1 bowl (220g)|210|6|13|15|3|north_indian|veg
+Methi Malai Matar|1 bowl (220g)|310|8|18|23|3|north_indian|veg
+Sarson Ka Saag|1 bowl (200g)|210|7|14|14|5|north_indian|veg
+Dum Aloo (Kashmiri)|1 bowl (200g)|290|4|30|17|3.5|north_indian|veg
+Tawa Roti|1 piece (40g)|110|3.5|21|1|3|breads|veg
+Butter Roti|1 piece (45g)|150|3.5|21|6|3|breads|veg
+Plain Naan|1 piece (90g)|260|7|47|4.5|2|breads|veg
+Butter Naan|1 piece (100g)|320|7|47|11|2|breads|veg
+Garlic Naan|1 piece (100g)|310|7|46|10|2|breads|veg
+Cheese Naan|1 piece (120g)|400|13|48|17|2|breads|veg
+Tandoori Roti|1 piece (50g)|120|4|24|1|3.5|breads|veg
+Missi Roti|1 piece (60g)|160|6|26|3.5|4|breads|veg
+Lachha Paratha|1 piece (80g)|290|6|38|12|3|breads|veg
+Aloo Paratha|1 piece (120g)|290|6|42|11|3.5|breads|veg
+Paneer Paratha|1 piece (130g)|330|11|38|15|3|breads|veg
+Gobi Paratha|1 piece (120g)|270|6|38|11|4|breads|veg
+Plain Paratha|1 piece (70g)|230|5|31|9|3|breads|veg
+Amritsari Kulcha (Aloo)|1 piece (130g)|340|8|55|10|3|breads|veg
+Bhatura|1 piece (80g)|290|6|38|13|1.5|breads|veg
+Poori|1 piece (30g)|110|2|13|5.5|1|breads|veg
+Malabar Parotta|1 piece (90g)|300|5|40|13|1.5|breads|veg
+Rumali Roti|1 piece (45g)|120|3.5|23|1.5|1|breads|veg
+Chicken Biryani (Restaurant)|1 plate (350g)|580|32|68|19|3|biryani_rice|nonveg
+Hyderabadi Chicken Dum Biryani|1 plate (350g)|610|33|66|23|3|biryani_rice|nonveg
+Mutton Biryani|1 plate (350g)|650|34|65|27|3|biryani_rice|nonveg
+Egg Biryani|1 plate (330g)|520|20|66|18|3|biryani_rice|egg
+Veg Biryani|1 plate (330g)|470|10|70|16|5|biryani_rice|veg
+Paneer Biryani|1 plate (350g)|560|18|68|24|4|biryani_rice|veg
+Prawn Biryani|1 plate (350g)|540|27|68|17|3|biryani_rice|nonveg
+Lucknowi Chicken Biryani|1 plate (350g)|590|31|66|22|3|biryani_rice|nonveg
+Kolkata Chicken Biryani (with Potato & Egg)|1 plate (380g)|650|32|78|22|4|biryani_rice|nonveg
+Ambur Chicken Biryani|1 plate (350g)|600|32|68|21|3|biryani_rice|nonveg
+Thalappakatti Chicken Biryani|1 plate (350g)|620|32|66|24|3|biryani_rice|nonveg
+Chicken Fried Rice|1 plate (300g)|520|20|70|18|2|indo_chinese|nonveg
+Veg Fried Rice|1 plate (300g)|430|9|68|14|3|indo_chinese|veg
+Egg Fried Rice|1 plate (300g)|480|15|68|17|2|indo_chinese|egg
+Schezwan Fried Rice|1 plate (300g)|520|10|70|20|3|indo_chinese|veg
+Jeera Rice|1 plate (200g)|290|5|50|8|2|biryani_rice|veg
+Steamed Basmati Rice|1 plate (200g)|260|5|57|0.5|1|biryani_rice|veg
+Plain Rice (Cooked)|1 katori (150g)|195|4|43|0.4|0.6|biryani_rice|veg
+Veg Pulao|1 plate (250g)|380|8|58|13|4|biryani_rice|veg
+Peas Pulao|1 plate (250g)|370|8|58|12|4|biryani_rice|veg
+Khichdi (Dal Khichdi)|1 bowl (250g)|310|11|50|7|5|biryani_rice|veg
+Curd Rice|1 bowl (250g)|290|8|40|11|1.5|south_indian|veg
+Lemon Rice|1 plate (220g)|350|6|58|11|2|south_indian|veg
+Tamarind Rice (Puliyogare)|1 plate (220g)|380|6|60|13|3|south_indian|veg
+Tomato Rice|1 plate (250g)|340|6|58|9|3|south_indian|veg
+Coconut Rice|1 plate (220g)|400|6|56|17|3|south_indian|veg
+Bisi Bele Bath|1 bowl (300g)|420|12|60|15|7|south_indian|veg
+Ven Pongal|1 bowl (250g)|340|10|50|11|3|south_indian|veg
+Rajma Chawal|1 plate (400g)|520|18|88|9|13|north_indian|veg
+Chole Bhature|1 plate (2 bhature + chole)|780|22|95|35|13|north_indian|veg
+Chole Kulche|1 plate (2 kulcha + chole)|690|21|100|22|12|north_indian|veg
+Pav Bhaji|1 plate (2 pav + bhaji)|560|13|78|22|8|street_food|veg
+Masala Dosa|1 piece (200g)|390|8|58|14|4|south_indian|veg
+Plain Dosa|1 piece (100g)|170|4|28|4.5|1.5|south_indian|veg
+Ghee Roast Dosa|1 piece (130g)|290|5|36|14|1.5|south_indian|veg
+Paper Dosa|1 piece (130g)|250|4|36|9|1.5|south_indian|veg
+Mysore Masala Dosa|1 piece (220g)|440|9|58|19|4|south_indian|veg
+Rava Dosa|1 piece (120g)|250|5|35|10|2|south_indian|veg
+Onion Rava Masala Dosa|1 piece (220g)|400|8|55|16|4|south_indian|veg
+Set Dosa|3 pieces (180g)|330|7|52|10|2|south_indian|veg
+Cheese Dosa|1 piece (160g)|390|13|34|22|2|south_indian|veg
+Paneer Dosa|1 piece (220g)|470|15|52|22|3|south_indian|veg
+Egg Dosa|1 piece (150g)|280|10|28|14|1.5|south_indian|egg
+Neer Dosa|2 pieces (100g)|150|3|30|1.5|1|south_indian|veg
+Idli|2 pieces (100g)|140|4|28|0.5|1.5|south_indian|veg
+Ghee Podi Idli|2 pieces (120g)|290|5|34|14|2|south_indian|veg
+Rava Idli|2 pieces (120g)|190|5|30|5.5|1.5|south_indian|veg
+Thatte Idli|1 piece (130g)|210|6|42|1|2|south_indian|veg
+Idli Sambar (2 idli)|1 plate (250g)|230|8|42|3|5|south_indian|veg
+Medu Vada|2 pieces (100g)|290|9|27|16|3|south_indian|veg
+Sambar Vada|2 vada + sambar (250g)|360|12|40|17|6|south_indian|veg
+Curd Vada (Dahi Vada)|1 plate (200g)|270|9|30|13|3|street_food|veg
+Uttapam (Onion)|1 piece (180g)|280|7|42|9|3|south_indian|veg
+Uttapam (Tomato Onion)|1 piece (180g)|270|7|41|8.5|3|south_indian|veg
+Appam|2 pieces (120g)|220|4|42|3|1.5|south_indian|veg
+Idiyappam (String Hoppers)|3 pieces (150g)|230|4|50|1|2|south_indian|veg
+Puttu with Kadala Curry|1 plate (250g)|390|13|68|7|8|south_indian|veg
+Upma|1 bowl (200g)|250|6|36|9|3|south_indian|veg
+Poha (Maharashtrian)|1 plate (200g)|270|6|44|8|3|breakfast|veg
+Indori Poha|1 plate (200g)|280|6|46|8|3|breakfast|veg
+Sabudana Khichdi|1 plate (200g)|390|5|62|14|2|breakfast|veg
+Sabudana Vada|2 pieces (100g)|310|4|40|15|1.5|breakfast|veg
+Besan Chilla|2 pieces (140g)|230|11|28|8|5|breakfast|veg
+Moong Dal Chilla|2 pieces (140g)|210|12|26|6|5|breakfast|veg
+Masala Oats|1 bowl (200g)|190|7|31|4|5|breakfast|veg
+Vegetable Daliya|1 bowl (200g)|210|7|36|4|6|breakfast|veg
+Misal Pav|1 plate (misal + 2 pav)|520|17|68|20|11|street_food|veg
+Thalipeeth|2 pieces (120g)|290|8|42|10|6|breakfast|veg
+Dhokla (Khaman)|4 pieces (120g)|190|7|30|4.5|2|breakfast|veg
+Khandvi|1 plate (100g)|160|6|18|7|1.5|breakfast|veg
+Thepla|2 pieces (80g)|230|6|32|9|4|breakfast|veg
+Fafda Jalebi|1 plate (150g)|520|9|68|24|2|street_food|veg
+Bread Omelette|1 serving (2 eggs + 2 bread)|360|17|28|19|2|breakfast|egg
+Masala Omelette (2 eggs)|1 serving (140g)|215|13|3|17|0.5|egg_nonveg|egg
+Boiled Eggs (2)|2 eggs (100g)|155|13|1|11|0|egg_nonveg|egg
+Egg Roll (Kathi)|1 roll (180g)|430|16|42|22|2|rolls_wraps|egg
+Chicken Kathi Roll|1 roll (200g)|470|24|44|22|2|rolls_wraps|nonveg
+Paneer Kathi Roll|1 roll (200g)|490|17|45|27|3|rolls_wraps|veg
+Veg Kathi Roll|1 roll (180g)|380|8|48|17|4|rolls_wraps|veg
+Mutton Seekh Kebab Roll|1 roll (200g)|510|25|44|26|2|rolls_wraps|nonveg
+Chicken Frankie|1 roll (200g)|450|22|45|20|2|rolls_wraps|nonveg
+Aloo Tikki Burger|1 burger (170g)|380|9|52|15|4|pizza_burger|veg
+Veg Burger|1 burger (170g)|390|10|50|17|3.5|pizza_burger|veg
+Chicken Burger|1 burger (190g)|430|22|44|18|2.5|pizza_burger|nonveg
+Zinger Chicken Burger|1 burger (210g)|520|24|46|26|2.5|pizza_burger|nonveg
+Paneer Burger|1 burger (200g)|480|16|48|25|3|pizza_burger|veg
+Cheese Burger (Veg)|1 burger (190g)|440|13|50|21|3|pizza_burger|veg
+Margherita Pizza (Regular)|1 slice (~90g)|215|9|27|8|1.5|pizza_burger|veg
+Veg Supreme Pizza (Regular)|1 slice (~100g)|230|9|28|9|2|pizza_burger|veg
+Paneer Tikka Pizza (Regular)|1 slice (~105g)|250|10|28|11|2|pizza_burger|veg
+Peppy Paneer Pizza (Regular)|1 slice (~105g)|255|10|28|11|2|pizza_burger|veg
+Farmhouse Pizza (Regular)|1 slice (~100g)|235|9|28|9.5|2|pizza_burger|veg
+Chicken Tikka Pizza (Regular)|1 slice (~105g)|250|13|27|10|1.5|pizza_burger|nonveg
+Pepperoni Pizza (Regular)|1 slice (~100g)|270|12|27|13|1.5|pizza_burger|nonveg
+Cheese Burst Pizza|1 slice (~120g)|320|13|32|15|1.5|pizza_burger|veg
+Garlic Bread (4 pieces)|1 serving (100g)|330|8|40|15|2|pizza_burger|veg
+Cheese Garlic Bread (4 pieces)|1 serving (130g)|420|14|42|21|2|pizza_burger|veg
+Veg Grilled Sandwich|1 sandwich (160g)|330|10|45|12|4|pizza_burger|veg
+Paneer Grilled Sandwich|1 sandwich (180g)|400|16|42|19|3|pizza_burger|veg
+Chicken Grilled Sandwich|1 sandwich (180g)|380|21|40|15|3|pizza_burger|nonveg
+Bombay Masala Sandwich|1 sandwich (170g)|350|9|48|14|4|street_food|veg
+Cheese Chilli Toast|2 slices (120g)|360|12|36|19|2|street_food|veg
+French Fries (Regular)|1 serving (100g)|312|3.4|41|15|3.8|pizza_burger|veg
+Peri Peri Fries|1 serving (110g)|340|3.5|42|17|4|pizza_burger|veg
+Chicken Nuggets (6 pcs)|1 serving (110g)|280|15|18|17|1|pizza_burger|nonveg
+Fried Chicken (2 pieces)|1 serving (180g)|480|34|18|29|1|pizza_burger|nonveg
+Chicken Wings (6 pcs, Fried)|1 serving (180g)|520|36|14|35|0.5|pizza_burger|nonveg
+Veg Hakka Noodles|1 plate (300g)|440|10|68|15|4|indo_chinese|veg
+Chicken Hakka Noodles|1 plate (320g)|510|22|66|17|3|indo_chinese|nonveg
+Egg Hakka Noodles|1 plate (310g)|480|16|67|16|3|indo_chinese|egg
+Schezwan Noodles|1 plate (300g)|470|10|68|17|4|indo_chinese|veg
+Singapore Noodles|1 plate (300g)|450|12|66|15|4|indo_chinese|veg
+Veg Manchurian (Gravy)|1 bowl (250g)|320|7|33|18|4|indo_chinese|veg
+Veg Manchurian (Dry)|1 plate (200g)|340|7|36|19|4|indo_chinese|veg
+Gobi Manchurian (Dry)|1 plate (200g)|310|6|34|17|4|indo_chinese|veg
+Chicken Manchurian (Gravy)|1 bowl (250g)|360|22|24|19|2|indo_chinese|nonveg
+Chilli Chicken (Dry)|1 plate (220g)|390|28|17|23|2|indo_chinese|nonveg
+Chilli Chicken (Gravy)|1 bowl (250g)|350|26|18|19|2|indo_chinese|nonveg
+Chilli Paneer (Dry)|1 plate (200g)|390|17|18|28|2|indo_chinese|veg
+Chilli Paneer (Gravy)|1 bowl (250g)|360|16|19|25|2|indo_chinese|veg
+Chicken 65|1 plate (180g)|380|26|14|24|1|indo_chinese|nonveg
+Chicken Lollipop (4 pcs)|1 serving (160g)|420|26|18|27|0.5|indo_chinese|nonveg
+Dragon Chicken|1 plate (200g)|430|24|24|26|1.5|indo_chinese|nonveg
+Honey Chilli Potato|1 plate (180g)|390|4|50|19|4|indo_chinese|veg
+Crispy Corn|1 plate (150g)|330|5|40|17|3|indo_chinese|veg
+Spring Rolls (Veg, 4 pcs)|1 serving (140g)|340|7|42|16|3|indo_chinese|veg
+Veg Momos (Steamed, 6 pcs)|1 plate (150g)|210|6|36|4|3|indo_chinese|veg
+Chicken Momos (Steamed, 6 pcs)|1 plate (150g)|240|14|30|7|1.5|indo_chinese|nonveg
+Paneer Momos (Steamed, 6 pcs)|1 plate (150g)|270|11|31|11|2|indo_chinese|veg
+Veg Momos (Fried, 6 pcs)|1 plate (160g)|340|7|38|18|3|indo_chinese|veg
+Chicken Momos (Fried, 6 pcs)|1 plate (160g)|370|15|32|20|1.5|indo_chinese|nonveg
+Tandoori Chicken (Half)|4 pieces (250g)|370|42|6|20|1|tandoor|nonveg
+Chicken Tikka (6 pcs)|1 serving (180g)|270|34|6|12|1|tandoor|nonveg
+Chicken Malai Tikka (6 pcs)|1 serving (180g)|330|32|6|20|0.5|tandoor|nonveg
+Afghani Chicken (6 pcs)|1 serving (180g)|340|31|7|21|0.5|tandoor|nonveg
+Chicken Seekh Kebab (4 pcs)|1 serving (160g)|290|27|6|17|1|tandoor|nonveg
+Mutton Seekh Kebab (4 pcs)|1 serving (160g)|370|26|6|27|1|tandoor|nonveg
+Reshmi Kebab (6 pcs)|1 serving (180g)|320|30|6|19|0.5|tandoor|nonveg
+Paneer Tikka (6 pcs)|1 serving (180g)|370|19|10|28|2|tandoor|veg
+Hariyali Paneer Tikka (6 pcs)|1 serving (180g)|350|19|10|26|2|tandoor|veg
+Tandoori Mushroom (6 pcs)|1 serving (150g)|140|6|9|9|2|tandoor|veg
+Tandoori Gobi|1 serving (180g)|190|6|17|11|4|tandoor|veg
+Hara Bhara Kebab (4 pcs)|1 serving (160g)|280|8|28|15|5|tandoor|veg
+Dahi Ke Kebab (4 pcs)|1 serving (140g)|290|10|20|19|2|tandoor|veg
+Veg Seekh Kebab (4 pcs)|1 serving (160g)|260|8|24|15|4|tandoor|veg
+Samosa (Aloo)|1 piece (80g)|260|4|28|15|2.5|snacks|veg
+Samosa Chaat|1 plate (200g)|420|10|48|21|6|street_food|veg
+Kachori (Moong Dal)|1 piece (60g)|200|4|20|12|2|snacks|veg
+Raj Kachori|1 piece (220g)|440|10|55|20|6|street_food|veg
+Aloo Tikki (2 pcs)|1 serving (140g)|250|4|32|12|3|street_food|veg
+Aloo Tikki Chaat|1 plate (220g)|330|8|42|15|5|street_food|veg
+Pani Puri (6 pcs)|1 plate (150g)|190|3|34|5|3|street_food|veg
+Sev Puri (6 pcs)|1 plate (150g)|340|7|38|18|4|street_food|veg
+Bhel Puri|1 plate (150g)|260|6|40|9|4|street_food|veg
+Dahi Puri (6 pcs)|1 plate (170g)|290|8|40|11|3|street_food|veg
+Papdi Chaat|1 plate (180g)|330|8|40|15|4|street_food|veg
+Dahi Bhalla|1 plate (200g)|280|9|32|12|3|street_food|veg
+Ragda Pattice|1 plate (250g)|340|12|52|9|9|street_food|veg
+Vada Pav|1 piece (130g)|290|6|40|12|3|street_food|veg
+Dabeli|1 piece (120g)|290|6|42|11|4|street_food|veg
+Kolkata Egg Roll|1 roll (170g)|420|15|40|22|2|street_food|egg
+Jhalmuri|1 plate (100g)|190|5|31|5|3|street_food|veg
+Corn Chaat (Masala Corn)|1 cup (150g)|190|5|31|6|4|street_food|veg
+Pakora (Onion, 6 pcs)|1 plate (100g)|290|7|28|17|3|snacks|veg
+Mirchi Bajji (3 pcs)|1 serving (100g)|260|5|24|16|3|snacks|veg
+Bread Pakora|1 piece (100g)|290|7|30|15|2|snacks|veg
+Paneer Pakora (6 pcs)|1 plate (120g)|340|12|20|23|2|snacks|veg
+Masala Papad|1 piece (40g)|110|5|12|5|2|snacks|veg
+Roasted Papad|1 piece (15g)|45|3|7|0.5|1|snacks|veg
+Fried Papad|1 piece (15g)|70|3|7|3.5|1|snacks|veg
+Mixture / Namkeen|1 handful (30g)|160|4|15|9|2|snacks|veg
+Peanut Chikki|1 piece (25g)|120|3|15|5.5|1|sweets|veg
+Roasted Chana|1 handful (30g)|110|6|18|2|5|snacks|veg
+Makhana Roasted|1 bowl (30g)|110|3.5|22|1|1.5|snacks|veg
+Gulab Jamun|2 pieces (80g)|290|4|45|11|0.5|sweets|veg
+Rasgulla|2 pieces (100g)|190|4|42|1|0|sweets|veg
+Rasmalai|2 pieces (150g)|330|10|36|16|0|sweets|veg
+Jalebi|2 pieces (60g)|260|2|42|10|0.5|sweets|veg
+Kaju Katli|2 pieces (30g)|150|3|18|7.5|0.5|sweets|veg
+Besan Ladoo|1 piece (40g)|190|4|20|10.5|1.5|sweets|veg
+Motichoor Ladoo|1 piece (40g)|180|2|25|8|0.5|sweets|veg
+Soan Papdi|1 piece (30g)|150|2|18|8|0.5|sweets|veg
+Gajar Halwa|1 katori (130g)|290|5|36|14|2.5|sweets|veg
+Moong Dal Halwa|1 katori (100g)|340|6|36|20|1.5|sweets|veg
+Sooji Halwa (Sheera)|1 katori (110g)|280|4|40|12|1|sweets|veg
+Kheer (Rice)|1 katori (150g)|240|6|36|8|0.5|sweets|veg
+Payasam (Semiya)|1 katori (150g)|260|5|40|9|0.5|sweets|veg
+Kulfi|1 piece (80g)|190|5|22|9|0|sweets|veg
+Falooda|1 glass (300g)|370|7|62|11|1|sweets|veg
+Mysore Pak|1 piece (35g)|190|2|15|13.5|0.5|sweets|veg
+Badam Halwa|1 katori (100g)|420|7|40|26|2|sweets|veg
+Shrikhand|1 katori (100g)|210|6|31|7|0|sweets|veg
+Basundi|1 katori (150g)|260|7|32|11|0|sweets|veg
+Mishti Doi|1 cup (100g)|160|4|23|6|0|sweets|veg
+Sandesh|2 pieces (60g)|150|6|18|6|0|sweets|veg
+Chocolate Brownie (with Ice Cream)|1 serving (180g)|520|7|65|26|3|desserts|veg
+Brownie|1 piece (80g)|340|4|40|19|2|desserts|veg
+Chocolate Lava Cake|1 piece (100g)|380|5|44|21|2|desserts|veg
+Chocolate Cake|1 slice (100g)|370|5|50|17|2|desserts|veg
+Black Forest Pastry|1 piece (100g)|310|4|40|15|1|desserts|veg
+Cheesecake|1 slice (110g)|400|7|34|27|0.5|desserts|veg
+Vanilla Ice Cream|1 scoop (70g)|140|2.5|16|7|0|desserts|veg
+Chocolate Ice Cream|1 scoop (70g)|150|2.5|18|8|1|desserts|veg
+Masala Chai|1 cup (150ml)|90|2.5|13|3|0|beverages|veg
+Cutting Chai|1 glass (100ml)|65|2|9|2.5|0|beverages|veg
+Chai (No Sugar)|1 cup (150ml)|55|2.5|5|2.5|0|beverages|veg
+Filter Coffee (with Milk & Sugar)|1 cup (150ml)|90|3|12|3|0|beverages|veg
+Black Coffee (No Sugar)|1 cup (200ml)|5|0.3|1|0|0|beverages|veg
+Cappuccino (Regular)|1 cup (240ml)|120|6|10|6|0|beverages|veg
+Café Latte (Regular)|1 cup (240ml)|150|8|13|7|0|beverages|veg
+Cold Coffee|1 glass (300ml)|230|6|35|7|0|beverages|veg
+Cold Coffee with Ice Cream|1 glass (350ml)|340|8|48|13|0|beverages|veg
+Iced Latte|1 glass (300ml)|140|7|12|7|0|beverages|veg
+Frappe (Mocha)|1 glass (350ml)|380|6|58|14|1|beverages|veg
+Hot Chocolate|1 cup (240ml)|220|7|30|8|2|beverages|veg
+Green Tea (No Sugar)|1 cup (200ml)|2|0|0.5|0|0|beverages|veg
+Sweet Lassi|1 glass (250ml)|220|7|34|6|0|beverages|veg
+Salted Lassi|1 glass (250ml)|130|7|11|6|0|beverages|veg
+Mango Lassi|1 glass (250ml)|250|7|42|6|0.5|beverages|veg
+Chaas (Buttermilk)|1 glass (250ml)|60|3|6|2.5|0|beverages|veg
+Masala Chaas|1 glass (250ml)|65|3|7|2.5|0|beverages|veg
+Fresh Lime Soda (Sweet)|1 glass (250ml)|90|0|23|0|0|beverages|veg
+Fresh Lime Soda (Salted)|1 glass (250ml)|15|0|4|0|0|beverages|veg
+Jaljeera|1 glass (250ml)|30|0.5|7|0|0.5|beverages|veg
+Coconut Water|1 glass (250ml)|50|0.5|12|0.3|0|beverages|veg
+Sugarcane Juice|1 glass (250ml)|180|0|45|0|0|beverages|veg
+Orange Juice (Fresh)|1 glass (250ml)|110|2|26|0.5|0.5|beverages|veg
+Watermelon Juice|1 glass (250ml)|80|1.5|19|0.3|0.5|beverages|veg
+Mango Shake|1 glass (300ml)|290|8|48|8|1|beverages|veg
+Banana Shake|1 glass (300ml)|260|8|40|8|2|beverages|veg
+Chocolate Milkshake|1 glass (300ml)|330|9|48|12|1|beverages|veg
+Oreo Milkshake|1 glass (350ml)|420|9|60|16|1|beverages|veg
+Rose Milk|1 glass (250ml)|190|6|30|5|0|beverages|veg
+Badam Milk|1 glass (250ml)|210|8|26|8|1|beverages|veg
+Haldi Doodh (Turmeric Milk)|1 glass (250ml)|150|8|13|7|0|beverages|veg
+Cola / Soft Drink (Can)|1 can (330ml)|140|0|35|0|0|beverages|veg
+Thums Up / Pepsi (600ml)|1 bottle (600ml)|250|0|63|0|0|beverages|veg
+Beer (Regular)|1 pint (500ml)|215|1.5|17|0|0|beverages|veg
+Veg Thali (North Indian, Restaurant)|1 thali|820|24|115|28|14|thali_combo|veg
+Veg Thali (Gujarati)|1 thali|880|24|120|31|15|thali_combo|veg
+South Indian Meals (Veg, Unlimited Plate)|1 plate|780|20|125|22|12|thali_combo|veg
+Rajasthani Thali (Dal Baati Churma)|1 thali|1050|25|125|50|14|thali_combo|veg
+Non-Veg Thali (Chicken)|1 thali|900|40|105|33|9|thali_combo|nonveg
+Dal Baati Churma|1 serving (3 baati)|780|18|92|36|9|north_indian|veg
+Litti Chokha|2 pieces + chokha|420|12|60|14|9|north_indian|veg
+Pav Bhaji (Extra Butter)|1 plate (2 pav + bhaji)|640|13|78|31|8|street_food|veg
+Veg Sandwich (Cold, Mumbai)|1 sandwich (150g)|280|7|38|11|4|street_food|veg
+Mix Veg Raita|1 katori (120g)|80|4|7|4|1|north_indian|veg
+Boondi Raita|1 katori (120g)|110|4|10|6|0.5|north_indian|veg
+Plain Curd (Dahi)|1 katori (100g)|60|3.5|4.5|3|0|north_indian|veg
+Green Salad|1 plate (120g)|35|1.5|7|0.3|2.5|healthy|veg
+Kachumber Salad|1 plate (120g)|45|1.5|9|0.5|2.5|healthy|veg
+Sprouts Salad|1 bowl (150g)|150|10|22|2|6|healthy|veg
+Chicken Salad (Grilled)|1 bowl (250g)|280|30|12|13|4|healthy|nonveg
+Paneer Salad Bowl|1 bowl (250g)|320|18|16|20|4|healthy|veg
+Quinoa Veg Bowl|1 bowl (300g)|390|13|58|11|8|healthy|veg
+Grilled Chicken Bowl (Rice & Veggies)|1 bowl (400g)|520|40|58|13|6|healthy|nonveg
+Greek Yogurt Bowl with Fruits|1 bowl (200g)|190|12|26|4|2|healthy|veg
+Overnight Oats|1 jar (250g)|330|12|46|11|7|healthy|veg
+Protein Shake (1 Scoop Whey in Water)|1 glass (300ml)|125|24|3|1.5|0|healthy|veg
+Peanut Butter Toast (2 slices)|2 slices (90g)|340|13|36|17|5|healthy|veg
+Avocado Toast (2 slices)|2 slices (160g)|360|9|38|20|10|healthy|veg
+Egg White Omelette (4 whites)|1 serving (140g)|90|18|1|0.5|0|healthy|egg
+Chicken Tikka Wrap|1 wrap (220g)|450|28|46|17|3|rolls_wraps|nonveg
+Paneer Tikka Wrap|1 wrap (220g)|480|19|48|22|4|rolls_wraps|veg
+Veg Wrap|1 wrap (200g)|370|9|48|15|4|rolls_wraps|veg
+Subway Veg Delite 6-inch (Approx.)|1 sub (6 inch)|260|9|44|3.5|5|rolls_wraps|veg
+Chicken Teriyaki Sub 6-inch (Approx.)|1 sub (6 inch)|330|24|47|5|4|rolls_wraps|nonveg
+Chicken Shawarma Roll|1 roll (220g)|460|26|42|21|2|rolls_wraps|nonveg
+Chicken Shawarma Plate|1 plate (350g)|680|38|62|31|5|rolls_wraps|nonveg
+Falafel Wrap|1 wrap (220g)|470|15|55|20|8|rolls_wraps|veg
+Hummus with Pita|1 serving (150g)|330|11|38|15|6|rolls_wraps|veg
+Chicken Soup (Clear)|1 bowl (250ml)|70|7|5|2.5|0.5|soups_salads|nonveg
+Tomato Soup|1 bowl (250ml)|90|2|15|3|1.5|soups_salads|veg
+Sweet Corn Soup (Veg)|1 bowl (250ml)|110|3|20|2|2|soups_salads|veg
+Hot & Sour Soup (Veg)|1 bowl (250ml)|80|3|13|2|1.5|soups_salads|veg
+Manchow Soup (Veg)|1 bowl (250ml)|130|3|15|6|2|soups_salads|veg
+Lemon Coriander Soup|1 bowl (250ml)|50|2|8|1|1|soups_salads|veg
+Mutton Paya Soup|1 bowl (250ml)|180|14|4|12|0|soups_salads|nonveg
+Haleem|1 bowl (250g)|390|24|30|19|6|north_indian|nonveg
+Nihari (Mutton)|1 bowl (250g)|470|30|9|34|2|north_indian|nonveg
+Butter Garlic Prawns|1 plate (180g)|290|24|6|19|0.5|seafood|nonveg
+Tandoori Prawns (6 pcs)|1 serving (150g)|200|26|4|9|0.5|tandoor|nonveg
+Pomfret Fry|1 piece (150g)|280|25|8|16|0.5|seafood|nonveg
+Fish & Chips|1 plate (300g)|620|28|58|31|4|seafood|nonveg
+Appam with Veg Stew|2 appam + stew (300g)|380|7|58|13|5|south_indian|veg
+Chicken Stew with Appam|2 appam + stew (350g)|480|26|52|17|3|south_indian|nonveg
+Kerala Beef Fry|1 serving (150g)|340|28|6|23|1.5|south_indian|nonveg
+Fish Curry Meals (Kerala)|1 plate (400g)|560|28|78|15|5|south_indian|nonveg
+Chicken 65 Biryani|1 plate (380g)|680|35|70|27|3|biryani_rice|nonveg
+Sambar (Restaurant)|1 katori (180g)|110|5|16|3|4|south_indian|veg
+Rasam|1 katori (180g)|45|2|8|1|1.5|south_indian|veg
+Coconut Chutney|2 tbsp (30g)|55|1|3|4.5|1|south_indian|veg
+Tomato Chutney|2 tbsp (30g)|30|0.5|4|1.5|0.5|south_indian|veg
+Mint Chutney|2 tbsp (30g)|15|0.5|2|0.5|0.5|south_indian|veg
+Gunpowder (Idli Podi) with Oil|1 tbsp (15g)|85|3|6|5.5|2|south_indian|veg
+Avial|1 katori (150g)|150|3|13|10|4|south_indian|veg
+Poriyal (Cabbage / Beans)|1 katori (100g)|90|2.5|9|5|3|south_indian|veg
+Kootu|1 katori (150g)|140|6|16|6|4|south_indian|veg
+Ghee Rice|1 plate (200g)|390|6|50|18|1|biryani_rice|veg
+Kheema Pav|1 plate (2 pav + kheema)|580|28|55|27|4|street_food|nonveg
+Bun Maska|1 piece (90g)|290|6|38|12|1.5|breakfast|veg
+Maska Pav|2 pieces (110g)|340|7|44|15|2|breakfast|veg
+Chicken Sandwich (Cold)|1 sandwich (170g)|360|18|36|16|2|rolls_wraps|nonveg
+Nutella Sandwich|1 sandwich (110g)|330|6|42|16|2|desserts|veg
+Chocolate Donut|1 piece (70g)|300|4|36|16|1|desserts|veg
+Glazed Donut|1 piece (60g)|250|3|30|13|1|desserts|veg
+Chocolate Croissant|1 piece (80g)|340|6|36|19|2|desserts|veg
+Butter Croissant|1 piece (70g)|290|5|31|16|1.5|desserts|veg
+Veg Puff|1 piece (80g)|250|4|25|15|1.5|snacks|veg
+Paneer Puff|1 piece (90g)|290|8|25|18|1.5|snacks|veg
+Egg Puff|1 piece (90g)|270|8|25|16|1|snacks|egg
+Chicken Puff|1 piece (90g)|290|9|25|17|1|snacks|nonveg
+Cream Roll|1 piece (60g)|240|3|28|13|0.5|desserts|veg
+Khari Biscuit (2 pcs)|2 pieces (30g)|160|3|18|8|0.5|snacks|veg
+Rusk (2 pcs)|2 pieces (25g)|105|2.5|19|2|0.8|snacks|veg
+Parle-G Biscuits (5 pcs)|5 pieces (28g)|125|2|21|3.5|0.3|snacks|veg
+Digestive Biscuits (2 pcs)|2 pieces (30g)|140|2|20|6|1|snacks|veg
+Peanut Butter (1 tbsp)|1 tbsp (16g)|95|4|3|8|1|healthy|veg
+Almonds (10 pcs)|10 pieces (12g)|70|2.5|2.5|6|1.5|healthy|veg
+Mixed Nuts|1 handful (30g)|180|5|7|16|2|healthy|veg
+Banana (Medium)|1 piece (120g)|105|1.3|27|0.4|3|healthy|veg
+Apple (Medium)|1 piece (180g)|95|0.5|25|0.3|4.5|healthy|veg
+Paneer Cubes (Raw, 100g)|100 g|265|18|3|21|0|healthy|veg
+Boiled Chana (1 katori)|1 katori (100g)|165|9|27|2.5|8|healthy|veg
+Moong Dal Cooked (1 katori)|1 katori (150g)|145|10|25|0.5|5|healthy|veg
+Chicken Breast (Grilled, 100g)|100 g|165|31|0|3.6|0|healthy|nonveg
+Tofu Stir Fry|1 bowl (200g)|240|17|10|15|3|healthy|veg

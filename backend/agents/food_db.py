@@ -1,6 +1,7 @@
 # Wellora Food Database — CSV-backed with fuzzy matching
 import csv
 import os
+import re
 from difflib import get_close_matches
 from pathlib import Path
 
@@ -10,20 +11,30 @@ CSV_PATH = Path(__file__).resolve().parent.parent / "data" / "food-calorie-data.
 _FOOD_DB: list[dict] = []
 _FOOD_NAMES: list[str] = []
 _NAME_INDEX: dict[str, int] = {}   # lowercase name → index
+_CANDY_ALIASES: dict[str, int] = {}  # "kitkat", "ferrero" → index (chocolates and candies)
 
 def _load_csv():
     global _FOOD_DB, _FOOD_NAMES, _NAME_INDEX
     if _FOOD_DB:
         return
     
+    # Rows already removed from the live food table as unreliable (unknown serving size, recipe totals, bad numbers)
+    removed_path = CSV_PATH.parent / "removed_foods.json"
+    removed = set()
+    if removed_path.exists():
+        import json as _json
+        removed = {n.lower() for n in _json.loads(removed_path.read_text(encoding="utf-8"))}
+
     # 1. Load the primary food-calorie-data.csv first
     if os.path.exists(CSV_PATH):
         with open(CSV_PATH, newline="", encoding="utf-8-sig") as f:
             reader = csv.DictReader(f)
             for row in reader:
-                clean = {k.strip(): v.strip() for k, v in row.items()}
-                _FOOD_DB.append(clean)
+                clean = {k.strip(): (v.strip() if v else "") for k, v in row.items() if k}
                 name = clean.get("food_name", "").strip()
+                if name.lower() in removed:
+                    continue
+                _FOOD_DB.append(clean)
                 _FOOD_NAMES.append(name)
                 idx = len(_FOOD_DB) - 1
                 _NAME_INDEX[name.lower()] = idx
@@ -31,50 +42,74 @@ def _load_csv():
                     short = name[:name.index("(")].strip()
                     _NAME_INDEX[short.lower()] = idx
 
-    # 2. Load all other CSV files in the data directory (e.g. FOOD-DATA-GROUP*.csv)
-    data_dir = CSV_PATH.parent
-    if os.path.exists(data_dir):
-        for file_name in os.listdir(data_dir):
-            if file_name.endswith(".csv") and file_name != "food-calorie-data.csv":
-                path = data_dir / file_name
-                with open(path, newline="", encoding="utf-8-sig") as f:
-                    reader = csv.DictReader(f)
-                    for row in reader:
-                        clean = {k.strip() if k else "": v.strip() for k, v in row.items()}
-                        food_name = clean.get("food", "").strip()
-                        if not food_name:
-                            continue
-                        
-                        # Map group CSV headers to standard food-calorie-data headers
-                        mapped_row = {
-                            "food_name": food_name,
-                            "energy_kcal": clean.get("Caloric Value", "0"),
-                            "protein_g": clean.get("Protein", "0"),
-                            "carb_g": clean.get("Carbohydrates", "0"),
-                            "fat_g": clean.get("Fat", "0"),
-                            "fibre_g": clean.get("Dietary Fiber", "0"),
-                            "servings_unit": "serving",
-                            "unit_serving_energy_kcal": clean.get("Caloric Value", "0"),
-                            "unit_serving_protein_g": clean.get("Protein", "0"),
-                            "unit_serving_carb_g": clean.get("Carbohydrates", "0"),
-                            "unit_serving_fat_g": clean.get("Fat", "0"),
-                            "unit_serving_fibre_g": clean.get("Dietary Fiber", "0"),
-                        }
-                        
-                        _FOOD_DB.append(mapped_row)
-                        idx = len(_FOOD_DB) - 1
-                        
-                        # Add to index if not already present
-                        name_lower = food_name.lower()
-                        if name_lower not in _NAME_INDEX:
-                            _NAME_INDEX[name_lower] = idx
-                            _FOOD_NAMES.append(food_name)
-                            if "(" in food_name:
-                                short = food_name[:food_name.index("(")].strip()
-                                if short.lower() not in _NAME_INDEX:
-                                    _NAME_INDEX[short.lower()] = idx
+    # 2. The app's own bundled food data (reference foods with real portion sizes, curated Indian foods).
+    # The raw USDA group CSVs are no longer loaded: every row there was an "N kcal per serving" of unknown size.
+    import json
+    data_dir = Path(__file__).resolve().parent.parent.parent / "frontend" / "src" / "data"
+    for file_name in ("extraFoods.json", "offlineFoodDb.json"):
+        path = data_dir / file_name
+        if not path.exists():
+            continue
+        for it in json.loads(path.read_text(encoding="utf-8")):
+            food_name = (it.get("n") or "").strip()
+            if not food_name or food_name.lower() in _NAME_INDEX:
+                continue
+            mapped_row = {
+                "food_name": food_name,
+                "energy_kcal": str(it["cal"]), "protein_g": str(it["p"]), "carb_g": str(it["c"]),
+                "fat_g": str(it["f"]), "fibre_g": str(it.get("fb", 0)),
+                "servings_unit": it.get("u") or "serving",
+                "unit_serving_energy_kcal": str(it["cal"]), "unit_serving_protein_g": str(it["p"]),
+                "unit_serving_carb_g": str(it["c"]), "unit_serving_fat_g": str(it["f"]),
+                "unit_serving_fibre_g": str(it.get("fb", 0)),
+                "source_tag": "wellora_estimated" if it.get("est") else "",
+            }
+            _FOOD_DB.append(mapped_row)
+            idx = len(_FOOD_DB) - 1
+            _NAME_INDEX[food_name.lower()] = idx
+            _FOOD_NAMES.append(food_name)
+            if "(" in food_name:
+                short = food_name[:food_name.index("(")].strip().lower()
+                _NAME_INDEX.setdefault(short, idx)
+            if it.get("cat") == "candy":
+                for alias in it.get("aliases") or []:
+                    _CANDY_ALIASES[alias.lower()] = idx
+
+
+def _load_wellora_foods():
+    """Curated Indian home/restaurant foods (built by scripts/build_food_db.py). Per-serving values."""
+    path = CSV_PATH.parent / "sources" / "wellora_indian_foods.csv"
+    if not path.exists():
+        return
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        for row in csv.DictReader(f):
+            name = (row.get("food_name") or "").strip()
+            if not name or name.lower() in _NAME_INDEX:
+                continue
+            serving = (row.get("serving_unit") or "serving").strip()
+            kcal, p, c, fat, fib = (row.get(k) or "0" for k in ("calories", "protein", "carbs", "fats", "fibre"))
+            mapped = {
+                "food_name": name,
+                "energy_kcal": kcal, "protein_g": p, "carb_g": c, "fat_g": fat, "fibre_g": fib,
+                "servings_unit": serving,
+                "unit_serving_energy_kcal": kcal, "unit_serving_protein_g": p, "unit_serving_carb_g": c,
+                "unit_serving_fat_g": fat, "unit_serving_fibre_g": fib,
+                "source_tag": row.get("source", "wellora_estimated"),
+            }
+            _FOOD_DB.append(mapped)
+            idx = len(_FOOD_DB) - 1
+            _NAME_INDEX[name.lower()] = idx
+            _FOOD_NAMES.append(name)
+            if "(" in name:
+                short = name[:name.index("(")].strip().lower()
+                _NAME_INDEX.setdefault(short, idx)
 
 _load_csv()
+_load_wellora_foods()
+# Same default bar as the app for the two most common phrases
+for _said, _name in (("dairy milk", "cadbury dairy milk chocolate (50g)"), ("chocolate", "milk chocolate")):
+    if _name in _NAME_INDEX:
+        _CANDY_ALIASES[_said] = _NAME_INDEX[_name]
 
 
 def _safe_float(val: str, default: float = 0.0) -> float:
@@ -94,6 +129,13 @@ def lookup_food(query: str) -> dict | None:
     has_scoop = "scoop" in q_orig or "scoops" in q_orig
     has_cup = "cup" in q_orig or "cups" in q_orig or has_scoop
     q = query.lower().strip()
+
+    # Chocolates and candies first: the clean-up below drops digits ("5 star") and can drift to desserts
+    said = re.sub(r"\b(?:5|five)[\s-]*star\b", "fivestar", q)
+    said = re.sub(r"^(?:\d+(?:\.\d+)?|a|an|one|two|three|four|five|six)\s+", "", said)
+    for key in (said, said[:-1] if said.endswith("s") else said):
+        if key in _CANDY_ALIASES:
+            return _row_to_nutrition(_FOOD_DB[_CANDY_ALIASES[key]])
 
     # Strip plural suffixes to map terms (e.g. chapatis -> chapati, dosas -> dosa)
     words = q.split()
@@ -285,6 +327,13 @@ def lookup_food(query: str) -> dict | None:
 
 
 def _row_to_nutrition(row: dict, has_cup: bool = False, has_scoop: bool = False) -> dict:
+    result = _row_to_nutrition_raw(row, has_cup, has_scoop)
+    # Curated Wellora entries are recipe-based estimates; everything else is a published table/brand label.
+    result["is_verified"] = row.get("source_tag") != "wellora_estimated"
+    return result
+
+
+def _row_to_nutrition_raw(row: dict, has_cup: bool = False, has_scoop: bool = False) -> dict:
     """Extract per-serving nutrition from a CSV row."""
     food_name_lower = row.get("food_name", "").lower()
     if food_name_lower == "white rice raw":
@@ -349,6 +398,83 @@ def lookup_foods(food_names: list[str]) -> list[dict]:
         result = lookup_food(name)
         if result:
             results.append(result)
+    return results
+
+
+def search_food_database(query: str = "", limit: int = 20) -> list[dict]:
+    """
+    Search the local food database for manual logging.
+    Returns ranked food items with complete per-serving macronutrients.
+    Zero external dependencies, 100% offline.
+    """
+    q = (query or "").strip().lower()
+    results = []
+    seen_names = set()
+
+    if not q:
+        # Return popular curated starter items
+        starter_names = [
+            "Plain Dosa", "Steamed Idli", "Coconut Chutney", "Sambar (South Indian Vegetable)",
+            "Masala Dosa", "Medu Vada", "Chapati/Roti", "Boiled Egg",
+            "Steeped hot coffee", "Hot Tea", "Paneer butter masala",
+            "Chicken curry", "Yellow Dal Tadka", "Curd rice", "Poha", "Upma"
+        ]
+        for name in starter_names:
+            info = lookup_food(name)
+            if info and info["food_name"] not in seen_names:
+                seen_names.add(info["food_name"])
+                results.append(info)
+                if len(results) >= limit:
+                    break
+        return results
+
+    # 1. Exact match or starts-with
+    for name, idx in _NAME_INDEX.items():
+        if name.startswith(q):
+            row = _FOOD_DB[idx]
+            info = _row_to_nutrition(row)
+            if info["food_name"] not in seen_names:
+                seen_names.add(info["food_name"])
+                results.append(info)
+                if len(results) >= limit:
+                    return results
+
+    # 2. Substring match
+    for name, idx in _NAME_INDEX.items():
+        if q in name and name not in seen_names:
+            row = _FOOD_DB[idx]
+            info = _row_to_nutrition(row)
+            if info["food_name"] not in seen_names:
+                seen_names.add(info["food_name"])
+                results.append(info)
+                if len(results) >= limit:
+                    return results
+
+    # 3. Token overlap match (e.g. user typed "chicken rice")
+    tokens = set(q.split())
+    if len(tokens) > 1:
+        for name, idx in _NAME_INDEX.items():
+            name_tokens = set(name.split())
+            if tokens.issubset(name_tokens):
+                row = _FOOD_DB[idx]
+                info = _row_to_nutrition(row)
+                if info["food_name"] not in seen_names:
+                    seen_names.add(info["food_name"])
+                    results.append(info)
+                    if len(results) >= limit:
+                        return results
+
+    # 4. Fuzzy fallback if less than limit
+    if len(results) < limit:
+        matches = get_close_matches(q, _FOOD_NAMES, n=limit - len(results), cutoff=0.55)
+        for name in matches:
+            info = lookup_food(name)
+            if info and info["food_name"] not in seen_names:
+                seen_names.add(info["food_name"])
+                results.append(info)
+                if len(results) >= limit:
+                    break
+
     return results
 
 

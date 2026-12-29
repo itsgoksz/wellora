@@ -55,3 +55,17 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Android & iOS build output
+*.apk
+*.aab
+builds/
+.gradle/
+.swiftpm/
+xcuserdata/
+DerivedData/
+local.properties
+frontend/local-plugins/*/android/build/
+
+# Raw Open Food Facts download (10 MB, can be fetched again)
+backend/data/sources/off_india_raw.jsonl

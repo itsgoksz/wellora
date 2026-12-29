@@ -1,0 +1,16 @@
+{
+  "name": "wellora-native",
+  "version": "1.0.0",
+  "description": "Wellora Native HealthKit and Apple Watch Telemetry Plugin",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    },
+    "android": {
+      "src": "android"
+    }
+  }
+}

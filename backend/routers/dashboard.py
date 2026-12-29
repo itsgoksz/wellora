@@ -1,12 +1,15 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from datetime import date, datetime, timedelta
+import json
+from datetime import date, datetime, timedelta, time as dtime
 from database import get_db
 import schemas
 import models
+from services.weight_loss import calculate_weight_loss_plan
 
 router = APIRouter()
+
 
 
 def _get_time_period():
@@ -211,20 +214,24 @@ def _generate_smart_insight(meals, water_ml, total_protein, total_carbs, total_f
         return f"You logged {meal_count} meal{'s' if meal_count > 1 else ''} on this day."
 
 
-def _compute_wellness_modules(total_calories, total_protein, total_carbs, total_fats, total_fibre, water_ml, meal_count):
-    """Compute adaptive wellness module scores with contextual explanations."""
+def _compute_wellness_modules(total_calories, total_protein, total_carbs, total_fats, total_fibre, water_ml, meal_count, wearable=None, targets=None):
+    """Compute adaptive wellness module scores with contextual explanations, personalized weight loss targets, and Apple Watch telemetry."""
     modules = []
     
+    cal_target = (targets and targets.get("calories")) or 2000
+    protein_target = (targets and targets.get("protein")) or 120
+    water_target = (targets and targets.get("water")) or 2500
+
     # Energy Balance
-    energy_score = min(100, int((total_calories / 2000) * 100))
+    energy_score = min(100, int((total_calories / cal_target) * 100))
     if total_calories == 0:
         energy_reason = "No meals logged yet"
-    elif total_calories < 800:
-        energy_reason = "Light intake — consider eating more"
-    elif total_calories > 2200:
-        energy_reason = "Above typical daily target"
+    elif total_calories < (cal_target * 0.4):
+        energy_reason = f"Light intake — {round(cal_target - total_calories)} kcal budget left"
+    elif total_calories <= cal_target:
+        energy_reason = f"On track • {round(cal_target - total_calories)} kcal remaining"
     else:
-        energy_reason = "On track for the day"
+        energy_reason = f"{round(total_calories - cal_target)} kcal above target"
     modules.append({
         "key": "energy",
         "title": "Energy",
@@ -236,15 +243,15 @@ def _compute_wellness_modules(total_calories, total_protein, total_carbs, total_
     })
     
     # Protein quality
-    protein_score = min(100, int((total_protein / 60) * 100))
+    protein_score = min(100, int((total_protein / protein_target) * 100))
     if total_protein == 0:
         protein_reason = "No protein logged"
-    elif total_protein < 20:
-        protein_reason = "Below recommended intake"
-    elif total_protein > 50:
-        protein_reason = "Strong protein day"
+    elif total_protein < (protein_target * 0.5):
+        protein_reason = f"Need {round(protein_target - total_protein)}g more for muscle repair"
+    elif total_protein >= protein_target:
+        protein_reason = "Target reached — optimal muscle sparing!"
     else:
-        protein_reason = "Moderate — aim higher if active"
+        protein_reason = f"Good progress — {round(protein_target - total_protein)}g to target"
     modules.append({
         "key": "protein",
         "title": "Protein",
@@ -256,15 +263,15 @@ def _compute_wellness_modules(total_calories, total_protein, total_carbs, total_
     })
     
     # Hydration
-    hydration_score = min(100, int((water_ml / 2500) * 100))
+    hydration_score = min(100, int((water_ml / water_target) * 100))
     if water_ml == 0:
         hydration_reason = "No hydration logged"
-    elif water_ml < 1000:
-        hydration_reason = "Below target — drink more water"
-    elif water_ml > 2000:
-        hydration_reason = "Well hydrated today"
+    elif water_ml < (water_target * 0.5):
+        hydration_reason = f"Below target — drink {round(water_target - water_ml)}ml more"
+    elif water_ml >= water_target:
+        hydration_reason = "Hydration goal achieved!"
     else:
-        hydration_reason = "Getting there — keep sipping"
+        hydration_reason = f"{round(water_target - water_ml)}ml remaining to goal"
     modules.append({
         "key": "hydration",
         "title": "Hydration",
@@ -274,6 +281,7 @@ def _compute_wellness_modules(total_calories, total_protein, total_carbs, total_
         "reason": hydration_reason,
         "color": "blue"
     })
+
     
     # Nutrition quality (balance of macros)
     if total_calories > 0:
@@ -306,6 +314,49 @@ def _compute_wellness_modules(total_calories, total_protein, total_carbs, total_
         "reason": balance_reason,
         "color": "purple"
     })
+
+    def _get_val(obj, key, default=None):
+        if not obj:
+            return default
+        if isinstance(obj, dict):
+            return obj.get(key, default)
+        return getattr(obj, key, default)
+
+    # Sleep Recovery (Apple Watch / Apple Health)
+    sleep_hours = _get_val(wearable, 'sleep_hours')
+    if sleep_hours:
+        s_val = round(float(sleep_hours), 1)
+        s_score = min(100, int((s_val / 8.0) * 100))
+        s_reason = "Optimal restorative sleep" if s_val >= 7.5 else "Moderate rest — aim for 8h"
+        device_label = _get_val(wearable, 'device_name') or (_get_val(wearable, 'device_model') or "Apple Health")
+        modules.append({
+            "key": "sleep",
+            "title": "Sleep",
+            "value": s_val,
+            "unit": "hrs",
+            "score": s_score,
+            "reason": f"{s_reason} ({device_label})",
+            "color": "purple"
+        })
+
+    # Cardiovascular / Heart (Apple Watch / Apple Health)
+    r_hr = _get_val(wearable, 'resting_heart_rate')
+    c_hr = _get_val(wearable, 'current_heart_rate')
+    hr_val_raw = r_hr or c_hr
+    if hr_val_raw:
+        hr_val = round(float(hr_val_raw))
+        hr_score = max(50, min(100, int(115 - (hr_val * 0.65))))
+        hrv_ms = _get_val(wearable, 'hrv_ms')
+        hrv_text = f" • {int(hrv_ms)}ms HRV" if hrv_ms else ""
+        modules.append({
+            "key": "heart",
+            "title": "Heart",
+            "value": hr_val,
+            "unit": "bpm",
+            "score": hr_score,
+            "reason": f"Resting Heart Rate{hrv_text}",
+            "color": "rose"
+        })
     
     return modules
 
@@ -325,10 +376,15 @@ def get_dashboard_summary(user_id: int, date: str = None, db: Session = Depends(
     is_today = target_date == today
     time_period = _get_time_period() if is_today else "evening"
     
+    # Index-friendly [start, end) range instead of func.date() (which forces full scans)
+    day_start = datetime.combine(target_date, dtime.min)
+    day_end = day_start + timedelta(days=1)
+
     # Aggregate Meals for target date
     meals_today = db.query(models.MealEntry).filter(
         models.MealEntry.user_id == user_id,
-        func.date(models.MealEntry.created_at) == target_date
+        models.MealEntry.created_at >= day_start,
+        models.MealEntry.created_at < day_end
     ).order_by(models.MealEntry.created_at.asc()).all()
     
     total_calories = sum((m.calories or 0) for m in meals_today)
@@ -359,17 +415,12 @@ def get_dashboard_summary(user_id: int, date: str = None, db: Session = Depends(
     # Aggregate Water
     wellness_today = db.query(models.WellnessEntry).filter(
         models.WellnessEntry.user_id == user_id,
-        func.date(models.WellnessEntry.created_at) == target_date,
+        models.WellnessEntry.created_at >= day_start,
+        models.WellnessEntry.created_at < day_end,
         models.WellnessEntry.type == "water"
     ).all()
     
     water_ml = sum((w.value or 0) for w in wellness_today)
-    
-    # Get emotional tones from today's conversations
-    conversations = db.query(models.ConversationHistory).filter(
-        models.ConversationHistory.user_id == user_id,
-        func.date(models.ConversationHistory.created_at) == target_date
-    ).all()
     
     # Generate smart insight
     insight = _generate_smart_insight(
@@ -394,7 +445,7 @@ def get_dashboard_summary(user_id: int, date: str = None, db: Session = Depends(
         models.MealEntry.user_id == user_id,
         models.MealEntry.created_at >= seven_days_ago,
         models.MealEntry.is_alcohol == True
-    ).distinct().count()
+    ).distinct().count()  # date() only in SELECT; filter uses the index
     
     if recent_alcohol_days >= 3:
         score -= 15.0
@@ -433,15 +484,143 @@ def get_dashboard_summary(user_id: int, date: str = None, db: Session = Depends(
     # Fetch Streaks
     habits = db.query(models.HabitMetrics).filter(models.HabitMetrics.user_id == user_id).all()
     streaks = {h.habit_name: h.streak_days for h in habits}
+
+    # Fetch Apple Watch Wearable Sync Telemetry (Date-Aware)
+    sync_record = db.query(models.WearableSync).filter(
+        models.WearableSync.user_id == user_id,
+        models.WearableSync.is_connected == True
+    ).first()
+    # Steps and burn belong to the day they were synced; an older record is not today's activity
+    if sync_record and (sync_record.synced_at is None or sync_record.synced_at.date() != today):
+        sync_record = None
+
+    wearable_data = None
+    if is_today:
+        if sync_record:
+            wearable_data = {
+                "is_connected": True,
+                "device_name": sync_record.device_name or "Apple Health",
+                "device_model": getattr(sync_record, 'device_model', None) or "Apple Health",
+                "is_apple_watch": bool(getattr(sync_record, 'is_apple_watch', False)),
+                "source": sync_record.source or "apple_health",
+                "steps": sync_record.steps or 0,
+                "active_calories": round(sync_record.active_calories or 0.0, 1),
+                "resting_heart_rate": round(sync_record.resting_heart_rate, 1) if sync_record.resting_heart_rate else None,
+                "current_heart_rate": round(sync_record.current_heart_rate, 1) if sync_record.current_heart_rate else None,
+                "sleep_hours": round(sync_record.sleep_hours, 1) if sync_record.sleep_hours else None,
+                "hrv_ms": round(sync_record.hrv_ms, 1) if sync_record.hrv_ms else None,
+                "distance_km": round(sync_record.distance_km or 0.0, 2),
+                "synced_at": sync_record.synced_at.isoformat() if sync_record.synced_at else None,
+            }
+            if sync_record.steps and sync_record.steps >= 6000:
+                score += 5.0
+            if sync_record.sleep_hours and sync_record.sleep_hours >= 7.0:
+                score += 5.0
+            score = min(100.0, score)
+    else:
+        # Query historical records for target_date from WellnessEntry
+        entries = db.query(models.WellnessEntry).filter(
+            models.WellnessEntry.user_id == user_id,
+            models.WellnessEntry.created_at >= day_start,
+            models.WellnessEntry.created_at < day_end,
+            models.WellnessEntry.type.in_(["activity", "sleep"])
+        ).all()
+        act_entry = next((e for e in entries if e.type == "activity"), None)
+        sleep_entry = next((e for e in entries if e.type == "sleep"), None)
+        
+        steps = 0
+        dist = 0.0
+        hr = None
+        if act_entry and act_entry.notes:
+            try:
+                n = json.loads(act_entry.notes)
+                steps = n.get("steps", 0)
+                dist = n.get("distance_km", 0.0)
+                hr = n.get("hr", None)
+            except Exception:
+                pass
+
+        wearable_data = {
+            "is_connected": bool(sync_record.is_connected) if sync_record else False,
+            "device_name": sync_record.device_name if sync_record else "Apple Health",
+            "device_model": getattr(sync_record, 'device_model', None) or "Apple Health",
+            "is_apple_watch": bool(getattr(sync_record, 'is_apple_watch', False)) if sync_record else False,
+            "source": sync_record.source if sync_record else "apple_health",
+            "steps": steps,
+            "active_calories": round(act_entry.value, 1) if act_entry else 0.0,
+            "resting_heart_rate": round(hr, 1) if hr else None,
+            "current_heart_rate": None,
+            "sleep_hours": round(sleep_entry.value, 1) if sleep_entry else None,
+            "hrv_ms": None,
+            "distance_km": round(dist, 2),
+            "synced_at": None,
+        }
+        if steps >= 6000:
+            score += 5.0
+        if sleep_entry and sleep_entry.value >= 7.0:
+            score += 5.0
+        score = min(100.0, score)
     
     # Build daily rhythm
     daily_rhythm = _build_daily_rhythm(meals_today, water_ml, time_period, is_today)
+    if sync_record and is_today:
+        if sync_record.steps and sync_record.steps > 0:
+            daily_rhythm.append({"icon": "⌚", "text": f"{sync_record.steps:,} steps on {sync_record.device_name}", "tone": "positive"})
+        if sync_record.active_calories and sync_record.active_calories > 0:
+            daily_rhythm.append({"icon": "🔥", "text": f"{int(sync_record.active_calories)} kcal active burn synced", "tone": "positive"})
     
-    # Compute wellness modules
+    # Fetch User Weight Loss Profile (if set)
+    user_profile = db.query(models.UserProfile).filter(models.UserProfile.user_id == user_id).first()
+    weight_profile_dict = None
+    caloric_goal = 2000
+    protein_target = 120
+    water_target = 2500
+
+    if user_profile:
+        plan = calculate_weight_loss_plan(
+            gender=user_profile.gender,
+            age=user_profile.age,
+            height_cm=user_profile.height_cm,
+            current_weight_kg=user_profile.current_weight_kg,
+            target_weight_kg=user_profile.target_weight_kg,
+            activity_level=user_profile.activity_level,
+            weekly_pace_kg=user_profile.weekly_pace_kg
+        )
+        caloric_goal = plan["daily_calorie_target"]
+        protein_target = plan["macros"]["protein_g"]
+        water_target = plan["water_target_ml"]
+        weight_profile_dict = {
+            "gender": user_profile.gender,
+            "age": user_profile.age,
+            "height_cm": user_profile.height_cm,
+            "current_weight_kg": user_profile.current_weight_kg,
+            "starting_weight_kg": user_profile.starting_weight_kg,
+            "target_weight_kg": user_profile.target_weight_kg,
+            "activity_level": user_profile.activity_level,
+            "weekly_pace_kg": user_profile.weekly_pace_kg,
+            "plan": plan
+        }
+
+    # Compute wellness modules with wearable & personalized targets
     wellness_modules = _compute_wellness_modules(
-        total_calories, total_protein, total_carbs, total_fats, total_fibre, int(water_ml), meal_count
+        total_calories, total_protein, total_carbs, total_fats, total_fibre, int(water_ml), meal_count,
+        wearable=wearable_data,
+        targets={"calories": caloric_goal, "protein": protein_target, "water": water_target}
     )
     
+    # Build 14-day meal adherence map for calendar strip
+    fourteen_days_ago = today - timedelta(days=14)
+    past_meals = db.query(models.MealEntry.created_at, models.MealEntry.meal_type).filter(
+        models.MealEntry.user_id == user_id,
+        models.MealEntry.created_at >= datetime.combine(fourteen_days_ago, dtime.min)
+    ).all()
+    calendar_adherence = {}
+    for created_at, meal_type in past_meals:
+        if created_at:
+            ds = created_at.strftime("%Y-%m-%d")
+            calendar_adherence.setdefault(ds, set()).add((meal_type or "snack").lower().strip())
+    adherence_payload = {d: list(types) for d, types in calendar_adherence.items()}
+
     return {
         "total_calories": total_calories,
         "total_protein": total_protein,
@@ -458,7 +637,12 @@ def get_dashboard_summary(user_id: int, date: str = None, db: Session = Depends(
         "wellness_modules": wellness_modules,
         "recovery_alert": recovery_alert,
         "recovery_suggestions": recovery_suggestions,
+        "wearable_data": wearable_data,
+        "caloric_goal": caloric_goal,
+        "weight_profile": weight_profile_dict,
+        "calendar_adherence": adherence_payload,
     }
+
 
 @router.delete("/meal/{meal_id}")
 def delete_meal(meal_id: int, db: Session = Depends(get_db)):
@@ -470,11 +654,12 @@ def delete_meal(meal_id: int, db: Session = Depends(get_db)):
 
 @router.post("/quick-log/water/{user_id}/{ml}")
 def quick_log_water(user_id: int, ml: float, db: Session = Depends(get_db)):
+    import json
     wellness = models.WellnessEntry(
         user_id=user_id,
         type="water",
         value=ml,
-        notes="Quick log from dashboard suggestions"
+        notes=json.dumps({"beverage": "water", "gross_ml": ml, "multiplier": 1.0, "user_note": "Quick log"})
     )
     db.add(wellness)
     db.commit()

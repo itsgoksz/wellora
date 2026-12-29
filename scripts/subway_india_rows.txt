@@ -1,0 +1,133 @@
+Subway Potato Chilli Cheese Hot & Cheesy Sub (6 inch)|217.65,7.14,26.05,9.24,2.73|six:6-inch sub (238 g):238;foot:Footlong, about double (476 g):476~|six|subway potato chilli cheese||veg!
+Subway Cheesy Paneer Melt Hot & Cheesy Sub (6 inch)|226.76,11.04,18.39,12.37,1.84|six:6-inch sub (299 g):299;foot:Footlong, about double (598 g):598~|six|subway cheesy paneer melt||veg!
+Subway Cheesy Mexican Hot & Cheesy Sub (6 inch)|212.46,6.76,24.91,9.61,2.31|six:6-inch sub (281 g):281;foot:Footlong, about double (562 g):562~|six|subway cheesy mexican||veg!
+Subway Cheesy Chicken Tikka Hot & Cheesy Sub (6 inch)|218.73,13.38,23.41,7.36,1.67|six:6-inch sub (299 g):299;foot:Footlong, about double (598 g):598~|six|subway cheesy chicken tikka||nonveg!
+Subway Cheesy American BBQ Hot & Cheesy Sub (6 inch)|198.7,13.04,20.43,6.96,2.61|six:6-inch sub (230 g):230;foot:Footlong, about double (460 g):460~|six|subway cheesy american bbq||nonveg!
+Subway Chicken Keema Melt Hot & Cheesy Sub (6 inch)|244.21,12.02,22.75,11.16,2.15|six:6-inch sub (233 g):233;foot:Footlong, about double (466 g):466~|six|subway chicken keema melt||nonveg!
+Subway Egg'n Chicken Melt Hot & Cheesy Sub (6 inch)|179.79,11.64,15.75,7.88,1.71|six:6-inch sub (292 g):292;foot:Footlong, about double (584 g):584~|six|subway egg'n chicken melt||nonveg!
+Subway Cheesy Lamb Pepperoni Hot & Cheesy Sub (6 inch)|221.59,10.57,22.03,10.13,2.2|six:6-inch sub (227 g):227;foot:Footlong, about double (454 g):454~|six|subway cheesy lamb pepperoni||nonveg!
+Subway Chicken N' Cheese Breakfast Sub (6 inch)|236.99,13.29,25.43,9.25,2.6|sub:6-inch sub (173 g):173|sub|||nonveg!
+Subway Chicken N' Cheese Breakfast Sub (4 inch)|201.8,15.32,17.12,8.11,2.7|sub:4-inch sub (111 g):111|sub|||nonveg!
+Subway Cheesy Omelette Breakfast Sub (6 inch)|225.75,11.59,18.88,12.02,1.93|sub:6-inch sub (233 g):233|sub|||egg!
+Subway Cheesy Omelette Breakfast Sub (4 inch)|203.2,10.4,15.2,11.2,2.4|sub:4-inch sub (125 g):125|sub|||egg!
+Subway Cheesy Potato Delight Breakfast Sub (6 inch)|238.97,6.67,30.77,9.74,3.08|sub:6-inch sub (195 g):195|sub|||veg!
+Subway Cheesy Potato Delight Breakfast Sub (4 inch)|175.69,4.86,21.53,7.64,3.12|sub:4-inch sub (144 g):144|sub|||veg!
+Subway Classic Veggie Craver (10 cm)|207.19,5.99,25.15,7.19,1.8|sub:10 cm craver, 4-inch (167 g):167|sub|subway classic veggie craver||veg!
+Subway Tandoori Paneer Craver (10 cm)|226.67,8.0,19.33,11.33,2.33|sub:10 cm craver, 4-inch (150 g):150|sub|subway tandoori paneer craver||veg!
+Subway Classic Chicken Craver (10 cm)|197.64,11.02,18.11,7.87,2.36|sub:10 cm craver, 4-inch (127 g):127|sub|subway classic chicken craver||nonveg!
+Subway Chicken Seekh Craver (10 cm)|217.12,10.81,20.72,8.11,2.7|sub:10 cm craver, 4-inch (111 g):111|sub|subway chicken seekh craver||nonveg!
+Subway Spicy Chicken Craver (10 cm)|212.0,11.2,18.4,8.8,2.4|sub:10 cm craver, 4-inch (125 g):125|sub|subway spicy chicken craver||nonveg!
+Subway Aloo Patty Sub (6 inch)|167.66,4.46,21.56,5.95,2.42|six:6-inch sub (269 g):269;foot:Footlong, about double (538 g):538~|six|subway aloo patty sub,subway aloo patty||veg!
+Subway Chilli Bean Patty Sub (6 inch)|197.45,5.84,22.99,7.3,2.92|six:6-inch sub (274 g):274;foot:Footlong, about double (548 g):548~|six|subway chilli bean patty sub,subway chilli bean patty||veg!
+Subway Corn & Peas Sub (6 inch)|158.06,4.84,20.97,5.24,2.82|six:6-inch sub (248 g):248;foot:Footlong, about double (496 g):496~|six|subway corn & peas sub,subway corn & peas||veg!
+Subway Paneer Tikka Sub (6 inch)|193.07,7.3,20.8,7.3,2.01|six:6-inch sub (274 g):274;foot:Footlong, about double (548 g):548~|six|subway paneer tikka sub,subway paneer tikka||veg!
+Subway Veg Shammi Sub (6 inch)|169.71,6.2,22.26,5.11,2.74|six:6-inch sub (274 g):274;foot:Footlong, about double (548 g):548~|six|subway veg shammi sub,subway veg shammi||veg!
+Subway Veggie Delight Sub (6 inch)|176.64,5.14,21.96,6.54,2.34|six:6-inch sub (214 g):214;foot:Footlong, about double (428 g):428~|six|subway veggie delight sub,subway veggie delight||veg!
+Subway Italian BMT (Chicken) Sub (6 inch)|164.41,8.81,18.98,5.76,1.69|six:6-inch sub (295 g):295;foot:Footlong, about double (590 g):590~|six|subway italian bmt (chicken) sub,subway italian bmt (chicken)||nonveg!
+Subway Chicken Meatball Sub (6 inch)|186.86,6.93,20.07,7.66,1.82|six:6-inch sub (274 g):274;foot:Footlong, about double (548 g):548~|six|subway chicken meatball sub,subway chicken meatball||nonveg!
+Subway Chicken Slice Sub (6 inch)|152.12,7.72,19.31,3.86,1.93|six:6-inch sub (259 g):259;foot:Footlong, about double (518 g):518~|six|subway chicken slice sub,subway chicken slice||nonveg!
+Subway Chicken Teriyaki Sub (6 inch)|148.54,7.3,21.53,2.55,1.82|six:6-inch sub (274 g):274;foot:Footlong, about double (548 g):548~|six|subway chicken teriyaki sub,subway chicken teriyaki||nonveg!
+Subway Double Egg n' Cheese Omelette Sub (6 inch)|224.36,11.11,19.23,11.54,2.14|six:6-inch sub (234 g):234;foot:Footlong, about double (468 g):468~|six|subway double egg n' cheese omelette sub,subway double egg n' cheese omelette||egg!
+Subway Peri Peri Chicken Sub (6 inch)|178.83,8.39,25.55,6.57,1.82|six:6-inch sub (274 g):274;foot:Footlong, about double (548 g):548~|six|subway peri peri chicken sub,subway peri peri chicken||nonveg!
+Subway Roast Chicken Sub (6 inch)|156.93,8.03,17.52,4.74,1.82|six:6-inch sub (274 g):274;foot:Footlong, about double (548 g):548~|six|subway roast chicken sub,subway roast chicken||nonveg!
+Subway Spicy Chicken Keema Sub (6 inch)|180.29,7.3,19.71,8.03,1.82|six:6-inch sub (274 g):274;foot:Footlong, about double (548 g):548~|six|subway spicy chicken keema sub,subway spicy chicken keema||nonveg!
+Subway Tandoori Chicken Sub (6 inch)|186.5,8.39,21.53,5.84,1.82|six:6-inch sub (274 g):274;foot:Footlong, about double (548 g):548~|six|subway tandoori chicken sub,subway tandoori chicken||nonveg!
+Subway Tuna Sub (6 inch)|184.39,7.06,18.22,8.18,1.86|six:6-inch sub (269 g):269;foot:Footlong, about double (538 g):538~|six|subway tuna sub,subway tuna||nonveg!
+Subway Italian BMT (Lamb) Sub (6 inch)|161.74,8.39,16.44,5.7,1.68|six:6-inch sub (298 g):298;foot:Footlong, about double (596 g):596~|six|subway italian bmt (lamb) sub,subway italian bmt (lamb)||nonveg!
+Subway Lamb Pepperoni Sub (6 inch)|174.24,7.2,18.56,6.44,1.89|six:6-inch sub (264 g):264;foot:Footlong, about double (528 g):528~|six|subway lamb pepperoni sub,subway lamb pepperoni||nonveg!
+Subway Aloo Patty Cheese Pull Sub (6 inch)|164.56,5.26,20.7,7.02,2.28|six:6-inch sub (285 g):285;foot:Footlong, about double (570 g):570~|six|||veg!
+Subway Chilli Bean Patty Cheese Pull Sub (6 inch)|192.76,6.55,22.07,8.28,2.76|six:6-inch sub (290 g):290;foot:Footlong, about double (580 g):580~|six|||veg!
+Subway Corn & Peas Cheese Pull Sub (6 inch)|155.3,5.68,19.7,6.06,2.65|six:6-inch sub (264 g):264;foot:Footlong, about double (528 g):528~|six|||veg!
+Subway Paneer Tikka Cheese Pull Sub (6 inch)|188.62,7.93,20.0,8.28,1.9|six:6-inch sub (290 g):290;foot:Footlong, about double (580 g):580~|six|||veg!
+Subway Veg Shammi Cheese Pull Sub (6 inch)|166.55,6.9,21.38,6.21,2.59|six:6-inch sub (290 g):290;foot:Footlong, about double (580 g):580~|six|||veg!
+Subway Veggie Delight Cheese Pull Sub (6 inch)|172.17,6.09,20.43,7.39,2.17|six:6-inch sub (230 g):230;foot:Footlong, about double (460 g):460~|six|||veg!
+Subway Italian BMT (Chicken) Cheese Pull Sub (6 inch)|161.74,9.32,18.33,6.75,1.61|six:6-inch sub (311 g):311;foot:Footlong, about double (622 g):622~|six|||nonveg!
+Subway Chicken Meatball Cheese Pull Sub (6 inch)|182.76,7.59,19.31,8.28,1.72|six:6-inch sub (290 g):290;foot:Footlong, about double (580 g):580~|six|||nonveg!
+Subway Chicken Slice Cheese Pull Sub (6 inch)|149.82,8.36,18.55,4.73,1.82|six:6-inch sub (275 g):275;foot:Footlong, about double (550 g):550~|six|||nonveg!
+Subway Chicken Teriyaki Cheese Pull Sub (6 inch)|146.55,7.93,20.69,3.45,1.72|six:6-inch sub (290 g):290;foot:Footlong, about double (580 g):580~|six|||nonveg!
+Subway Peri Peri Chicken Cheese Pull Sub (6 inch)|175.17,8.97,24.48,7.59,1.72|six:6-inch sub (290 g):290;foot:Footlong, about double (580 g):580~|six|||nonveg!
+Subway Roast Chicken Cheese Pull Sub (6 inch)|154.48,8.62,16.9,5.86,1.72|six:6-inch sub (290 g):290;foot:Footlong, about double (580 g):580~|six|||nonveg!
+Subway Spicy Chicken Keema Cheese Pull Sub (6 inch)|185.52,7.93,18.62,8.62,1.72|six:6-inch sub (290 g):290;foot:Footlong, about double (580 g):580~|six|||nonveg!
+Subway Tandoori Chicken Cheese Pull Sub (6 inch)|182.41,8.97,20.69,6.9,1.72|six:6-inch sub (290 g):290;foot:Footlong, about double (580 g):580~|six|||nonveg!
+Subway Tuna Cheese Pull Sub (6 inch)|180.0,7.72,17.54,9.12,1.75|six:6-inch sub (285 g):285;foot:Footlong, about double (570 g):570~|six|||nonveg!
+Subway Italian BMT (Lamb) Cheese Pull Sub (6 inch)|173.17,10.06,14.94,7.01,1.52|six:6-inch sub (328 g):328;foot:Footlong, about double (656 g):656~|six|||nonveg!
+Subway Lamb Pepperoni Cheese Pull Sub (6 inch)|185.71,9.18,17.01,7.82,1.7|six:6-inch sub (294 g):294;foot:Footlong, about double (588 g):588~|six|||nonveg!
+Subway Aloo Patty Wrap|170.21,3.54,23.6,7.08,2.06|wrap:wrap, 12-inch portion (339 g):339|wrap|subway aloo patty wrap||veg!
+Subway Chilli Bean Patty Wrap|214.9,5.73,25.79,9.17,2.44|wrap:wrap, 12-inch portion (349 g):349|wrap|subway chilli bean patty wrap||veg!
+Subway Corn & Peas Wrap|155.35,3.77,21.7,6.29,2.36|wrap:wrap, 12-inch portion (318 g):318|wrap|subway corn & peas wrap||veg!
+Subway Paneer Tikka Wrap|206.02,8.31,22.06,8.88,1.72|wrap:wrap, 12-inch portion (349 g):349|wrap|subway paneer tikka wrap||veg!
+Subway Veg Shammi Wrap|173.35,6.59,24.64,5.44,2.29|wrap:wrap, 12-inch portion (349 g):349|wrap|subway veg shammi wrap||veg!
+Subway Veggie Delight Wrap|124.02,3.0,18.32,4.5,1.65|wrap:wrap, 12-inch portion (333 g):333|wrap|subway veggie delight wrap||veg!
+Subway Italian BMT (Chicken) Wrap|154.48,10.49,19.18,5.63,1.41|wrap:wrap, 12-inch portion (391 g):391|wrap|subway italian bmt (chicken) wrap||nonveg!
+Subway Chicken Meatball Wrap|195.99,7.45,20.63,9.17,1.58|wrap:wrap, 12-inch portion (349 g):349|wrap|subway chicken meatball wrap||nonveg!
+Subway Chicken Slice Wrap|142.63,8.46,19.12,3.76,1.72|wrap:wrap, 12-inch portion (319 g):319|wrap|subway chicken slice wrap||nonveg!
+Subway Chicken Teriyaki Wrap|139.54,8.02,21.49,2.29,1.58|wrap:wrap, 12-inch portion (349 g):349|wrap|subway chicken teriyaki wrap||nonveg!
+Subway Peri Peri Chicken Wrap|185.67,9.46,29.51,7.74,1.58|wrap:wrap, 12-inch portion (349 g):349|wrap|subway peri peri chicken wrap||nonveg!
+Subway Roast Chicken Strips Wrap|151.29,9.17,17.19,5.16,1.58|wrap:wrap, 12-inch portion (349 g):349|wrap|subway roast chicken strips wrap||nonveg!
+Subway Spicy Chicken Keema Wrap|193.41,8.02,19.77,8.88,1.58|wrap:wrap, 12-inch portion (349 g):349|wrap|subway spicy chicken keema wrap||nonveg!
+Subway Tandoori Chicken Wrap|195.42,10.03,22.92,6.59,1.58|wrap:wrap, 12-inch portion (349 g):349|wrap|subway tandoori chicken wrap||nonveg!
+Subway Tuna Wrap|186.76,7.94,17.94,9.41,1.62|wrap:wrap, 12-inch portion (340 g):340|wrap|subway tuna wrap||nonveg!
+Subway Italian BMT (Lamb) Wrap|150.88,9.82,15.37,5.54,1.39|wrap:wrap, 12-inch portion (397 g):397|wrap|subway italian bmt (lamb) wrap||nonveg!
+Subway Lamb Pepperoni Wrap|156.92,8.0,18.15,5.85,1.69|wrap:wrap, 12-inch portion (325 g):325|wrap|subway lamb pepperoni wrap||nonveg!
+Subway Aloo Patty Salad|73.65,1.23,6.9,4.93,0.99|bowl:salad bowl (406 g):406|bowl|subway aloo patty salad||veg!
+Subway Chilli Bean Patty Salad|100.49,1.95,8.03,6.57,1.34|bowl:salad bowl (411 g):411|bowl|subway chilli bean patty salad||veg!
+Subway Corn & Peas Salad|40.93,1.1,5.22,1.92,1.24|bowl:salad bowl (364 g):364|bowl|subway corn & peas salad||veg!
+Subway Paneer Tikka Salad|96.59,3.16,6.81,6.08,0.73|bowl:salad bowl (411 g):411|bowl|subway paneer tikka salad||veg!
+Subway Veg Shammi Salad|76.16,2.43,7.54,4.14,1.22|bowl:salad bowl (411 g):411|bowl|subway veg shammi salad||veg!
+Subway Veggie Delight Salad|59.83,0.85,4.84,4.27,0.71|bowl:salad bowl (351 g):351|bowl|subway veggie delight salad||veg!
+Subway Italian BMT (Chicken) Salad|73.38,4.4,6.02,4.4,0.58|bowl:salad bowl (432 g):432|bowl|subway italian bmt (chicken) salad||nonveg!
+Subway Chicken Meatball Salad|92.46,2.92,6.33,6.33,0.61|bowl:salad bowl (411 g):411|bowl|subway chicken meatball salad||nonveg!
+Subway Chicken Slice Salad|48.99,3.28,5.81,1.52,0.63|bowl:salad bowl (396 g):396|bowl|subway chicken slice salad||nonveg!
+Subway Chicken Teriyaki Salad|48.91,2.92,8.76,0.24,0.61|bowl:salad bowl (411 g):411|bowl|subway chicken teriyaki salad||nonveg!
+Subway Peri Peri Chicken Salad|88.08,3.65,9.49,5.84,0.61|bowl:salad bowl (411 g):411|bowl|subway peri peri chicken salad||nonveg!
+Subway Roast Chicken Salad|73.48,3.65,4.38,4.87,0.61|bowl:salad bowl (411 g):411|bowl|subway roast chicken salad||nonveg!
+Subway Spicy Chicken Keema Salad|85.4,3.16,5.6,5.6,0.61|bowl:salad bowl (411 g):411|bowl|subway spicy chicken keema salad||nonveg!
+Subway Tandoori Chicken Salad|92.21,3.89,7.3,5.11,0.61|bowl:salad bowl (411 g):411|bowl|subway tandoori chicken salad||nonveg!
+Subway Tuna Salad|80.79,2.96,4.68,5.91,0.62|bowl:salad bowl (406 g):406|bowl|subway tuna salad||nonveg!
+Subway Italian BMT (Lamb) Salad|72.18,4.14,4.37,4.37,0.57|bowl:salad bowl (435 g):435|bowl|subway italian bmt (lamb) salad||nonveg!
+Subway Lamb Pepperoni Salad|72.68,2.51,5.01,5.01,0.63|bowl:salad bowl (399 g):399|bowl|subway lamb pepperoni salad||nonveg!
+Subway Aloo Patty Salad (New)|86.73,1.28,8.16,5.61,1.02|bowl:salad bowl (392 g):392|bowl|||veg!
+Subway Chilli Bean Patty Salad (New)|117.54,1.75,10.78,7.52,1.38|bowl:salad bowl (399 g):399|bowl|||veg!
+Subway Corn & Peas Salad (New)|53.71,1.14,6.29,2.86,1.29|bowl:salad bowl (350 g):350|bowl|||veg!
+Subway Paneer Tikka Salad (New)|117.79,4.51,8.02,7.27,0.75|bowl:salad bowl (399 g):399|bowl|||veg!
+Subway Veg Shammi Salad (New)|90.48,3.26,9.27,4.76,1.25|bowl:salad bowl (399 g):399|bowl|||veg!
+Subway Veggie Delight Salad (New)|59.83,0.85,4.84,4.27,0.71|bowl:salad bowl (351 g):351|bowl|||veg!
+Subway Italian BMT (Chicken) Salad (New)|85.71,6.22,6.91,4.84,0.58|bowl:salad bowl (434 g):434|bowl|||nonveg!
+Subway Chicken Meatball Salad (New)|114.18,4.16,7.09,7.82,0.61|bowl:salad bowl (409 g):409|bowl|||nonveg!
+Subway Chicken Slice Salad (New)|57.29,4.69,5.99,1.82,0.65|bowl:salad bowl (384 g):384|bowl|||nonveg!
+Subway Chicken Teriyaki Salad (New)|58.68,4.4,9.29,0.49,0.61|bowl:salad bowl (409 g):409|bowl|||nonveg!
+Subway Peri Peri Chicken Salad (New)|104.26,5.26,12.53,6.77,0.63|bowl:salad bowl (399 g):399|bowl|||nonveg!
+Subway Roast Chicken Salad (New)|82.4,5.38,4.4,4.89,0.61|bowl:salad bowl (409 g):409|bowl|||nonveg!
+Subway Spicy Chicken Keema Salad (New)|105.51,4.26,6.02,7.02,0.63|bowl:salad bowl (399 g):399|bowl|||nonveg!
+Subway Tandoori Chicken Salad (New)|110.78,5.51,8.52,5.76,0.63|bowl:salad bowl (399 g):399|bowl|||nonveg!
+Subway Tuna Salad (New)|96.94,4.08,4.85,7.14,0.64|bowl:salad bowl (392 g):392|bowl|||nonveg!
+Subway Italian BMT (Lamb) Salad (New)|83.6,5.69,4.33,4.78,0.57|bowl:salad bowl (439 g):439|bowl|||nonveg!
+Subway Lamb Pepperoni Salad (New)|85.04,3.15,5.25,5.77,0.66|bowl:salad bowl (381 g):381|bowl|||nonveg!
+Subway Aloo Patty Rice Bowl|139.85,3.26,17.29,7.02,1.75|bowl:rice bowl (399 g):399|bowl|subway aloo patty rice bowl||veg!
+Subway Chilli Bean Patty Rice Bowl|157.43,3.96,18.32,7.67,2.1|bowl:rice bowl (404 g):404|bowl|subway chilli bean patty rice bowl||veg!
+Subway Corn & Peas Rice Bowl|138.85,3.26,16.29,7.52,1.88|bowl:rice bowl (399 g):399|bowl|subway corn & peas rice bowl||veg!
+Subway Paneer Tikka Rice Bowl|153.71,5.2,16.58,7.67,1.49|bowl:rice bowl (404 g):404|bowl|subway paneer tikka rice bowl||veg!
+Subway Veg Shammi Rice Bowl|141.83,4.46,17.82,6.44,1.98|bowl:rice bowl (404 g):404|bowl|subway veg shammi rice bowl||veg!
+Subway Veggie Delight Rice Bowl|134.88,3.2,16.57,6.98,1.6|bowl:rice bowl (344 g):344|bowl|subway veggie delight rice bowl||veg!
+Subway Chicken 65 Rice Bowl|143.32,5.45,14.85,7.67,1.36|bowl:rice bowl (404 g):404|bowl|subway chicken 65 rice bowl||nonveg!
+Subway Chicken Meatball Rice Bowl|162.25,7.0,16.75,8.0,1.38|bowl:rice bowl (400 g):400|bowl|subway chicken meatball rice bowl||nonveg!
+Subway Chicken Teriyaki Rice Bowl|131.44,5.2,15.59,5.94,1.36|bowl:rice bowl (404 g):404|bowl|subway chicken teriyaki rice bowl||nonveg!
+Subway Pepper Chicken Rice Bowl|142.57,5.45,14.85,7.43,1.36|bowl:rice bowl (404 g):404|bowl|subway pepper chicken rice bowl||nonveg!
+Subway Peri Peri Chicken Rice Bowl|144.8,5.69,20.05,7.18,1.36|bowl:rice bowl (404 g):404|bowl|subway peri peri chicken rice bowl||nonveg!
+Subway Roast Chicken Rice Bowl|129.21,5.45,14.6,5.94,1.36|bowl:rice bowl (404 g):404|bowl|subway roast chicken rice bowl||nonveg!
+Subway Spicy Chicken Keema Rice Bowl|150.25,5.2,15.59,7.92,1.36|bowl:rice bowl (404 g):404|bowl|subway spicy chicken keema rice bowl||nonveg!
+Subway Tandoori Chicken Rice Bowl|149.01,5.94,17.08,6.68,1.36|bowl:rice bowl (404 g):404|bowl|subway tandoori chicken rice bowl||nonveg!
+Subway Dark Chunk Cookie (Eggless)|453.33,4.44,64.44,20.0,3.33|one:1 cookie (45 g):45|one|||veg!
+Subway Double Dark Chunk Cookie (Eggless)|453.33,6.67,60.0,20.0,3.33|one:1 cookie (45 g):45|one|||veg!
+Subway Oatmeal & Raisins Cookie (Eggless)|433.33,6.67,68.89,15.56,4.44|one:1 cookie (45 g):45|one|||veg!
+Subway Veggie Toastie with Dip|193.83,7.41,25.93,6.79,1.85|one:1 serving (162 g):162|one|||veg!
+Subway Veg Kebab with Dip|209.92,9.09,22.31,9.09,2.48|one:1 serving (121 g):121|one|||veg!
+Subway Chicken Meatball with Dip|252.07,11.57,12.4,17.36,1.24|one:1 serving (121 g):121|one|||nonveg!
+Subway Crispers|136.56,3.23,23.66,3.23,1.61|one:1 serving (93 g):93|one|||veg!
+Subway Aloo Tikki / Hashbrown|170.91,1.82,21.82,9.09,2.73|one:1 piece (55 g):55|one|||veg!
+Subway Chicken Chunks|140.0,9.33,15.33,4.67,0.67|one:1 serving (150 g):150|one|||nonveg!
+Subway Mexican Rice|130.0,2.67,22.67,4.67,1.33|one:1 serving (150 g):150|one|||veg!
+Subway Americano|0.0,0.0,0.0,0.0,0.0|one:1 cup (200 g):200|one|||veg!
+Subway Cappuccino|36.52,2.17,3.04,1.74,0.0|one:1 cup (230 g):230|one|||veg!
+Subway Classic Cold Coffee|100.0,3.04,14.78,3.48,0.0|one:1 glass (230 g):230|one|||veg!
+Subway Mango Smoothie|87.0,1.5,17.0,1.5,0.5|one:1 glass (200 g):200|one|||veg!
