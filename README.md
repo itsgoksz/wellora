@@ -144,12 +144,10 @@ You need **Node.js 22.12 or newer**.
 ```bash
 git clone https://github.com/itsgoksz/wellora.git
 cd wellora/frontend
-npm install --legacy-peer-deps
+npm install
 cp .env.example .env
 npm run dev
 ```
-
-The `--legacy-peer-deps` flag is needed for now because the Capacitor packages are on mixed versions.
 
 Open [http://localhost:5173](http://localhost:5173).
 
