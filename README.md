@@ -1,200 +1,201 @@
-# Wellora
-
-> Private, local-first AI nutrition companion with an interactive 3D voice orb. Speak your meals naturally in plain language; Wellora decomposes ingredients, estimates portions, and tracks macronutrients via offline local LLMs without cloud surveillance.
-
 <p align="center">
-  <img src="assets/preview.png" alt="Wellora Conversational Voice Meal Logging" width="380" style="border-radius: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12);" />
+  <img src="assets/app-icon-w-leaves-1024.png" alt="Wellora app icon" width="96" />
 </p>
 
----
-
-## Why Wellora?
-
-Logging food in mainstream fitness apps feels like data entry punishment:
-- You spend 10 minutes scanning barcodes, guessing gram weights for home-cooked Indian dishes, and manually entering oil spoons.
-- Commercial apps monetize your health data, packaging your diet logs for advertising networks.
-- Rigid calorie goals turn nutrition into an anxiety-inducing spreadsheet instead of a sustainable, healthy habit.
-
-**Wellora makes food tracking effortless through four core principles:**
-1. **Effortless Voice-First Meal Logging:** Instead of typing numbers into rigid forms or scanning barcodes, simply speak out loud: *"I had 3 plain dosas with one serving of coconut chutney for lunch"*. Wellora captures speech in real time, parses regional Indian recipes, and breaks the meal down into exact calories and macros.
-2. **Synchronized Chat & Dual-Modality:** Spoken food logs are transcribed instantly into the chat interface with an immediate visual nutrition card (calories, protein, carbs, fats). You can log completely through voice hands-free, or seamlessly type into the chat prompt whenever preferred.
-3. **Local-First Privacy:** Powered by local open-weight LLMs via **Ollama** (Gemma 2 or Llama 3) running directly on your machine. Your dietary habits and health logs never leave your device.
-4. **Zero Hallucinated Nutrition:** Rather than letting the LLM guess numbers, Wellora matches parsed ingredients against verified nutritional datasets (`food-calorie-data.csv`) using fuzzy matching to ensure grounded macro accuracy.
-
----
-
-## Conversational Logging & Dietary Intelligence
-
-### 1. Hands-Free Voice Meal Logging
-Log meals naturally in plain English or regional terms. Wellora automatically transcribes your voice, identifies portion sizes, and presents an instant nutritional summary.
+<h1 align="center">Wellora</h1>
 
 <p align="center">
-  <img src="assets/preview.png" alt="Conversational Voice Logging and Nutrition Card" width="380" style="border-radius: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12);" />
+  <b>Fast, accurate food logging for the way India eats.</b><br />
+  Type it, say it, search it or scan it. iPhone, Android and web.
 </p>
-
-### 2. Nightly Review & Cognitive Insights
-At the end of each day, Wellora synthesizes your eating rhythm against weekly habits, offering supportive cognitive insights without clinical guilt.
 
 <p align="center">
-  <img src="assets/review_preview.png" alt="Nightly Review and Cognitive Health Insights" width="380" style="border-radius: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12);" />
+  <img src="assets/screens/home.jpg" alt="Home: the day's calories, macros and calendar" width="24%" />
+  <img src="assets/screens/companion.jpg" alt="Companion: logging a meal by typing it" width="24%" />
+  <img src="assets/screens/drink.jpg" alt="Drink sheet: powder, milk, milk brand and sugar" width="24%" />
+  <img src="assets/screens/arena.jpg" alt="Arena: level card, Full Thali bonus and daily quest" width="24%" />
 </p>
 
-### 3. Macro Distribution & Nutrition Timeline
-Track progress against daily dietary targets with macro progress bars (Protein, Carbs, Fats, Fibre), overall balance scores, and chronological meal timelines.
+<p align="center"><sub>Screenshots use demo data.</sub></p>
+
+## Why Wellora
+
+Most calorie apps make you guess the grams in a katori of dal. Wellora starts from how people really eat here: idlis by the piece, sabzi by the katori, chai by the cup, biryani by the plate.
+
+- **Quick to log.** "2 chicken keema paratha for dinner" is a complete entry.
+- **Portions that fit the dish.** Pieces, katoris, slices, spoons, glasses, grams or ml, whichever makes sense for that food.
+- **Honest numbers.** Every food shows whether its values are verified, estimated or from the community. If a label can't be read, Wellora asks you instead of guessing.
+- **Works offline.** Everyday logging happens on the phone, with no AI model behind it. Cloud sync catches up later.
+
+## What it does
+
+### Log a meal
+
+| Way in | How it works |
+| :--- | :--- |
+| **Companion** | Type or speak a meal in plain words. It also answers questions such as "how much protein is left today?" and "how was my week?" |
+| **Search** | Over 4,100 dishes, snacks, drinks and restaurant items built into the app, plus packaged foods from the online directory |
+| **Barcode** | Looks up a pack from built-in products, foods shared by other users and Open Food Facts. Not listed? Photograph the nutrition label and check the values |
+| **Order screenshot** | Pick a Swiggy or Zomato order screenshot, or paste the text, and log the dishes in it |
+| **Usual meals** | A meal you keep having can be logged again in one tap |
+
+**Drinks are built, not guessed.** For tea, hot chocolate, Horlicks and similar drinks, set the powder and sugar in teaspoons or tablespoons, the amount of milk and the type of milk. Nandini, Aavin and Akshayakalpa milks use the dairies' own published figures.
 
 <p align="center">
-  <img src="assets/analytics_preview.png" alt="Daily Macro Distribution and Nutrition Timeline" width="380" style="border-radius: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12);" />
+  <img src="assets/screens/search.jpg" alt="Search results for dosa with calories and macros" width="24%" />
+  <img src="assets/screens/timeline.jpg" alt="Nutrition timeline grouped by meal" width="24%" />
+  <img src="assets/screens/water.jpg" alt="Water tracking" width="24%" />
+  <img src="assets/screens/home-light.jpg" alt="Home in the light theme" width="24%" />
 </p>
 
----
+### See your day
 
-## Nutrition Intelligence Pipeline
+- **Home** shows calories left, protein, carbs, fat and fibre, a calendar of past days, and a timeline you can edit or delete from.
+- **Water** tracks different drinks against your daily goal.
+- **Your plan** works out calorie, macro and water targets from your body details, activity and goal: lose fat, maintain, build muscle or gain weight.
+- **Light and dark themes.**
 
-Wellora's architecture combines **FastAPI**, **LangGraph**, and **Ollama** into an asynchronous stateful pipeline:
+### Arena, a side of fun
+
+Logging comes first. Arena is an optional extra, and it never rewards eating less.
+
+- **Level card:** a level, and body parts that grow with regular meals, fibre, protein, movement and water. These are game levels, not health readings.
+- **Full Thali:** a bonus for logging breakfast, lunch and dinner.
+- **Daily quest:** one small goal for the day.
+- **Treats, Walk, Trails and Gym:** earn a treat by moving, track walks and see workouts.
+
+### Connected to your phone
+
+| | iPhone | Android |
+| :--- | :--- | :--- |
+| Health data | Apple Health, including Apple Watch | Health Connect, or the phone's own step counter |
+| Home screen widgets | Meals and steps | Meals and steps |
+| Meal reminders | Yes | Yes |
+| Siri and Shortcuts | "Log food in Wellora" | – |
+
+Gym workouts can also be imported from [Hevy](https://www.hevyapp.com/) with your own Hevy Pro API key.
+
+<details>
+<summary><b>Built, but switched off</b></summary>
+
+- **Photo of a plate or label read by an AI model:** the server functions are in [`supabase/functions`](supabase/functions) but not deployed. The switch is `PHOTO_AI` in [`features.js`](frontend/src/utils/features.js).
+- **Phone number sign-in:** needs an SMS provider. The switch is `PHONE_AUTH` in the same file.
+
+</details>
+
+## Privacy
+
+- **Saved on the device first.** With an account or guest session, meals, water, weight, profile and activity also sync to Supabase, where row-level security limits each person to their own rows.
+- **Order screenshots and label photos are read on the device.** The images are not uploaded.
+- **What goes out while logging:** online food searches, barcode lookups (including to Open Food Facts), the names of dishes that couldn't be found, and label values you choose to share.
+- **Voice** uses the speech recognition built into the phone or browser, which may process audio on its maker's servers.
+- **Crash reports and analytics** are off unless you add keys. Events carry names and counts, never meal text or health values.
+- **You can delete your account** and its synced data from Settings.
+
+Wellora is a food diary, not medical advice.
+
+## How it works
 
 ```mermaid
-flowchart TD
-    User([User Voice or Text]) --> API[FastAPI /chat API Endpoint]
-    API --> Orch[LangGraph Orchestrator]
-    
-    subgraph LocalPipeline [Local Privacy Multi-Agent Pipeline]
-        Orch --> Classify[Intent Classifier Agent
-Meal Log vs Health Q&A vs Follow-up]
-        
-        Classify -->|Meal Log| Extract[Entity Extractor Agent
-Deconstructs Ingredients & Portions]
-        Classify -->|Wellness Advice| Companion[Companion Agent
-Zero-Judgment Supportive Persona]
-        
-        Extract --> FoodDB[Fuzzy Food Database Engine
-Matches food-calorie-data.csv Datasets]
-        FoodDB --> Nutrition[Calculate Calories, Protein, Carbs, Fats, Fiber]
-        Nutrition --> Memory[Memory Agent
-Habit Streaks & 7-Day Dietary Trends]
-        Memory --> Companion
+flowchart LR
+    subgraph Device["On the device"]
+        Input["Type, voice, search, barcode, screenshot"] --> Parser["Meal parser and portion rules"]
+        Foods[("Built-in foods: 4,100+")] --> Parser
+        Parser --> Diary[("Local diary")]
+        Diary --> Screens["Home, Companion, Arena, widgets"]
+        Health["Apple Health / Health Connect"] <--> Screens
     end
-
-    Companion --> DB[(Local SQLite Database
-wellora.db)]
-    Companion --> Voice[VoiceBox Service
-Cached Neural Audio Synthesis]
-    Companion & Voice --> Frontend[React 3D Orb & Macro Dashboard]
+    Diary <-->|"sync when online"| Cloud[("Supabase")]
+    Directory[("Online food directory")] --> Input
+    OFF["Open Food Facts"] -->|"barcodes"| Input
 ```
 
-### The Multi-Agent Suite
-- **Intent Classifier (`classifier.py`):** Automatically distinguishes whether the user is logging breakfast, asking a nutritional question (*"Is curd rice good after a workout?"*), or clarifying a previous entry.
-- **Entity Extractor (`extractor.py`):** Parses unformatted speech into structured JSON containing individual dishes, modifiers, and estimated portion sizes.
-- **Fuzzy Food Matcher (`food_db.py`):** Runs `difflib.get_close_matches` against verified CSV datasets to map food names to authentic nutritional values.
-- **Supportive Companion (`companion.py`):** Offers constructive nutritional context and streak encouragement without clinical guilt or scolding.
-- **Interactive Three.js Orb (`ThreeOrb.jsx`):** A custom WebGL vertex-displaced particle sphere with dynamic shaders that morph through idle, listening, thinking, and speaking states.
+| Part | Built with |
+| :--- | :--- |
+| App | React 19, Vite, Tailwind CSS, Zustand, Framer Motion, Three.js |
+| Phone apps | Capacitor, with a native plugin in Swift and Java/Kotlin for health data, scanning, widgets and native sheets |
+| Reading text from images | On-device text recognition, with Tesseract.js in the browser |
+| Cloud | Supabase: Postgres, sign-in and edge functions |
+| Development server (optional) | FastAPI, SQLAlchemy, LangGraph and a local Ollama model |
 
----
+The app doesn't need the development server. It is used only when a server address is set in the developer settings or with `VITE_API_BASE`.
 
-## Tech Stack
-
-| Layer | Technology | Description |
-| :--- | :--- | :--- |
-| **Local LLM Engine** | [Ollama](https://ollama.com/) (Gemma 2 / Llama 3) | 100% offline local model inference |
-| **Agent Framework** | [LangGraph](https://langchain-ai.github.io/langgraph/) & [LangChain](https://www.langchain.com/) | Stateful multi-agent conversation graph |
-| **Backend API** | [FastAPI](https://fastapi.tiangolo.com/) (Python 3.10+) | High-performance asynchronous API server |
-| **Database** | SQLite + [SQLAlchemy](https://www.sqlalchemy.org/) | Local storage for meals, user profiles, and daily goals |
-| **Frontend UI** | [React](https://react.dev/) + [Vite](https://vite.dev/) | Smooth responsive interface with glassmorphism |
-| **3D Voice Visualizer**| [Three.js](https://threejs.org/) | Dynamic glowing particle orb with audio-reactive shaders |
-| **State Store** | [Zustand](https://github.com/pmndrs/zustand) | Client-side reactive store for audio, chat & metrics |
-
----
-
-## Repository Structure
+### Project layout
 
 ```text
-Wellora/
-├── assets/                       # Branding & showcase captures
-│   ├── preview.png               # Conversational voice logging & nutrition card
-│   ├── review_preview.png        # Nightly review & cognitive health insights
-│   ├── analytics_preview.png     # Macro distribution & nutrition timeline
-├── backend/                      # Python FastAPI server
-│   ├── agents/                   # LangGraph agent pipeline
-│   │   ├── orchestrator.py       # Main state machine & pipeline flow
-│   │   ├── classifier.py         # Conversational intent classifier
-│   │   ├── extractor.py          # Food entity & quantity extractor
-│   │   ├── food_db.py            # CSV nutritional lookup & fuzzy matcher
-│   │   ├── memory.py             # Historical context & habit streaks
-│   │   ├── companion.py          # Empathetic conversational generator
-│   │   └── voicebox_service.py   # Spoken audio generation
-│   ├── data/                     # Verified nutritional datasets
-│   │   └── food-calorie-data.csv # Food calories, protein, carbs & fats
-│   ├── routers/
-│   │   ├── chat.py               # Conversational & meal logging API
-│   │   ├── dashboard.py          # Daily totals & macro analytics
-│   │   └── users.py              # User profiles & dietary goals
-│   ├── database.py               # SQLite session setup
-│   ├── models.py                 # SQLAlchemy schemas
-│   ├── main.py                   # FastAPI server entry point
-│   └── requirements.txt
-├── frontend/                     # React + Vite application
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── ThreeOrb.jsx      # Interactive 3D reactive voice sphere
-│   │   │   ├── Navbar.jsx        # Navigation header
-│   │   │   └── SmoothScroll.jsx  # Fluid momentum scrolling
-│   │   ├── pages/
-│   │   │   ├── Landing.jsx       # Welcome showcase
-│   │   │   ├── Chat.jsx          # Voice & conversational logging
-│   │   │   └── Dashboard.jsx     # Calorie rings, macros & meal history
-│   │   ├── store/
-│   │   │   └── useStore.js       # Zustand state management
-│   │   ├── App.jsx
-│   │   └── index.css
-│   ├── package.json
-│   └── vite.config.js
-└── README.md
+frontend/
+  src/pages/             Home, Companion, Search, Arena, Settings
+  src/components/        Cards, sheets and onboarding
+  src/utils/             Meal parser, portions, drinks, search, sync, plan
+  src/data/              The food database that ships with the app
+  local-plugins/wellora/ Native plugin for iOS and Android
+  ios/  android/         Phone projects
+  tests/                 Regression tests
+scripts/                 Build and check the food database
+supabase/                Database updates and edge functions
+supabase_schema.sql      Main tables and access rules
+backend/                 Optional development server
 ```
 
----
+## Run it
 
-## Getting Started
+You need **Node.js 22.12 or newer**.
 
-### 1. Prerequisites
-- **Python 3.10+**
-- **Node.js 18+**
-- [Ollama](https://ollama.com/) running locally
-
-Pull the local model:
-```bash
-ollama run gemma2
-# or: ollama run llama3
-```
-
-### 2. Clone the Repository
 ```bash
 git clone https://github.com/itsgoksz/wellora.git
-cd wellora
+cd wellora/frontend
+npm install --legacy-peer-deps
+cp .env.example .env
+npm run dev
 ```
 
-### 3. Backend Setup
+The `--legacy-peer-deps` flag is needed for now because the Capacitor packages are on mixed versions.
+
+Open [http://localhost:5173](http://localhost:5173).
+
+**Use your own Supabase project for development.** The example settings point at Wellora's own. Create a project, run [`supabase_schema.sql`](supabase_schema.sql), [`supabase/food_items_search.sql`](supabase/food_items_search.sql) and [`supabase_seed_foods.sql`](supabase_seed_foods.sql) in its SQL editor, then put its URL and publishable key in `frontend/.env`. The other files in [`supabase/`](supabase) add single features or food updates, and each says what it does at the top.
+
+### Phone apps
+
+Run these from `frontend` after any change to the web code:
+
 ```bash
+npx vite build
+npx cap sync
+```
+
+- **iPhone:** open `frontend/ios/App/App.xcodeproj` in Xcode 26 or newer. Runs on iOS 18 and later.
+- **Android:** open `frontend/android` in Android Studio with JDK 21. Runs on Android 7 and later. Health Connect needs a newer version.
+
+### Development server (optional)
+
+Needs Python and [Ollama](https://ollama.com/).
+
+```bash
+ollama pull gemma3:4b
 cd backend
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-```
-
-Start the FastAPI backend:
-```bash
 uvicorn main:app --reload --port 8000
 ```
 
-### 4. Frontend Setup
-In a new terminal window:
+To use it, add `VITE_API_BASE=http://localhost:8000` to `frontend/.env` and restart the app.
+
+## Tests and food data
+
 ```bash
-cd frontend
-npm install
-npm run dev
+cd frontend && npm test
 ```
-Open [http://localhost:5173](http://localhost:5173) to interact with the 3D Orb and log your first meal.
+
+```bash
+python3 scripts/validate_food_db.py
+```
+
+The first command runs the regression tests, which cover the parser, portions, search, scanning and sync. The second, run from the project folder, checks every built-in food for impossible or inconsistent values.
+
+Food values come from published nutrition data, restaurants' and dairies' own figures, and recipes worked out from their ingredients. Anything estimated is marked as an estimate in the app. Packaged food data includes [Open Food Facts](https://world.openfoodfacts.org), available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 
 ---
 
-<p align="center">
-  Crafted for health and privacy by <a href="https://github.com/itsgoksz">itsgoksz</a>
-</p>
+<p align="center">Made by <a href="https://github.com/itsgoksz">itsgoksz</a></p>
