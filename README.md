@@ -13,7 +13,7 @@
   <img src="assets/screens/home.jpg" alt="Home: the day's calories, macros and calendar" width="24%" />
   <img src="assets/screens/companion.jpg" alt="Companion: logging a meal by typing it" width="24%" />
   <img src="assets/screens/drink.jpg" alt="Drink sheet: powder, milk, milk brand and sugar" width="24%" />
-  <img src="assets/screens/arena.jpg" alt="Arena: level card, Full Thali bonus and daily quest" width="24%" />
+  <img src="assets/screens/arena.jpg" alt="Arena: your level, with five worlds around the body" width="24%" />
 </p>
 
 <p align="center"><sub>Screenshots use demo data.</sub></p>
@@ -59,9 +59,10 @@ Most calorie apps make you guess the grams in a katori of dal. Wellora starts fr
 
 Logging comes first. Arena is an optional extra, and it never rewards eating less.
 
-- **Level card:** a level, and body parts that grow with regular meals, fibre, protein, movement and water. These are game levels, not health readings.
+- **Level:** your body with five worlds around it, for brain, heart, kidneys, gut and muscles. Tap one to see what feeds it, and grow from a Spark to a Universe. These are game levels, not health readings.
 - **Full Thali:** a bonus for logging breakfast, lunch and dinner.
 - **Daily quest:** one small goal for the day.
+- **Family Circle:** small invite-only groups with a shared weekly goal and ready-made cheers. Each person chooses whether to share meals logged, water and steps.
 - **Treats, Walk, Trails and Gym:** earn a treat by moving, track walks and see workouts.
 
 ### Connected to your phone
@@ -86,6 +87,7 @@ Gym workouts can also be imported from [Hevy](https://www.hevyapp.com/) with you
 ## Privacy
 
 - **Saved on the device first.** With an account or guest session, meals, water, weight, profile and activity also sync to Supabase, where row-level security limits each person to their own rows.
+- **Family Circle** shares only the counts you switch on. Foods, calories and weight are never sent to it.
 - **Order screenshots and label photos are read on the device.** The images are not uploaded.
 - **What goes out while logging:** online food searches, barcode lookups (including to Open Food Facts), the names of dishes that couldn't be found, and label values you choose to share.
 - **Voice** uses the speech recognition built into the phone or browser, which may process audio on its maker's servers.

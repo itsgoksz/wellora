@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { motion } from 'framer-motion';
 import { RefreshCw, RotateCcw } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { useAppleHealth } from '../utils/useAppleHealth';
@@ -8,16 +7,12 @@ import { localMealsAlreadyOnServer } from '../utils/mealMatch';
 import { isDeleted } from '../utils/tombstones';
 import { getSavedWeightProfile } from '../utils/weightLossEngine';
 import { triggerHaptic } from '../utils/haptics';
-import LevelCard from '../components/LevelCard';
 import MovementArenaCard from '../components/MovementArenaCard';
-import FamilyCircleModal from '../components/FamilyCircleModal';
 
 export default function Arena() {
   const storeDashboardData = useStore((s) => s.dashboardData);
   const selectedDate = useStore((s) => s.selectedDate);
   const setSelectedDate = useStore((s) => s.setSelectedDate);
-  const setModalOpen = useStore((s) => s.setModalOpen);
-  const [showSquadModal, setShowSquadModal] = useState(false);
 
   const todayStr = getLocalTodayDate();
   const activeDate = selectedDate || todayStr;
@@ -26,11 +21,6 @@ export default function Arena() {
   const { wearable, isSyncing, syncNow, cloudStatus, syncError, accountLabel } = useAppleHealth({
     selectedDate: activeDate,
   });
-
-  useEffect(() => {
-    setModalOpen('squadCircle', showSquadModal);
-    return () => setModalOpen('squadCircle', false);
-  }, [showSquadModal, setModalOpen]);
 
   // Meals can be logged or removed while the stored summary is still the old one: recount when that happens
   const [mealsVersion, setMealsVersion] = useState(0);
@@ -81,7 +71,7 @@ export default function Arena() {
   });
 
   return (
-    <div className="space-y-4 max-w-5xl mx-auto relative overflow-x-hidden pb-1">
+    <div className="space-y-4 max-w-5xl mx-auto relative pb-1">
       {/* ═══ CLEAN EDITORIAL ARENA HEADER (CONNECTED TO GLOBAL CALENDAR DATE) ═══ */}
       <div className="flex items-start justify-between gap-3 pt-1">
         <div className="min-w-0">
@@ -115,29 +105,11 @@ export default function Arena() {
       </div>
       {syncError && <p className="text-[11.5px] text-amber-400/90 -mt-1">{syncError}</p>}
 
-      {/* ═══ DIRECT NATIVE ARENA WORKSPACE ═══ */}
-      <motion.div
-        key={activeDate}
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.24 }}
-        className="space-y-5"
-      >
-        <LevelCard selectedDate={activeDate} steps={wearable?.metrics?.steps} />
-        <MovementArenaCard
-          dashboardData={effectiveDashboardData}
-          selectedDate={activeDate}
-          onOpenSquadModal={() => setShowSquadModal(true)}
-          onSyncWatch={() => syncNow(false)}
-          isSyncingWatch={isSyncing}
-        />
-      </motion.div>
-
-      {/* ═══ GYM SQUAD & CHAI-WALK PACTS MODAL ═══ */}
-      <FamilyCircleModal
-        isOpen={showSquadModal}
-        onClose={() => setShowSquadModal(false)}
-        initialTab="squad"
+      <MovementArenaCard
+        dashboardData={effectiveDashboardData}
+        selectedDate={activeDate}
+        onSyncWatch={() => syncNow(false)}
+        isSyncingWatch={isSyncing}
       />
     </div>
   );

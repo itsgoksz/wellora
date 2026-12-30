@@ -1,29 +1,54 @@
--- Run once in the Supabase SQL editor. Lets a signed-in user permanently delete
--- their own account and all of their data (App Store guideline 5.1.1(v)).
+-- Run in the Supabase SQL editor. Safe to run again: it replaces the earlier version.
+-- Lets a signed-in user permanently delete their own account and all of their data (App Store guideline 5.1.1(v)).
+--
+-- Ids are compared as text because some tables store user_id as text and others as uuid. A table or column that does
+-- not exist in this project is skipped. Any other error stops the whole deletion and undoes it, so the app never says
+-- "deleted" while data is left behind.
 create or replace function public.delete_my_account()
 returns void
 language plpgsql
 security definer
-set search_path = public, auth
+set search_path = ''
 as $$
 declare
-  uid uuid := auth.uid();
+  me text := auth.uid()::text;
+  my_email text;
+  t text;
 begin
-  if uid is null then
+  if me is null then
     raise exception 'not authenticated';
   end if;
+  select lower(u.email) into my_email from auth.users u where u.id = auth.uid();
 
-  -- Per-table cleanup; skipped quietly if a table/column doesn't exist in your project.
-  begin delete from public.meal_entries    where user_id = uid; exception when others then null; end;
-  begin delete from public.hydration_entries where user_id = uid; exception when others then null; end;
-  begin delete from public.weight_logs     where user_id = uid; exception when others then null; end;
-  begin delete from public.wearable_days   where user_id = uid; exception when others then null; end;
-  begin delete from public.user_profiles   where user_id = uid; exception when others then null; end;
-  begin delete from public.users           where id = uid;      exception when others then null; end;
+  foreach t in array array[
+    'meal_entries', 'hydration_entries', 'weight_logs', 'wearable_syncs', 'wearable_days',
+    'barcode_checks', 'cloud_scan_usage', 'plate_scan_usage', 'pro_waitlist', 'user_profiles',
+    'circle_members', 'circle_days'
+  ] loop
+    begin
+      execute format('delete from public.%I where user_id::text = $1', t) using me;
+    exception when undefined_table or undefined_column then null;
+    end;
+  end loop;
 
-  begin delete from public.pro_waitlist where user_id = uid or email = (select lower(email) from auth.users where id = uid); exception when others then null; end;
+  -- joined the waitlist before signing in: only the email links the row to this person
+  begin
+    delete from public.pro_waitlist w where lower(w.email) = my_email;
+  exception when undefined_table or undefined_column then null;
+  end;
 
-  delete from auth.users where id = uid;
+  -- products added from a label stay for everyone, without the link to this person
+  begin
+    update public.community_barcodes b set submitted_by = null where b.submitted_by::text = me;
+  exception when undefined_table or undefined_column then null;
+  end;
+
+  begin
+    delete from public.users u where u.id::text = me;
+  exception when undefined_table or undefined_column then null;
+  end;
+
+  delete from auth.users u where u.id = auth.uid();
 end;
 $$;
 

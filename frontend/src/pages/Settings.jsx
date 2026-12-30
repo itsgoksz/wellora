@@ -16,7 +16,6 @@ import { Link } from 'react-router-dom';
 import { getReminderSettings, saveReminderSettings, getLoggingStreak } from '../utils/retention';
 import { HevySettingsCard } from '../components/HevyCards';
 import WeightLossModal from '../components/WeightLossModal';
-import FamilyCircleModal from '../components/FamilyCircleModal';
 import WidgetStudio from '../components/WidgetStudio';
 import { 
   IconAppleWatch, 
@@ -39,7 +38,6 @@ export default function Settings() {
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteErr, setDeleteErr] = useState('');
   const [showWeightModal, setShowWeightModal] = useState(false);
-  const [showFamilyModal, setShowFamilyModal] = useState(false);
   const [serverUrl, setServerUrl] = useState(() => getApiBase());
   const [isTesting, setIsTesting] = useState(false);
   const [testStatus, setTestStatus] = useState(null);
@@ -144,7 +142,7 @@ export default function Settings() {
         </div>
 
         <span className="text-[11px] font-semibold text-zinc-400 bg-white/[0.04] border border-white/10 px-3 py-1 rounded-full">
-          v2.4.0
+          v1.0
         </span>
       </div>
 
@@ -255,32 +253,15 @@ export default function Settings() {
         </div>
       </div>
 
-      {/* ── SECTION 2: FAMILY HEALTH CIRCLE ── */}
-      <div className="p-4 md:p-5 rounded-[22px] bg-gradient-to-b from-white/[0.04] to-white/[0.015] border border-white/[0.07] space-y-4">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400 flex items-center gap-2">
-          <Users size={14} className="text-zinc-500" />
-          <span>Family Health Circle</span>
-        </h2>
-
-        <div className="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.025] border border-white/[0.05]">
-          <div>
-            <h3 className="text-xs font-semibold text-white">Private Family Accountability</h3>
-            <p className="text-xs text-zinc-400 mt-0.5">Track hydration & steps for parents, share weekly WhatsApp summaries</p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic('light');
-              setShowFamilyModal(true);
-            }}
-            className="px-3.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-zinc-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all whitespace-nowrap shrink-0 ml-3"
-          >
-            <span>Open Circle</span>
-            <ChevronRight size={13} />
-          </button>
-        </div>
-      </div>
+      {/* ── SECTION 2: FAMILY CIRCLE ── */}
+      <Link to="/circle" className="p-4 md:p-5 rounded-[22px] bg-gradient-to-b from-white/[0.04] to-white/[0.015] border border-white/[0.07] flex items-center gap-3">
+        <Users size={16} className="text-zinc-400 shrink-0" />
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-semibold text-white">Family Circle</span>
+          <span className="block mt-0.5 text-xs text-zinc-400">See each other&rsquo;s meals logged, water and steps</span>
+        </span>
+        <ChevronRight size={15} className="text-zinc-500 shrink-0" />
+      </Link>
 
       {/* ── SECTION 3: APPEARANCE & USER EXPERIENCE ── */}
       <div className="p-4 md:p-5 rounded-[22px] bg-gradient-to-b from-white/[0.04] to-white/[0.015] border border-white/[0.07] space-y-4">
@@ -539,13 +520,6 @@ export default function Settings() {
           window.dispatchEvent(new CustomEvent('wellora:dataUpdated'));
         }}
       />
-
-      {/* Family Health Circle Modal */}
-      <FamilyCircleModal
-        isOpen={showFamilyModal}
-        onClose={() => setShowFamilyModal(false)}
-      />
-
     </div>
   );
 }

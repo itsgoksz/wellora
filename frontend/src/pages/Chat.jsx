@@ -1373,7 +1373,7 @@ function InteractiveMealCard({ data }) {
         </div>
       </div>
 
-      {/* Controls & Synced status */}
+      {/* Controls & saved status */}
       <div className="pt-2 border-t border-white/5 flex items-center justify-between text-xs">
         <div className="flex items-center gap-1.5">
           <button
@@ -1396,7 +1396,7 @@ function InteractiveMealCard({ data }) {
         <div className="flex items-center gap-2">
           <span className="text-[10px] text-emerald-400/80 flex items-center gap-1">
             <CheckCircle2 size={10} />
-            <span>Synced</span>
+            <span>Saved</span>
           </span>
           <button
             type="button"

@@ -19,9 +19,17 @@ export const PARTS = {
 };
 export const PART_KEYS = Object.keys(PARTS);
 
-// Ranks are stops on a journey up the country; a new one every 3 levels
-export const STOPS = ['Kanyakumari', 'Madurai', 'Kochi', 'Bengaluru', 'Hampi', 'Hyderabad', 'Mumbai', 'Udaipur', 'Jaipur', 'Varanasi', 'Delhi', 'Amritsar', 'Manali', 'Srinagar'];
-export const LEVELS_PER_STOP = 3;
+// Your light grows from a spark in the kitchen to a whole universe. Each stage recolours the Arena's level scene.
+export const STAGES = [
+  { name: 'Spark', from: 1, color: '#ff9d5c' },
+  { name: 'Diya', from: 3, color: '#ffb547' },
+  { name: 'Flame', from: 6, color: '#ff7a45' },
+  { name: 'Dawn', from: 10, color: '#ff6f91' },
+  { name: 'Sun', from: 15, color: '#ffd04a' },
+  { name: 'Nova', from: 22, color: '#5cc8ff' },
+  { name: 'Galaxy', from: 30, color: '#a07bff' },
+  { name: 'Universe', from: 40, color: '#e6c8ff' },
+];
 
 const num = (v) => Number(v) || 0;
 const emptyXp = () => Object.fromEntries(PART_KEYS.map((k) => [k, 0]));
@@ -93,9 +101,9 @@ export function levelFromXp(xp) {
   return { level, xp, into: xp - base, span: next - base, toNext: next - xp, pct: ((xp - base) / (next - base)) * 100 };
 }
 
-export function stopForLevel(level) {
-  const i = Math.min(STOPS.length - 1, Math.floor((level - 1) / LEVELS_PER_STOP));
-  return { name: STOPS[i], next: STOPS[i + 1] || null, nextLevel: STOPS[i + 1] ? (i + 1) * LEVELS_PER_STOP + 1 : null };
+export function stageForLevel(level) {
+  const i = STAGES.findLastIndex((x) => level >= x.from);
+  return { ...STAGES[i], index: i, next: STAGES[i + 1] || null };
 }
 
 /** A body part's own level, in "full days" of care: 1 day for level 2, 3 for level 3, 6 for level 4... */
@@ -104,7 +112,7 @@ export function partLevel(key, xp) {
   let level = 1;
   while (days >= (level * (level + 1)) / 2) level += 1;
   const base = (level * (level - 1)) / 2;
-  return { level, pct: ((days - base) / level) * 100 };
+  return { level, pct: ((days - base) / level) * 100, toNext: ((level * (level + 1)) / 2 - days) * PARTS[key].dayMax };
 }
 
 const PROTEIN_HINT = {
@@ -151,6 +159,34 @@ export function questStatus(quest, facts, diet = 'veg') {
   }
 }
 
+/** What a body part earns from on one day, with live progress. The points match dayXp above. */
+export function partTasks(part, facts, goals) {
+  const task = (label, v, goal, text, xp, extra) => ({ label, pct: Math.min(100, (v / goal) * 100), done: v >= goal, text, xp, ...extra });
+  const grams = (v, g) => `${Math.round(v)} of ${Math.round(g)} g`;
+  const count = (v) => Math.round(v).toLocaleString('en-IN');
+  switch (part) {
+    case 'gut': return [
+      task('Fibre', facts.fibre, goals.fibre * 0.9, grams(facts.fibre, goals.fibre * 0.9), 15),
+      task('Different foods', facts.foods, 5, `${Math.min(facts.foods, 5)} of 5`, 10),
+    ];
+    case 'muscles': return [
+      task('Protein', facts.protein, goals.protein * 0.9, grams(facts.protein, goals.protein * 0.9), 15),
+      task('Gym session', facts.gym ? 1 : 0, 1, facts.gym ? 'Done' : 'Not yet', 15, { action: 'gym' }),
+    ];
+    case 'heart': return [
+      task('Steps', facts.steps, 8000, `${count(facts.steps)} of 8,000`, 15),
+      task('A 10-minute walk', facts.walked ? 1 : 0, 1, facts.walked ? 'Done' : 'Not yet', 10, { action: 'walk' }),
+    ];
+    case 'kidneys': return [
+      task('Water', facts.waterMl, goals.water, `${+(facts.waterMl / 1000).toFixed(2)} of ${+(goals.water / 1000).toFixed(2)} L`, 20, { action: 'water' }),
+    ];
+    default: {
+      const n = THALI_SLOTS.filter((s) => facts.slots.has(s)).length;
+      return [task('Main meals', n, 3, `${n} of 3`, 3 * XP.meal + XP.thali, { action: 'meal' })];
+    }
+  }
+}
+
 /** XP a meal is about to add by filling its slot, given what the day already holds. */
 export function mealGain(existingMeals, meal) {
   const before = dayFacts({ meals: existingMeals });
@@ -175,9 +211,8 @@ export function goalsFrom(profile) {
   };
 }
 
-/** Everything the level card shows. `today` caps the count, so entries for future dates earn nothing yet. */
-export function loadLevel({ today, date = today, profile }) {
-  const goals = goalsFrom(profile);
+/** The device's logs, ready to be read one day at a time. Entries dated after `today` are left out. */
+export function openLogs(today) {
   const byDate = (list) => {
     const map = new Map();
     for (const x of Array.isArray(list) ? list : []) {
@@ -201,7 +236,14 @@ export function loadLevel({ today, date = today, profile }) {
     });
   };
 
-  const active = new Set([...meals.keys(), ...water.keys(), ...[mov.shatapavaliByDate, mov.walkSessionsByDate, mov.gymSessionsByDate].flatMap((o) => Object.keys(o || {}))]);
+  const loggedDays = new Set([...meals.keys(), ...water.keys(), ...[mov.shatapavaliByDate, mov.walkSessionsByDate, mov.gymSessionsByDate].flatMap((o) => Object.keys(o || {}))]);
+  return { factsOn, loggedDays };
+}
+
+/** Everything the level card shows. `today` caps the count, so entries for future dates earn nothing yet. */
+export function loadLevel({ today, date = today, profile }) {
+  const goals = goalsFrom(profile);
+  const { factsOn, loggedDays: active } = openLogs(today);
   active.add(today);
   active.add(date);
   const days = new Map();
@@ -237,8 +279,8 @@ export function loadLevel({ today, date = today, profile }) {
   const lvl = levelFromXp(total);
   return {
     ...lvl,
-    stop: stopForLevel(lvl.level),
-    parts: Object.fromEntries(PART_KEYS.map((k) => [k, { ...partLevel(k, parts[k]), xp: parts[k], today: shown.xp[k] }])),
+    stage: stageForLevel(lvl.level),
+    parts: Object.fromEntries(PART_KEYS.map((k) => [k, { ...partLevel(k, parts[k]), xp: parts[k], today: shown.xp[k], tasks: partTasks(k, shown.facts, goals) }])),
     day: { xp: shown.total, slots: shown.facts.slots, thali: thaliDone(shown.facts) },
     quest,
   };

@@ -291,7 +291,7 @@ export default function BioHarmonyCore({
 
             <div className="flex items-center justify-between text-[10px] text-zinc-400 font-mono pt-1">
               <span>{Math.round(waterMl)}ml Net Fluid</span>
-              <span>{mealsCount} Meals Synced</span>
+              <span>{mealsCount} meals logged</span>
               <span>{compositeScore}% Daily Target</span>
             </div>
           </div>

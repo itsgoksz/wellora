@@ -1,14 +1,11 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { treatProgress } from '../utils/treatMath';
 import { motion, AnimatePresence } from 'framer-motion';
 const confetti = () => {}; // confetti disabled
 import {
-  Flame,
-  Shield,
   Footprints,
   MapPin,
   Dumbbell,
-  Users,
   Plus,
   Check,
   RotateCcw,
@@ -24,6 +21,11 @@ import {
   Camera,
 } from 'lucide-react';
 import TreatGlyph from './TreatGlyph';
+import LevelCard from './arena/LevelCard';
+import TodayCard from './arena/TodayCard';
+import CircleCard from './arena/CircleCard';
+import { useLevel } from './arena/useLevel';
+import { Segments } from './arena/kit';
 import { treatPhoto, getUserTreatPhoto, saveUserTreatPhoto, removeUserTreatPhoto } from '../utils/treatPhotos';
 import WalkTracker from './WalkTracker';
 import { HevyGymPanel } from './HevyCards';
@@ -48,16 +50,18 @@ import {
   getUserPreferredTreats,
   syncWearableIntoMovement,
   computeTreatBank,
-  detectWatchGymCandidate,
-  loadSquadPacts
+  detectWatchGymCandidate
 } from '../utils/movementEngine';
 
 const ARENA_TABS = [
+  { key: 'level', label: 'Level', icon: Sparkles, tint: '#c08bff' },
   { key: 'treats', label: 'Treats', icon: Trophy, tint: '#fbbf24' },
   { key: 'walk', label: 'Walk', icon: Footprints, tint: '#34d399' },
   { key: 'trails', label: 'Trails', icon: MapPin, tint: '#38bdf8' },
   { key: 'gym', label: 'Gym', icon: Dumbbell, tint: '#fb923c' },
 ];
+
+const TAB_KEY = 'wellora_arena_tab';
 
 function formatDurationClock(totalSec) {
   const sec = Math.max(0, Math.round(Number(totalSec) || 0));
@@ -187,7 +191,6 @@ function TreatCard({ t, selected, bank, onSelect }) {
 export default function MovementArenaCard({
   dashboardData,
   selectedDate,
-  onOpenSquadModal,
   onTreatClaimed,
   onSyncWatch,
   isSyncingWatch = false,
@@ -196,9 +199,23 @@ export default function MovementArenaCard({
   const effectiveDate = selectedDate || getLocalTodayDate();
   const wearableMetrics = dashboardData?.wearable_data || {};
 
-  const [activeTab, setActiveTab] = useState('treats');
+  const [activeTab, setActiveTab] = useState(() => {
+    try { return ARENA_TABS.some((t) => t.key === sessionStorage.getItem(TAB_KEY)) ? sessionStorage.getItem(TAB_KEY) : 'level'; } catch { return 'level'; }
+  });
+  const tabsRef = useRef(null);
+  const openTab = (key) => {
+    triggerHaptic('light');
+    playClickSound();
+    setActiveTab(key);
+    try { sessionStorage.setItem(TAB_KEY, key); } catch { /* the first tab opens next time */ }
+    // each tab starts at its own top, not wherever the last one was scrolled to
+    const top = tabsRef.current?.parentElement.getBoundingClientRect().top + window.scrollY - 12;
+    if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+  };
+  const today = getLocalTodayDate();
+  const levelDate = effectiveDate <= today ? effectiveDate : today;
+  const level = useLevel({ today, date: levelDate, steps: wearableMetrics?.steps });
   const [state, setState] = useState(() => loadMovementState());
-  const [pacts, setPacts] = useState(() => loadSquadPacts());
 
   // Live walk tracking: the phone's step counter (and watch steps when there are any) feed one session
   const todayStrNow = getLocalTodayDate();
@@ -227,20 +244,17 @@ export default function MovementArenaCard({
 
   useEffect(() => {
     const onMovUpdate = () => setState(loadMovementState());
-    const onPactUpdate = () => setPacts(loadSquadPacts());
     const onDataUpdate = () => setState(loadMovementState());
     const onMealDeleted = (e) => {
       if (e?.detail?.mealId) unlinkClaimedTreatByMealId(e.detail.mealId);
       setState(loadMovementState());
     };
     window.addEventListener('wellora:movement-updated', onMovUpdate);
-    window.addEventListener('wellora:pacts-updated', onPactUpdate);
     window.addEventListener('wellora:dataUpdated', onDataUpdate);
     window.addEventListener('wellora:mealDeleted', onMealDeleted);
     return () => {
       window.removeEventListener('wellora:movement-updated', onMovUpdate);
-      window.removeEventListener('wellora:pacts-updated', onPactUpdate);
-      window.removeEventListener('wellora:dataUpdated', onDataUpdate);
+        window.removeEventListener('wellora:dataUpdated', onDataUpdate);
       window.removeEventListener('wellora:mealDeleted', onMealDeleted);
     };
   }, []);
@@ -716,86 +730,36 @@ export default function MovementArenaCard({
   };
 
   const effortMeta = getEffortMeta(gymEffort);
-  const primaryPact = pacts[0];
 
   return (
     <div className="space-y-5 select-none">
-      {/* ── STATS: streak, shields, bank ── */}
-      <div className="grid grid-cols-3 divide-x divide-white/[0.07] rounded-2xl border border-white/[0.07] bg-white/[0.025]">
-        {[
-          { l: 'Streak', v: state.streak.count, u: state.streak.count === 1 ? 'day' : 'days', tip: '' },
-          { l: 'Shields', v: state.streak.shields, u: `of ${state.streak.maxShields}`, tip: 'Auto-protects your streak on missed days. Earned every 3 active days.' },
-          { l: 'Treat bank', v: treatBank.availableKcal, u: 'kcal', tip: '' },
-        ].map((s) => (
-          <div key={s.l} title={s.tip || undefined} className="px-4 py-3">
-            <div className="text-[10.5px] uppercase tracking-[0.14em] text-zinc-500 font-medium">{s.l}</div>
-            <div className="mt-1.5 flex items-baseline gap-1">
-              <span className="font-display text-[21px] font-semibold text-white tabular-nums leading-none">{s.v}</span>
-              <span className="text-[11.5px] text-zinc-500">{s.u}</span>
-            </div>
-          </div>
-        ))}
+      {/* Tabs stay in reach while the page scrolls; each one holds only its own things */}
+      <div ref={tabsRef} className="sticky z-40 top-[calc(var(--sai-top)+0.5rem)] md:top-24 rounded-full arena-tabs">
+        <Segments id="arena" value={activeTab} onChange={openTab}
+          items={ARENA_TABS.map((t) => ({ ...t, dot: (t.key === 'walk' && walkLive) || (t.key === 'gym' && gymCandidate.status === 'detected') }))} />
       </div>
-
-      {/* ── TABS: same capsule as the Home screen ── */}
-      <div className="relative select-none w-full grid grid-cols-4 p-[3px] rounded-full bg-white/[0.03] border border-white/[0.07]">
-        {ARENA_TABS.map((tab) => {
-          const isCurrent = activeTab === tab.key;
-          const TabIcon = tab.icon;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => { triggerHaptic('light'); playClickSound(); setActiveTab(tab.key); }}
-              className={`relative py-[7px] text-[12px] tracking-[0.02em] transition-colors cursor-pointer flex items-center justify-center gap-1.5 rounded-full active:scale-95 ${isCurrent ? 'text-white font-semibold' : 'text-zinc-500 hover:text-zinc-300 font-medium'}`}
-            >
-              {isCurrent && (
-                <motion.span layoutId="arena-segment-pill" className="absolute inset-0 rounded-full bg-white/[0.08] border border-white/[0.10]"
-                  style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.07)' }}
-                  transition={{ type: 'spring', stiffness: 460, damping: 34 }} />
-              )}
-              <TabIcon className="relative w-[13px] h-[13px] transition-colors" style={{ color: isCurrent ? tab.tint : undefined }} />
-              <span className="relative">{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* ── AUTO-DETECTED WORKOUT BANNER (APPEARS WHEN WATCH WORKOUT READY) ── */}
-      {gymCandidate.status === 'detected' && activeTab !== 'gym' && (
-        <motion.button
-          type="button"
-          initial={{ opacity: 0, y: -6 }}
-          animate={{ opacity: 1, y: 0 }}
-          onClick={() => {
-            triggerHaptic('medium');
-            playClickSound();
-            setActiveTab('gym');
-          }}
-          className="w-full p-3.5 rounded-2xl bg-zinc-900/80 border border-lime-400/30 flex items-center justify-between gap-3 text-left cursor-pointer active:scale-[0.99] transition-all"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-lime-400/15 border border-lime-400/30 flex items-center justify-center text-lime-300">
-              <Watch size={16} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-white">{gymCandidate.activityLabel}</span>
-                <span className="text-[11px] font-bold text-lime-400 tabular-nums">
-                  {gymCandidate.kcal} KCAL
-                </span>
-              </div>
-              <p className="text-[11px] text-zinc-400 mt-0.5">
-                Synced from {gymCandidate.sourceLabel} • Tap to tag split &amp; effort
-              </p>
-            </div>
-          </div>
-          <ChevronRight size={16} className="text-zinc-400 shrink-0" />
-        </motion.button>
-      )}
 
       {/* ═══ TAB CONTENT ═══ */}
       <AnimatePresence mode="wait">
+        {activeTab === 'level' && (
+          <motion.div key="arena-level" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }} className="space-y-4">
+            <LevelCard data={level} date={levelDate} isToday={levelDate === today} streak={state.streak.count} shields={state.streak.shields} onTab={openTab} />
+            {gymCandidate.status === 'detected' && (
+              <button type="button" onClick={() => openTab('gym')} className="arena-panel w-full p-5 flex items-center gap-3 text-left cursor-pointer active:scale-[0.99] transition-transform">
+                <Watch size={17} className="text-orange-400 shrink-0" />
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[15px] font-semibold text-white truncate">{gymCandidate.activityLabel}</span>
+                  <span className="block mt-0.5 text-[12px] text-zinc-500">From {gymCandidate.sourceLabel}. Tell us what you trained.</span>
+                </span>
+                <span className="text-[12.5px] font-semibold text-zinc-300 tabular-nums">{gymCandidate.kcal} kcal</span>
+                <ChevronRight size={16} className="text-zinc-500 shrink-0" />
+              </button>
+            )}
+            <TodayCard data={level} isToday={levelDate === today} />
+            <CircleCard />
+          </motion.div>
+        )}
+
         {/* ─── TAB 1: TREATS ─── */}
         {activeTab === 'treats' && (
           <motion.div
@@ -827,7 +791,7 @@ export default function MovementArenaCard({
               {walkLive && (
                 <button
                   type="button"
-                  onClick={() => { triggerHaptic('light'); setActiveTab('walk'); }}
+                  onClick={() => openTab('walk')}
                   className="mt-3 w-full h-10 px-3.5 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-between text-left cursor-pointer active:scale-[0.99] transition-transform"
                 >
                   <span className="flex items-center gap-2 text-[12.5px] text-white">
@@ -930,7 +894,7 @@ export default function MovementArenaCard({
                 ) : (
                   <button
                     type="button"
-                    onClick={() => { triggerHaptic('light'); setActiveTab('walk'); }}
+                    onClick={() => openTab('walk')}
                     className="w-full h-12 rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.09] text-white text-[13.5px] font-medium flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition-all"
                   >
                     <Footprints size={15} className="text-zinc-400" />
@@ -1020,7 +984,7 @@ export default function MovementArenaCard({
                   exit={{ opacity: 0, height: 0 }}
                   className="overflow-hidden"
                 >
-                  <div className="p-4 rounded-3xl bg-zinc-900/90 border border-white/[0.1] space-y-3.5">
+                  <div className="arena-panel p-5 space-y-3.5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-white">Your Craving Roster (max 6)</span>
                       <button
@@ -1166,17 +1130,17 @@ export default function MovementArenaCard({
             className="space-y-4"
           >
             {/* City Location Bar */}
-            <div className="p-4 rounded-3xl bg-zinc-900/75 border border-white/[0.08] space-y-3">
+            <div className="arena-panel p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-400/25 flex items-center justify-center text-cyan-300">
                     <Navigation size={14} />
                   </div>
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
-                      Local Trails For
+                    <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-500">
+                      Trails near
                     </span>
-                    <p className="text-xs font-bold text-white">
+                    <p className="text-xs font-semibold text-white">
                       {state.locationLabel || `${cityCatalog.city}, ${cityCatalog.state}`}
                     </p>
                   </div>
@@ -1186,10 +1150,10 @@ export default function MovementArenaCard({
                   type="button"
                   onClick={handleRequestLocationCity}
                   disabled={isLocating}
-                  className="px-3 py-1.5 rounded-full bg-cyan-400 hover:bg-cyan-300 text-stone-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-95 disabled:opacity-60"
+                  className="h-9 px-3.5 rounded-full bg-white text-black font-semibold text-[12.5px] flex items-center gap-1.5 cursor-pointer active:scale-95 disabled:opacity-60"
                 >
                   <MapPin size={12} />
-                  <span>{isLocating ? 'Locating...' : 'Use My Location'}</span>
+                  <span>{isLocating ? 'Finding you' : 'Use my location'}</span>
                 </button>
               </div>
 
@@ -1206,7 +1170,7 @@ export default function MovementArenaCard({
                       key={key}
                       type="button"
                       onClick={() => handleSelectCity(key)}
-                      className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                      className={`shrink-0 h-9 px-3.5 rounded-full text-[12.5px] font-medium border transition-all cursor-pointer ${
                         active
                           ? 'bg-white text-black border-white'
                           : 'bg-white/[0.04] border-white/[0.08] text-zinc-400 hover:text-white'
@@ -1236,11 +1200,11 @@ export default function MovementArenaCard({
                     }}
                     className={`shrink-0 px-3.5 py-2.5 rounded-2xl border text-left transition-all cursor-pointer ${
                       active
-                        ? 'bg-zinc-900 border-cyan-400/45 text-white'
-                        : 'bg-zinc-900/50 border-white/[0.07] text-zinc-400 hover:text-white'
+                        ? 'bg-white/[0.08] border-white/25 text-white'
+                        : 'bg-white/[0.025] border-white/[0.07] text-zinc-400 hover:text-white'
                     }`}
                   >
-                    <div className="text-xs font-bold">{r.name}</div>
+                    <div className="text-xs font-semibold">{r.name}</div>
                     <div className="text-[10px] text-zinc-400 mt-0.5 tabular-nums">
                       {r.area} • {d.toFixed(1)}/{r.totalKm} km
                     </div>
@@ -1250,31 +1214,31 @@ export default function MovementArenaCard({
             </div>
 
             {/* Active Trail Progress & Checkpoints */}
-            <div className="p-5 rounded-3xl bg-zinc-900/75 border border-white/[0.08] space-y-4">
+            <div className="arena-panel p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-cyan-300">
+                  <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-500">
                     {activeRoute.area} • {activeRoute.terrain}
                   </span>
-                  <h3 className="font-display text-base font-bold text-white mt-0.5">
+                  <h3 className="font-display text-base font-semibold text-white mt-0.5">
                     {activeRoute.name}
                   </h3>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-extrabold text-white tabular-nums">
+                  <span className="text-xs font-semibold text-white tabular-nums">
                     {routeKm.toFixed(1)} / {activeRoute.totalKm} km
                   </span>
                   <button
                     type="button"
                     onClick={() => handleLogRouteDistance(1.0)}
-                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-white text-[11px] font-bold cursor-pointer active:scale-95"
+                    className="h-9 px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.1] text-zinc-200 text-[12.5px] font-medium cursor-pointer active:scale-95"
                   >
                     +1 km
                   </button>
                 </div>
               </div>
 
-              <div className="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
+              <div className="h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
                 <motion.div
                   className="h-full rounded-full"
                   style={{
@@ -1307,7 +1271,7 @@ export default function MovementArenaCard({
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold tabular-nums text-cyan-300">
+                        <span className="text-[10px] font-semibold tabular-nums text-cyan-300">
                           {lm.km} km
                         </span>
                         {unlocked ? (
@@ -1331,8 +1295,8 @@ export default function MovementArenaCard({
                     ? activeRoute.landmarks[selectedLandmarkIdx]
                     : unlockedList[unlockedList.length - 1] || activeRoute.landmarks[0];
                 return (
-                  <div className="p-3 rounded-xl bg-black/40 border border-white/[0.07] text-xs text-zinc-300">
-                    <span className="font-bold text-white">{activeCard.title}: </span>
+                  <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.07] text-[12.5px] leading-relaxed text-zinc-400">
+                    <span className="font-semibold text-white">{activeCard.title}: </span>
                     {activeCard.note}
                   </div>
                 );
@@ -1362,16 +1326,16 @@ export default function MovementArenaCard({
             {allDayWorkouts.length > 0 && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between px-1">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-400">
+                  <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-500">
                     Workouts ({allDayWorkouts.length})
                   </span>
                   <button
                     type="button"
                     onClick={() => onSyncWatch?.()}
                     disabled={isSyncingWatch}
-                    className="text-[11px] font-semibold text-lime-400 hover:text-lime-300 cursor-pointer"
+                    className="text-[12px] font-medium text-zinc-300 hover:text-white cursor-pointer"
                   >
-                    {isSyncingWatch ? 'Syncing...' : 'Refresh Watch'}
+                    {isSyncingWatch ? 'Checking' : 'Check watch'}
                   </button>
                 </div>
 
@@ -1390,8 +1354,8 @@ export default function MovementArenaCard({
                         }}
                         className={`w-full p-3.5 rounded-2xl border flex items-center justify-between gap-3 text-left transition-all cursor-pointer active:scale-[0.99] ${
                           isFocused
-                            ? 'bg-zinc-900/95 border-white/25 shadow-lg'
-                            : 'bg-zinc-900/55 border-white/[0.07] hover:bg-zinc-900/80'
+                            ? 'bg-white/[0.07] border-white/25'
+                            : 'bg-white/[0.025] border-white/[0.07] hover:bg-white/[0.05]'
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
@@ -1413,16 +1377,16 @@ export default function MovementArenaCard({
                           </div>
 
                           <div className="min-w-0">
-                            <p className="font-display font-bold text-sm text-white truncate">
+                            <p className="font-display font-semibold text-sm text-white truncate">
                               {w.label}
                             </p>
                             <div className="flex items-center gap-2 text-xs mt-0.5">
                               <span
-                                className="inline-flex items-center gap-1 font-bold"
+                                className="inline-flex items-center gap-1 font-semibold"
                                 style={{ color: wEffort.color }}
                               >
                                 <span
-                                  className="w-4 h-4 rounded-full text-[10px] flex items-center justify-center font-extrabold"
+                                  className="w-4 h-4 rounded-full text-[10px] flex items-center justify-center font-semibold"
                                   style={{ backgroundColor: wEffort.tint }}
                                 >
                                   {wEffort.score}
@@ -1439,10 +1403,10 @@ export default function MovementArenaCard({
                         </div>
 
                         <div className="text-right shrink-0">
-                          <p className="font-display font-bold text-sm text-amber-300 tabular-nums">
+                          <p className="font-display font-semibold text-sm text-amber-300 tabular-nums">
                             {formatDurationClock(w.duration_sec || (w.duration_min || 1) * 60)}
                           </p>
-                          <p className="text-[11px] font-bold text-lime-400 tabular-nums">
+                          <p className="text-[11px] font-semibold text-lime-400 tabular-nums">
                             {Math.round(w.active_kcal || 0)} KCAL
                           </p>
                         </div>
@@ -1455,7 +1419,7 @@ export default function MovementArenaCard({
 
             {/* Focused Watch Workout Detail Card */}
             {(focusedWorkout || (gymCandidate.status === 'tagged' && (gymCandidate.session?.durationSec || gymCandidate.session?.avgHr || gymCandidate.session?.fromWatch))) && (
-              <div className="p-5 rounded-3xl bg-zinc-900/80 border border-white/[0.08] space-y-4">
+              <div className="arena-panel p-5 space-y-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-1.5 text-[11px] text-zinc-400 font-medium">
@@ -1464,11 +1428,11 @@ export default function MovementArenaCard({
                         {focusedWorkout?.source || gymCandidate.session?.sourceLabel || 'Logged manually'}
                       </span>
                     </div>
-                    <h3 className="font-display text-lg font-bold text-white mt-0.5 leading-tight">
+                    <h3 className="font-display text-lg font-semibold text-white mt-0.5 leading-tight">
                       {focusedWorkout?.label || gymCandidate.session?.focus || 'Workout'}
                     </h3>
                     {Math.round(focusedWorkout?.active_kcal || gymCandidate.session?.kcal || 0) > 0 && (
-                      <div className="font-display text-2xl font-extrabold text-lime-400 tabular-nums leading-none mt-1">
+                      <div className="font-display text-2xl font-semibold text-lime-400 tabular-nums leading-none mt-1">
                         {gymCandidate.session?.kcalEstimated && !focusedWorkout ? '~' : ''}{Math.round(focusedWorkout?.active_kcal || gymCandidate.session?.kcal || 0)} KCAL
                       </div>
                     )}
@@ -1477,12 +1441,12 @@ export default function MovementArenaCard({
                   {activeEffortMeta && (
                     <div className="px-3 py-1.5 rounded-2xl bg-black/40 border border-white/[0.08] flex items-center gap-2">
                       <span
-                        className="w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center"
+                        className="w-5 h-5 rounded-full text-[11px] font-semibold flex items-center justify-center"
                         style={{ backgroundColor: activeEffortMeta.tint, color: activeEffortMeta.color }}
                       >
                         {activeEffortMeta.score}
                       </span>
-                      <span className="text-xs font-bold" style={{ color: activeEffortMeta.color }}>
+                      <span className="text-xs font-semibold" style={{ color: activeEffortMeta.color }}>
                         {activeEffortMeta.label}
                       </span>
                     </div>
@@ -1518,7 +1482,7 @@ export default function MovementArenaCard({
                       {cells.map(([k, v, c]) => (
                         <div key={k}>
                           <p className="text-[11px] text-zinc-400">{k}</p>
-                          <p className={`font-display text-lg font-bold tabular-nums ${c}`}>{v}</p>
+                          <p className={`font-display text-lg font-semibold tabular-nums ${c}`}>{v}</p>
                         </div>
                       ))}
                     </div>
@@ -1566,10 +1530,10 @@ export default function MovementArenaCard({
 
             {/* Workout Split + 1-10 Effort Rating Logger */}
             {gymCandidate.status === 'tagged' ? (
-              <div className="p-4 rounded-3xl bg-zinc-900/75 border border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+              <div className="arena-panel p-5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div
-                    className="w-10 h-10 rounded-full font-display font-extrabold text-sm flex items-center justify-center border"
+                    className="w-10 h-10 rounded-full font-display font-semibold text-sm flex items-center justify-center border"
                     style={{
                       backgroundColor: `${gymCandidate.session.effortColor || '#c084fc'}22`,
                       borderColor: `${gymCandidate.session.effortColor || '#c084fc'}66`,
@@ -1580,11 +1544,11 @@ export default function MovementArenaCard({
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h4 className="font-display font-bold text-sm text-white">
+                      <h4 className="font-display font-semibold text-sm text-white">
                         {gymCandidate.session.focus}
                       </h4>
                       <span
-                        className="text-xs font-bold"
+                        className="text-xs font-semibold"
                         style={{ color: gymCandidate.session.effortColor || '#c084fc' }}
                       >
                         {gymCandidate.session.effortLabel || 'Hard'}
@@ -1613,19 +1577,19 @@ export default function MovementArenaCard({
                 </button>
               </div>
             ) : (
-              <div className="p-5 rounded-3xl bg-zinc-900/75 border border-white/[0.08] space-y-4">
+              <div className="arena-panel p-5 space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-400">
-                    Log Workout Split &amp; Effort
+                  <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-500">
+                    Log a workout
                   </span>
                   {!gymCandidate.watchWorkout && (
                     <button
                       type="button"
                       onClick={() => onSyncWatch?.()}
                       disabled={isSyncingWatch}
-                      className="text-[11px] font-semibold text-lime-400 hover:text-lime-300 cursor-pointer"
+                      className="text-[12px] font-medium text-zinc-300 hover:text-white cursor-pointer"
                     >
-                      {isSyncingWatch ? 'Checking Watch...' : 'Sync Watch Workouts'}
+                      {isSyncingWatch ? 'Checking' : 'Check watch'}
                     </button>
                   )}
                 </div>
@@ -1640,7 +1604,7 @@ export default function MovementArenaCard({
                         triggerHaptic('light');
                         setGymSplit(s.key);
                       }}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                      className={`h-9 px-3.5 rounded-full text-[12.5px] font-medium border transition-all cursor-pointer ${
                         gymSplit === s.key
                           ? 'bg-white text-black border-white'
                           : 'bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:text-white'
@@ -1652,17 +1616,17 @@ export default function MovementArenaCard({
                 </div>
 
                 {/* Apple Fitness-Style Effort 1–10 Rating Bar */}
-                <div className="p-4 rounded-2xl bg-black/45 border border-white/[0.07] space-y-3">
+                <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.07] space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-zinc-300">Workout Effort (1–10)</span>
+                    <span className="text-xs font-semibold text-zinc-300">Effort, 1 to 10</span>
                     <div className="flex items-center gap-2">
                       <span
-                        className="w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center"
+                        className="w-6 h-6 rounded-full text-xs font-semibold flex items-center justify-center"
                         style={{ backgroundColor: effortMeta.tint, color: effortMeta.color }}
                       >
                         {effortMeta.score}
                       </span>
-                      <span className="font-display font-bold text-sm" style={{ color: effortMeta.color }}>
+                      <span className="font-display font-semibold text-sm" style={{ color: effortMeta.color }}>
                         {effortMeta.label}
                       </span>
                     </div>
@@ -1672,7 +1636,6 @@ export default function MovementArenaCard({
                   <div className="grid grid-cols-10 gap-1.5 items-end h-12 pt-1">
                     {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((val) => {
                       const active = val <= gymEffort;
-                      const valMeta = getEffortMeta(val);
                       return (
                         <button
                           key={val}
@@ -1694,7 +1657,7 @@ export default function MovementArenaCard({
                             }}
                           />
                           <span
-                            className={`text-[10px] font-bold tabular-nums ${
+                            className={`text-[10px] font-semibold tabular-nums ${
                               val === gymEffort ? 'text-white' : 'text-zinc-500'
                             }`}
                           >
@@ -1712,7 +1675,7 @@ export default function MovementArenaCard({
                     <p className="text-[11px] text-zinc-500">No watch connected? Add details if you like, or leave them blank and just log your effort.</p>
                     <div className="grid grid-cols-3 gap-2">
                       {[['Minutes', gymMin, setGymMin, 'min'], ['Calories', gymKcalIn, setGymKcalIn, 'kcal'], ['Avg HR', gymHrIn, setGymHrIn, 'bpm']].map(([label, val, set, unit]) => (
-                        <label key={label} className="block rounded-xl bg-black/45 border border-white/10 px-3 py-2">
+                        <label key={label} className="block rounded-2xl bg-white/[0.04] border border-white/[0.08] px-3.5 py-2.5">
                           <span className="block text-[10px] uppercase tracking-wider text-zinc-500">{label}</span>
                           <span className="flex items-baseline gap-1">
                             <input type="number" inputMode="numeric" min="0" value={val} onChange={(e) => set(e.target.value)} placeholder="--"
@@ -1732,56 +1695,17 @@ export default function MovementArenaCard({
                     value={gymPr}
                     onChange={(e) => setGymPr(e.target.value)}
                     placeholder="Top lift / PR today (optional, e.g. Bench 70kg × 6)"
-                    className="flex-1 min-w-[180px] bg-black/45 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-purple-400/50"
+                    className="w-full h-12 bg-white/[0.05] border border-white/[0.1] rounded-2xl px-4 text-[14px] text-white placeholder-zinc-500 focus:outline-none focus:border-purple-400/50"
                   />
                   <button
                     type="button"
                     onClick={handleSaveGymSession}
-                    className="px-4 py-2 rounded-xl bg-white hover:bg-zinc-200 text-black font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-95"
+                    className="w-full h-12 rounded-2xl bg-white text-black font-semibold text-[14px] flex items-center justify-center gap-2 cursor-pointer active:scale-95"
                   >
                     <Check size={13} />
-                    <span>Save Workout</span>
+                    <span>Save workout</span>
                   </button>
                 </div>
-              </div>
-            )}
-
-            {/* Squad Pact Card */}
-            {primaryPact && (
-              <div className="p-4 rounded-3xl bg-zinc-900/75 border border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <Users size={14} className="text-emerald-400" />
-                    <span className="text-xs font-bold text-white">{primaryPact.title}</span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    {primaryPact.members.map((m) => (
-                      <span
-                        key={m.id}
-                        className={`px-2 py-0.5 rounded-full border tabular-nums ${
-                          m.doneDays >= primaryPact.weeklyTargetDays
-                            ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
-                            : 'bg-white/[0.04] border-white/10 text-zinc-300'
-                        }`}
-                      >
-                        {m.name} {m.doneDays}/{primaryPact.weeklyTargetDays}d
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic('medium');
-                    playClickSound();
-                    onOpenSquadModal?.();
-                  }}
-                  className="px-3.5 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-stone-950 font-bold text-xs flex items-center gap-1 cursor-pointer active:scale-95"
-                >
-                  <span>Squad &amp; Nudges</span>
-                  <ChevronRight size={13} />
-                </button>
               </div>
             )}
           </motion.div>

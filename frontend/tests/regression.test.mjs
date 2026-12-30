@@ -1089,14 +1089,14 @@ test('levels: breakfast, lunch and dinner complete the thali, and no part beats 
   for (const k of lvl.PART_KEYS) assert.equal(full[k], lvl.PARTS[k].dayMax, k);
 });
 
-test('levels: thresholds and journey stops line up', () => {
+test('levels: thresholds and stages line up', () => {
   assert.equal(lvl.levelFromXp(0).level, 1);
   assert.equal(lvl.levelFromXp(99).level, 1);
   assert.equal(lvl.levelFromXp(100).level, 2);
   assert.equal(lvl.levelFromXp(300).toNext, 300);
-  assert.equal(lvl.stopForLevel(1).name, 'Kanyakumari');
-  assert.equal(lvl.stopForLevel(lvl.stopForLevel(1).nextLevel).name, 'Madurai');
-  assert.equal(lvl.stopForLevel(500).next, null);
+  assert.equal(lvl.stageForLevel(1).name, 'Spark');
+  assert.equal(lvl.stageForLevel(lvl.stageForLevel(1).next.from).name, 'Diya');
+  assert.equal(lvl.stageForLevel(500).next, null);
   assert.equal(lvl.partLevel('gut', 0).level, 1);
   assert.equal(lvl.partLevel('gut', 25).level, 2);
 });
@@ -1464,4 +1464,68 @@ test('a deleted meal goes on the first delete', async () => {
   const two = combineDay([m('o1'), m('o2')], [m('s1'), m('s2')], day);
   const one = new Set(['s1', two.twins.get('s1')]);
   assert.deepEqual(ids(combineDay([m('o1'), m('o2')], [m('s1'), m('s2')], day, (id) => one.has(id))), ['s2']);
+});
+
+test('deleting an account covers every table that holds a user id', () => {
+  const root = path.join(projectRoot, '..');
+  const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+  const del = read('supabase/delete_account.sql');
+  const files = ['supabase_schema.sql', ...fs.readdirSync(path.join(root, 'supabase')).filter((f) => f.endsWith('.sql')).map((f) => `supabase/${f}`)];
+  const tables = files.flatMap((f) => [...read(f).matchAll(/create table if not exists public\.(\w+) \(([\s\S]*?)\n\);/gi)])
+    .filter((m) => /^\s*user_id\s/m.test(m[2])).map((m) => m[1]);
+  assert.ok(tables.length >= 9, tables.join());
+  for (const t of tables) assert.ok(del.includes(`'${t}'`), `${t} is not deleted`);
+  assert.doesNotMatch(del, /when others/i); // a failure must reach the app, not be hidden
+});
+
+test('finding the nearest city sends the location nowhere', async () => {
+  const { detectCityFromBrowserLocation } = await load('src/utils/movementEngine.js');
+  const nav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const realFetch = globalThis.fetch;
+  let calls = 0;
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { geolocation: { getCurrentPosition: (ok) => ok({ coords: { latitude: 12.97, longitude: 77.59 } }) } } });
+  globalThis.fetch = async () => { calls += 1; return { ok: false }; };
+  try {
+    const r = await detectCityFromBrowserLocation();
+    assert.match(r.displayLabel, /^Beng|^Bang/);
+    assert.deepEqual(Object.keys(r).sort(), ['cityKey', 'displayLabel']);
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = realFetch;
+    if (nav) Object.defineProperty(globalThis, 'navigator', nav); else delete globalThis.navigator;
+  }
+});
+
+test('levels: the tasks shown for a body part promise exactly the XP it can pay', () => {
+  const meals = ['breakfast', 'lunch', 'dinner', 'a', 'b'].map((n, i) => mealAt(['breakfast', 'lunch', 'dinner', 'dinner', 'dinner'][i], { meal_name: n, protein: 30, fibre: 10 }));
+  const facts = lvl.dayFacts({ meals, water: [{ volume_ml: 3000 }], steps: 9000, movement: { walks: { dinner: { done: true } } } });
+  const paid = lvl.dayXp(facts, lvlGoals);
+  for (const k of lvl.PART_KEYS) {
+    const promised = lvl.partTasks(k, facts, lvlGoals).filter((t) => t.done).reduce((a, t) => a + t.xp, 0);
+    assert.equal(promised, paid[k], k);
+  }
+});
+
+test('circle: the weekly goal counts real days, and private numbers are left out', async () => {
+  const c = await load('src/utils/circle.js');
+  assert.equal(c.weekStart('2026-12-30'), '2026-12-28');
+  assert.equal(c.weekStart('2026-12-27'), '2026-12-21'); // a Sunday belongs to the week before
+  const member = (id, days, shares = { meals: true, water: true, steps: false }) => ({ id, shares, days });
+  const circle = { goalKind: 'meals', goalDays: 2, members: [
+    member('a', [{ day: '2026-12-27', meals: 3 }, { day: '2026-12-28', meals: 1 }, { day: '2026-12-29', meals: 0 }]),
+    member('b', [{ day: '2026-12-28', meals: 1 }, { day: '2026-12-29', meals: 2 }, { day: '2026-12-30', meals: 3 }]),
+    member('c', [{ day: '2026-12-30', meals: null }], { meals: false, water: true, steps: true }),
+  ] };
+  const w = c.circleWeek(circle, '2026-12-30');
+  assert.deepEqual([w.got, w.need, w.done, w.people.length], [3, 4, false, 2]);
+  assert.equal(c.circleWeek({ ...circle, members: [circle.members[2]] }, '2026-12-30').pct, 0);
+  assert.equal(c.GOALS.water.met({ waterMl: null, waterGoal: null }), false);
+});
+
+test('circle: only counts leave the phone, never foods, calories or weight', async () => {
+  const c = await load('src/utils/circle.js');
+  const days = withStorage({ wellora_offline_meals: [mealAt('lunch'), mealAt('dinner'), mealAt('dinner')], wellora_offline_water: [{ date: '2026-12-10', volume_ml: 750 }] }, () => c.myDays('2026-12-10', null));
+  assert.equal(days.length, 7);
+  assert.deepEqual(days[0], { day: '2026-12-10', meals: 2, water_ml: 750, water_goal: 2800, steps: 0 });
+  assert.match(c.inviteText({ name: 'Home', code: 'ABCDE12345' }), /ABCDE-12345/);
 });

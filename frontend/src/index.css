@@ -366,6 +366,8 @@ textarea::placeholder { color: var(--chat-input-placeholder); }
 
 /* ── Companion chat ── */
 @keyframes orb-spin { to { transform: rotate(360deg); } }
+@keyframes arena-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.arena-float { animation: arena-float 5s ease-in-out infinite; }
 @keyframes orb-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
 @keyframes aurora-drift { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(18px, -14px, 0) scale(1.12); } }
 @keyframes wave-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
@@ -518,3 +520,10 @@ html.popup-open, html.popup-open body { overflow: hidden !important; overscroll-
 /* Widget editor colour sliders: the track shows the colours, so it cannot be the browser's default */
 input[type="range"].hue-range { -webkit-appearance: none; appearance: none; }
 input[type="range"].hue-range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,0.5); }
+
+/* Arena: one card surface (same as Panel in components/arena/kit.jsx) and the floating tab capsule */
+.arena-panel { border-radius: 28px; border: 1px solid rgba(255, 255, 255, 0.08); background: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.015) 40%), #0c0d0d; }
+:root.light .arena-panel { background: linear-gradient(180deg, #ffffff, #f6f3fc); border-color: rgba(100, 80, 160, 0.14); box-shadow: 0 18px 36px -22px rgba(70, 50, 130, 0.4), 0 1px 3px rgba(70, 50, 130, 0.06); }
+.arena-tabs { background: rgba(14, 14, 17, 0.82); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.9); }
+:root.light .arena-tabs { background: rgba(255, 255, 255, 0.86); box-shadow: 0 8px 22px -14px rgba(70, 50, 130, 0.45); }
+@media (prefers-reduced-motion: reduce) { .arena-float { animation: none; } }

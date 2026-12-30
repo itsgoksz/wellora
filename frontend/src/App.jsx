@@ -13,9 +13,11 @@ const Landing = lazy(() => import('./pages/Landing'));
 import Dashboard from './pages/Dashboard';
 const Chat = lazy(() => import('./pages/Chat'));
 const Arena = lazy(() => import('./pages/Arena'));
+const Circle = lazy(() => import('./pages/Circle'));
 const Search = lazy(() => import('./pages/Search'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Legal = lazy(() => import('./pages/Legal'));
+import { startCircleSync } from './utils/circle';
 import SmoothScroll from './components/SmoothScroll';
 import { useStore } from './store/useStore';
 import { getLocalTodayDate } from './utils/offlineStore';
@@ -60,6 +62,7 @@ function AppContent() {
           <Route path="/dashboard" element={<DashboardWithCompanion />} />
           <Route path="/chat" element={<DashboardWithCompanion />} />
           <Route path="/arena" element={<Arena />} />
+          <Route path="/circle" element={<Circle />} />
           <Route path="/search" element={<Search />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/legal/:doc" element={<Legal />} />
@@ -107,6 +110,8 @@ function App() {
       clearInterval(timer);
     };
   }, []);
+
+  useEffect(() => startCircleSync(() => { const u = useStore.getState().authSession?.user; return u && !u.is_anonymous ? u.id : null; }), []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('light', theme === 'light');
@@ -246,7 +251,7 @@ function App() {
     <Router>
       <SmoothScroll>
         <div
-          className="min-h-screen relative overflow-x-hidden transition-colors duration-500"
+          className="min-h-screen relative overflow-x-clip transition-colors duration-500"
           style={{ backgroundColor: 'transparent', color: 'var(--text-primary)' }}
         >
           <AmbientBackground />

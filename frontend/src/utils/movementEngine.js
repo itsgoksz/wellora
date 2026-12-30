@@ -1,10 +1,8 @@
-import { hevyWorkoutsOn } from './hevy.js';
 import { getLocalTodayDate } from './offlineStore';
 import { getSavedWeightProfile } from './weightLossEngine';
 import { treatBalance } from './treatMath';
 
 const MOVEMENT_STORAGE_KEY = 'wellora_movement_arena_v1';
-const PACTS_STORAGE_KEY = 'wellora_squad_pacts_v1';
 
 // Dynamic Treat Catalog (filterable by diet preference & extendable from 3,400+ Food DB)
 export const DEFAULT_TREAT_CATALOG = [
@@ -357,13 +355,6 @@ export function getEffortMeta(score) {
   return { score: n, label: 'All Out', color: '#fb7185', tint: 'rgba(251,113,133,0.18)' };
 }
 
-export const DEFAULT_NUDGE_TEMPLATES = [
-  'Leg day check — did you show up?',
-  '10-min post-dinner walk tonight?',
-  'Quick walk in 15 mins?',
-  '1 workout away from our Sunday treat unlock.',
-];
-
 function haversineKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -402,46 +393,11 @@ export async function detectCityFromBrowserLocation() {
     });
   });
 
+  // Matched on the phone against our own city list: the coordinates are never sent anywhere or saved.
   const { latitude, longitude } = position.coords;
   const { cityKey } = findNearestCityKey(latitude, longitude);
-  const catalogCity = CITY_TRAIL_CATALOG[cityKey];
-  let detectedLabel = `${catalogCity.city}, ${catalogCity.state}`;
-  let locality = null;
-
-  try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=13`,
-      { signal: AbortSignal.timeout(3500) }
-    );
-    if (res.ok) {
-      const geo = await res.json();
-      const addr = geo?.address || {};
-      const cityName = addr.city || addr.town || addr.state_district || catalogCity.city;
-      locality = addr.suburb || addr.neighbourhood || addr.road || null;
-      const stateName = addr.state || catalogCity.state;
-      detectedLabel = locality ? `${locality}, ${cityName}` : `${cityName}, ${stateName}`;
-    }
-  } catch {
-    // Keep offline coordinate-matched city label
-  }
-
-  // Match if Nominatim returned another city in our catalog
-  const lower = detectedLabel.toLowerCase();
-  let matchedKey = cityKey;
-  for (const [k, obj] of Object.entries(CITY_TRAIL_CATALOG)) {
-    if (lower.includes(obj.city.toLowerCase())) {
-      matchedKey = k;
-      break;
-    }
-  }
-
-  return {
-    cityKey: matchedKey,
-    displayLabel: detectedLabel,
-    locality,
-    lat: latitude,
-    lon: longitude,
-  };
+  const { city, state } = CITY_TRAIL_CATALOG[cityKey];
+  return { cityKey, displayLabel: `${city}, ${state}` };
 }
 
 function createDefaultState() {
@@ -735,101 +691,4 @@ export function detectWatchGymCandidate({ state, dateStr = getLocalTodayDate(), 
     }
 
   return { status: 'manual_ready', fromWatch: false, watchWorkout: null, allWorkouts: [], effortScore: 7 };
-}
-
-function countThisWeekActiveDays(type = 'gym') {
-  const state = loadMovementState();
-  const today = new Date(`${getLocalTodayDate()}T00:00:00`);
-  let days = 0;
-  let checkedInToday = false;
-  const todayStr = getLocalTodayDate();
-
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    if (type === 'walk') {
-      const w = state?.shatapavaliByDate?.[key];
-      if (w?.lunch?.done || w?.dinner?.done) {
-        days += 1;
-        if (key === todayStr) checkedInToday = true;
-      }
-    } else {
-      let hasGym = Boolean(state?.gymSessionsByDate?.[key]) || (typeof localStorage !== 'undefined' && hevyWorkoutsOn(key).length > 0);
-      if (!hasGym && typeof window !== 'undefined') {
-        try {
-          const cached = JSON.parse(localStorage.getItem(`wellora_wearable_metrics_${key}`) || '{}');
-          if ((cached?.metrics?.workouts || []).length > 0) hasGym = true;
-        } catch {}
-      }
-      if (hasGym) {
-        days += 1;
-        if (key === todayStr) checkedInToday = true;
-      }
-    }
-  }
-  return { days, checkedInToday, streak: state.streak?.count || 0 };
-}
-
-export function loadSquadPacts() {
-  const gymStats = countThisWeekActiveDays('gym');
-  const walkStats = countThisWeekActiveDays('walk');
-  const defaultPacts = [
-    {
-      id: 'pact_sunday_treat',
-      title: '3x Gym Week → Sunday Treat Unlock',
-      type: 'gym',
-      weeklyTargetDays: 3,
-      rewardText: 'Sunday Cheat Meal Budget Unlocked',
-      members: [
-        { id: 'you', name: 'You', doneDays: gymStats.days, checkedInToday: gymStats.checkedInToday, streak: gymStats.streak },
-      ],
-      lastNudge: null,
-    },
-    {
-      id: 'pact_post_dinner_walk',
-      title: '10-Min Post-Dinner Walk Pod',
-      type: 'walk',
-      weeklyTargetDays: 5,
-      rewardText: '5-Day Reset + Bonus Streak Shield',
-      members: [
-        { id: 'you', name: 'You', doneDays: walkStats.days, checkedInToday: walkStats.checkedInToday, streak: walkStats.streak },
-      ],
-      lastNudge: null,
-    },
-  ];
-  if (typeof window === 'undefined') return defaultPacts;
-  try {
-    const raw = localStorage.getItem(PACTS_STORAGE_KEY);
-    if (!raw) return defaultPacts;
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) return defaultPacts;
-
-    // Strip legacy seeded demo buddies ('arjun', 'priya', 'dad', 'mom') & keep "You" dynamically synced
-    return parsed.map((p) => {
-      const stats = p.type === 'walk' ? walkStats : gymStats;
-      const realMembers = (p.members || [])
-        .filter((m) => !['arjun', 'priya', 'dad', 'mom'].includes(m.id))
-        .map((m) =>
-          m.id === 'you'
-            ? { ...m, doneDays: stats.days, checkedInToday: stats.checkedInToday, streak: stats.streak }
-            : m
-        );
-      return {
-        ...p,
-        members: realMembers.length > 0 ? realMembers : [{ id: 'you', name: 'You', doneDays: stats.days, checkedInToday: stats.checkedInToday, streak: stats.streak }],
-      };
-    });
-  } catch {
-    return defaultPacts;
-  }
-}
-
-export function saveSquadPacts(pacts) {
-  if (typeof window === 'undefined') return pacts;
-  try {
-    localStorage.setItem(PACTS_STORAGE_KEY, JSON.stringify(pacts));
-    window.dispatchEvent(new CustomEvent('wellora:pacts-updated'));
-  } catch {}
-  return pacts;
 }

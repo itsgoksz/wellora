@@ -49,7 +49,7 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
@@ -68,29 +68,25 @@
 	<true/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-		<key>NSAllowsArbitraryLoads</key>
-		<true/>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
 	<key>NSMotionUsageDescription</key>
 	<string>Wellora uses motion to tilt the figure and the water glass as you move your phone, and to show when you are walking.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Wellora reads your active calories burned, steps, heart rate, and sleep stages from your Apple Watch via Apple Health to power your net metabolic balance and living Bio-Harmony vitality score.</string>
+	<string>Wellora reads your steps, distance, active calories, heart rate, sleep, workouts, weight, body measurements and logged nutrition from Apple Health to show your day and work out your calorie balance.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Wellora writes dietary hydration and nutrition into Apple Health so your Apple Watch activity rings stay accurately updated in real time.</string>
+	<string>Wellora saves the meals, water and weight you log to Apple Health, so they appear alongside your other health data.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Wellora uses your microphone for hands-free voice food logging.</string>
+	<string>Wellora uses the microphone when you tap the mic button to log food by voice.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Wellora reads the order screenshot you choose from your photo library to log the meal. Photos stay on your device.</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Wellora may save images you choose to export to your photo library.</string>
+	<string>Wellora reads the order screenshot or nutrition label you choose, so it can fill in the food for you.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Wellora uses your location once to find walking and running trails near you. It is not stored or shared.</string>
+	<string>Wellora uses your location once, on your phone, to pick the nearest city for walking trails. Your location is not saved or sent anywhere.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Wellora uses your camera to scan barcodes on food packages and capture meal photos for automatic nutrition logging.</string>
+	<string>Wellora uses the camera to scan barcodes and nutrition labels on food packs.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Wellora transcribes voice meal logging on your device.</string>
+	<string>Wellora turns what you say into text so you can log food by voice. Apple may process the audio to do this.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
