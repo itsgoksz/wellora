@@ -12,7 +12,7 @@ import {
   previewCircle, removeMember, renewCode, sendCheer, showCode, updateMembership, weekStart,
 } from '../utils/circle';
 import { Avatar, memberColor } from '../components/arena/CircleCard';
-import { Label, Panel, Pill, Primary, Segments } from '../components/arena/kit';
+import { Label, Panel, Pill, Primary, Segments, Switch } from '../components/arena/kit';
 import { useCircles } from '../components/arena/useCircles';
 
 const SHARE_ROWS = [
@@ -21,15 +21,6 @@ const SHARE_ROWS = [
   { key: 'steps', icon: Footprints, label: 'Steps', hint: 'Your daily step count, including from Apple Health or Health Connect.' },
 ];
 const field = 'w-full h-12 px-4 rounded-2xl bg-white/[0.05] border border-white/[0.1] text-[15px] text-white placeholder-zinc-500 focus:outline-none focus:border-white/30';
-
-function Switch({ on, onChange, label }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => { triggerHaptic('light'); onChange(!on); }}
-      className="relative w-[46px] h-7 rounded-full shrink-0 cursor-pointer transition-colors" style={{ background: on ? '#34c28a' : 'rgba(130,125,150,0.4)' }}>
-      <span className="absolute top-[3px] left-[3px] w-[22px] h-[22px] rounded-full transition-transform" style={{ background: '#fff', transform: on ? 'translateX(18px)' : undefined }} />
-    </button>
-  );
-}
 
 function ShareChoices({ value, onChange }) {
   return (

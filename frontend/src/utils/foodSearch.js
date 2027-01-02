@@ -1,5 +1,5 @@
 import { drinkOfPowder } from './drinks';
-import { searchOfflineFoods, isReplacedFoodName, currentOfflineFood } from './offlineNlu';
+import { searchOfflineFoods, isReplacedFoodName, currentOfflineFood, withoutWeight } from './offlineNlu';
 import { correctSearchItem } from './foodCorrections';
 import { searchFoodItemsInSupabase } from './supabase';
 import { localFetch } from './api';
@@ -46,6 +46,7 @@ export function rememberFood(item) {
       baseKey: item.baseKey,
       bareKey: item.bareKey,
       baseGrams: item.baseGrams,
+      servingG: item.servingG,
     };
     const next = [slim, ...readCache().filter((f) => (f.food_name || '').trim().toLowerCase() !== key)].slice(0, CACHE_MAX);
     localStorage.setItem(CACHE_KEY, JSON.stringify(next));
@@ -67,7 +68,7 @@ function searchCache(query, limit) {
       // a recent saved before the data was corrected must not keep showing the old numbers
       const cur = currentOfflineFood(f.food_name);
       if (!cur) return f;
-      return { ...f, serving_unit: cur.unit, calories: cur.cal, protein: cur.p, carbs: cur.c, fats: cur.f, fibre: cur.fb, est: Boolean(cur.est), is_verified: !cur.est, official: Boolean(cur.official), per100: cur.per100, portions: cur.portions, baseKey: cur.baseKey, bareKey: cur.bareKey, baseGrams: cur.baseGrams };
+      return { ...f, serving_unit: cur.unit, calories: cur.cal, protein: cur.p, carbs: cur.c, fats: cur.f, fibre: cur.fb, est: Boolean(cur.est), is_verified: !cur.est, official: Boolean(cur.official), per100: cur.per100, portions: cur.portions, baseKey: cur.baseKey, bareKey: cur.bareKey, baseGrams: cur.baseGrams, servingG: cur.servingG };
     })
     .filter((f) => f.per100 || !isReplacedFoodName(f.food_name) || currentOfflineFood(f.food_name))
     .slice(0, limit)
@@ -133,7 +134,9 @@ export async function searchFoodsUnified(query = '', limit = 24, onResults, { is
     if (onResults && live()) onResults(results);
   };
 
-  const offlineResults = drinksFirst(searchOfflineFoods(query, limit), query).map((f) => ({
+  const typed = query;
+  query = withoutWeight(query).food || query; // the other lists match every word, so "100 g" would hide the dish
+  const offlineResults = drinksFirst(searchOfflineFoods(typed, limit), query).map((f) => ({
     food_name: f.name,
     serving_unit: f.unit || 'serving',
     calories: f.cal,
@@ -151,6 +154,7 @@ export async function searchFoodsUnified(query = '', limit = 24, onResults, { is
     baseKey: f.baseKey,
     bareKey: f.bareKey,
     baseGrams: f.baseGrams,
+    servingG: f.servingG,
     source: 'offline'
   }));
 

@@ -1,12 +1,12 @@
 import React from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { triggerHaptic } from '../utils/haptics';
+import { PACE_RANGE } from '../utils/weightLossEngine';
 
-const RANGE = { lose_fat: [0.1, 1.5], build_muscle: [0.05, 0.4], gain_weight: [0.1, 1.0] };
 
 /** Custom weekly pace in 0.05 kg steps, so people aren't limited to the preset paces. */
 export default function PaceStepper({ goalType, value, onChange, presets = [], tone = 'dark' }) {
-  const [min, max] = RANGE[goalType] || [0.1, 1.0];
+  const [min, max] = PACE_RANGE[goalType] || [0.1, 1.0];
   const v = Math.round((Number(value) || 0) * 100) / 100;
   const isCustom = !presets.some((p) => Math.abs(p.rateKg - v) < 0.001);
   const step = (d) => {

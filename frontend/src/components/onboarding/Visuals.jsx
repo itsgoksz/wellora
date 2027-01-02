@@ -13,7 +13,7 @@ const GOALS = {
 };
 
 export function GoalChart({ goal }) {
-  const g = GOALS[goal] || GOALS.lose_fat;
+  const g = GOALS[goal] || { line: GOALS.maintain.line, note: 'Pick one to see the idea' };
   return (
     <div className={card}>
       <svg viewBox="0 0 300 96" className="w-full">
@@ -89,10 +89,35 @@ export function Pulse({ level, maintenance }) {
       <div className="relative px-4 pt-3 flex items-baseline justify-between">
         <span className="text-[11px] text-zinc-500">Your body uses about</span>
         <span className="tabular-nums">
-          <AnimatePresence mode="wait"><motion.span key={maintenance} className="inline-block font-display text-[22px] font-bold text-white" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.16 }}>{maintenance.toLocaleString()}</motion.span></AnimatePresence>
+          <AnimatePresence mode="wait"><motion.span key={maintenance} className="inline-block font-display text-[22px] font-bold text-white" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.16 }}>{maintenance ? maintenance.toLocaleString() : '–'}</motion.span></AnimatePresence>
           <span className="ml-1 text-[11px] text-zinc-500">kcal a day</span>
         </span>
       </div>
+    </div>
+  );
+}
+
+/** The day's water as glasses of 250 ml. `ml` is empty until a climate is chosen. */
+export function Glasses({ ml }) {
+  const count = ml ? ml / 250 : 0;
+  const slots = Math.max(8, Math.ceil(count));
+  return (
+    <div className={`${card} px-4 py-3`}>
+      <div className="flex items-baseline justify-between">
+        <span className="text-[11px] text-zinc-500">Water for you, each day</span>
+        <span className="tabular-nums">
+          <AnimatePresence mode="wait"><motion.span key={ml || 0} className="inline-block font-display text-[22px] font-bold text-white" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.16 }}>{ml ? (ml / 1000).toFixed(2).replace(/0$/, '') : '–'}</motion.span></AnimatePresence>
+          <span className="ml-1 text-[11px] text-zinc-500">litres</span>
+        </span>
+      </div>
+      <div className="mt-2.5 flex justify-center gap-1" aria-hidden="true">
+        {Array.from({ length: slots }, (_, i) => (
+          <span key={i} className="relative flex-1 max-w-[26px] h-9 rounded-b-[7px] rounded-t-[3px] bg-white/[0.07] border border-white/10 overflow-hidden">
+            <motion.span className="absolute inset-x-0 bottom-0 h-full bg-cyan-400/70 origin-bottom" initial={false} animate={{ scaleY: Math.max(0, Math.min(1, count - i)) * 0.84 }} transition={{ ...smooth, delay: i * 0.03 }} />
+          </span>
+        ))}
+      </div>
+      <p className="mt-2 text-center text-[11px] text-zinc-500">{ml ? `About ${Math.round(count)} glasses of 250 ml` : 'Pick one to see yours'}</p>
     </div>
   );
 }

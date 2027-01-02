@@ -5,7 +5,6 @@ import { Beef, Brain, Check, ChevronDown, ChevronRight, Droplets, Flame, Footpri
 import { useStore } from '../../store/useStore';
 import { logWaterOffline } from '../../utils/offlineStore';
 import { triggerHaptic } from '../../utils/haptics';
-import { playCelebrationChime, playWaterDropSound } from '../../utils/audio';
 import { ARM, HEAD, LEG, MIRROR, TORSO, mirrorD } from '../../utils/bodyShapes';
 import { PARTS, PART_KEYS, STAGES, THALI_SLOTS } from '../../utils/levelEngine';
 import { Bar, Panel, Pill } from './kit';
@@ -153,7 +152,7 @@ function Feed({ k, part, day, date, isToday, onTab }) {
   const navigate = useNavigate();
   const { color, label } = PARTS[k];
   const next = THALI_SLOTS.find((s) => !day.slots.has(s));
-  const water = (ml) => { triggerHaptic('medium'); playWaterDropSound(); logWaterOffline(ml, 'water', date); };
+  const water = (ml) => { triggerHaptic('medium'); logWaterOffline(ml, 'water', date); };
   const food = (slot) => { triggerHaptic('light'); navigate('/search', slot ? { state: { slot } } : undefined); };
   return (
     <div className="px-5 pb-5">
@@ -229,7 +228,7 @@ export default function LevelCard({ data, date, isToday, streak, shields, onTab 
     let last = 0;
     try { last = Number(localStorage.getItem(SEEN_KEY)) || 0; } catch { /* ignore */ }
     if (data.level === last) return;
-    if (last > 0 && data.level > last) { triggerHaptic('success'); playCelebrationChime(); }
+    if (last > 0 && data.level > last) { triggerHaptic('success'); }
     try { localStorage.setItem(SEEN_KEY, String(data.level)); } catch { /* ignore */ }
   }, [data.level]);
 

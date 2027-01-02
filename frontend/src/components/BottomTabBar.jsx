@@ -25,7 +25,6 @@ import {
 import { useStore } from '../store/useStore';
 import { useBackClose } from '../utils/backStack';
 import { triggerHaptic } from '../utils/haptics';
-import { playClickSound, playWaterDropSound, playCelebrationChime } from '../utils/audio';
 import {
   IconGlacialWater,
   IconAppleWatch,
@@ -38,7 +37,7 @@ import { logWaterOffline } from '../utils/offlineStore';
 import { pickOrderImage } from '../utils/pickOrderImage';
 import { setPendingAction } from '../utils/pendingAction';
 import { orderGuideSeen } from './OrderGuide';
-import ManualMealModal from './ManualMealModal';
+import ManualMealModal from './LazyManualMealModal';
 import WeightLossModal from './WeightLossModal';
 import { getSavedWeightProfile } from '../utils/weightLossEngine';
 import { getApiBase, setApiBase, nativeWellora } from '../utils/api';
@@ -185,7 +184,6 @@ export default function BottomTabBar() {
 
   const handleTabPress = (path) => {
     triggerHaptic('light');
-    playClickSound();
     if (path !== currentPath) {
       navigate(path);
     }
@@ -193,11 +191,9 @@ export default function BottomTabBar() {
 
   const handleQuickWater = async (ml) => {
     triggerHaptic('medium');
-    playWaterDropSound();
     await logWaterOffline(ml, 'water', selectedDate);
     setModalOpen('quick', false);
     setShowQuickSheet(false);
-    playCelebrationChime();
     window.dispatchEvent(new CustomEvent('wellora:dataUpdated'));
   };
 

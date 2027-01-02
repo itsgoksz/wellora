@@ -9,11 +9,14 @@ import android.health.connect.ReadRecordsRequestUsingFilters;
 import android.health.connect.ReadRecordsResponse;
 import android.health.connect.TimeInstantRangeFilter;
 import android.health.connect.datatypes.ActiveCaloriesBurnedRecord;
+import android.health.connect.datatypes.BodyFatRecord;
 import android.health.connect.datatypes.Device;
 import android.health.connect.datatypes.DistanceRecord;
 import android.health.connect.datatypes.ExerciseSessionRecord;
 import android.health.connect.datatypes.ExerciseSessionType;
 import android.health.connect.datatypes.HeartRateRecord;
+import android.health.connect.datatypes.InstantRecord;
+import android.health.connect.datatypes.LeanBodyMassRecord;
 import android.health.connect.datatypes.RestingHeartRateRecord;
 import android.health.connect.datatypes.SleepSessionRecord;
 import android.health.connect.datatypes.StepsRecord;
@@ -79,14 +82,18 @@ final class HealthConnectReader {
         Long sleepMs = aggLong(mgr, night, SleepSessionRecord.SLEEP_DURATION_TOTAL);
         if (sleepMs != null && sleepMs > 0) out.put("sleep_hours", Math.round(sleepMs / 360000.0) / 10.0);
 
-        // Latest weight in the last 30 days.
+        // Latest weight and body composition (from a smart scale's app) in the last 30 days.
         TimeInstantRangeFilter month = new TimeInstantRangeFilter.Builder()
             .setStartTime(Instant.now().minusSeconds(30L * 86400)).setEndTime(Instant.now()).build();
-        WeightRecord latest = latestWeight(mgr, month);
+        WeightRecord latest = latest(mgr, WeightRecord.class, month);
         if (latest != null) {
             out.put("weight_kg", Math.round((latest.getWeight().getInGrams() / 1000.0) * 10.0) / 10.0);
             out.put("weight_source", "Health Connect");
         }
+        BodyFatRecord fat = latest(mgr, BodyFatRecord.class, month);
+        if (fat != null && fat.getPercentage().getValue() > 0) out.put("body_fat_pct", Math.round(fat.getPercentage().getValue() * 10.0) / 10.0);
+        LeanBodyMassRecord lean = latest(mgr, LeanBodyMassRecord.class, month);
+        if (lean != null && lean.getMass().getInGrams() > 0) out.put("lean_mass_kg", Math.round(lean.getMass().getInGrams() / 100.0) / 10.0);
         JSArray workouts = workouts(mgr, today);
         out.put("workouts", workouts);
         out.put("gym_detected", workouts.length() > 0);
@@ -212,19 +219,21 @@ final class HealthConnectReader {
         return res.get().get(type);
     }
 
-    private static WeightRecord latestWeight(HealthConnectManager mgr, TimeInstantRangeFilter f) throws Exception {
-        ReadRecordsRequestUsingFilters<WeightRecord> req =
-            new ReadRecordsRequestUsingFilters.Builder<>(WeightRecord.class).setTimeRangeFilter(f).build();
-        final AtomicReference<ReadRecordsResponse<WeightRecord>> res = new AtomicReference<>();
+    /** The newest record of one kind, or null when there is none or it may not be read. */
+    private static <T extends InstantRecord> T latest(HealthConnectManager mgr, Class<T> type, TimeInstantRangeFilter f) throws Exception {
+        ReadRecordsRequestUsingFilters<T> req = new ReadRecordsRequestUsingFilters.Builder<>(type).setTimeRangeFilter(f).build();
+        final AtomicReference<ReadRecordsResponse<T>> res = new AtomicReference<>();
         final CountDownLatch latch = new CountDownLatch(1);
-        mgr.readRecords(req, Executors.newSingleThreadExecutor(), new OutcomeReceiver<ReadRecordsResponse<WeightRecord>, HealthConnectException>() {
-            @Override public void onResult(ReadRecordsResponse<WeightRecord> r) { res.set(r); latch.countDown(); }
-            @Override public void onError(HealthConnectException e) { latch.countDown(); }
-        });
+        try {
+            mgr.readRecords(req, Executors.newSingleThreadExecutor(), new OutcomeReceiver<ReadRecordsResponse<T>, HealthConnectException>() {
+                @Override public void onResult(ReadRecordsResponse<T> r) { res.set(r); latch.countDown(); }
+                @Override public void onError(HealthConnectException e) { latch.countDown(); }
+            });
+        } catch (SecurityException e) { return null; }
         if (!latch.await(8, TimeUnit.SECONDS) || res.get() == null) return null;
-        WeightRecord best = null;
-        for (WeightRecord w : res.get().getRecords()) {
-            if (best == null || w.getTime().isAfter(best.getTime())) best = w;
+        T best = null;
+        for (T r : res.get().getRecords()) {
+            if (best == null || r.getTime().isAfter(best.getTime())) best = r;
         }
         return best;
     }

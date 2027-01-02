@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkles, Check, ChevronRight, Zap, Info } from 'lucide-react';
 import { triggerHaptic } from '../utils/haptics';
-import { playClickSound, playCelebrationChime } from '../utils/audio';
 import { logMealOffline } from '../utils/offlineStore';
 import { useBackClose } from '../utils/backStack';
 const confetti = () => {}; // confetti disabled
@@ -95,7 +94,6 @@ export default function StreetFoodCompassModal({ isOpen, onClose, onMealLogged }
 
   const handleQuickLog = async (food) => {
     triggerHaptic('success');
-    playCelebrationChime();
     confetti({
       particleCount: 40,
       spread: 60,

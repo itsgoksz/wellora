@@ -78,14 +78,18 @@ function DeviceCard() {
   );
 }
 
-export default function PlanReveal({ plan, goalType, currentWeightKg, targetWeightKg, onEdit, onNext }) {
+export default function PlanReveal({ plan, goalType, currentWeightKg, targetWeightKg, climate, onEdit, onNext }) {
   const { proteinG, carbsG, fatsG } = plan.macros;
   const parts = [
-    { l: 'Protein', g: proteinG, kcal: proteinG * 4, color: '#9b6bff' },
-    { l: 'Carbs', g: carbsG, kcal: carbsG * 4, color: '#f08a4b' },
-    { l: 'Fats', g: fatsG, kcal: fatsG * 9, color: '#e0567a' },
+    { l: 'Protein', g: proteinG, color: '#9b6bff' },
+    { l: 'Carbs', g: carbsG, color: '#f08a4b' },
+    { l: 'Fats', g: fatsG, color: '#e0567a' },
   ];
-  const total = parts.reduce((s, p) => s + p.kcal, 0) || 1;
+  // sized by grams, the same numbers as the cards below. By calories fat would look bigger than protein (9 kcal a gram against 4).
+  const total = parts.reduce((s, p) => s + p.g, 0) || 1;
+  const waterWhy = plan.waterTargetMl === plan.waterSuggestedMl
+    ? `Worked out from your weight, age, sex, activity and ${{ cool: 'cool', hot: 'hot' }[climate] || 'warm'} days`
+    : 'The goal you set yourself';
   const R = 92;
   const C = 2 * Math.PI * R;
   let offset = 0;
@@ -96,7 +100,7 @@ export default function PlanReveal({ plan, goalType, currentWeightKg, targetWeig
       footer={(
         <div className="flex gap-2.5">
           <button type="button" onClick={onEdit} className="px-5 h-14 rounded-2xl bg-white/[0.07] text-zinc-300 text-[13px] font-semibold cursor-pointer">Edit</button>
-          <button type="button" onClick={onNext} className={primaryBtn}>Log your first item <ChevronRight size={18} /></button>
+          <button type="button" onClick={onNext} className={primaryBtn}>Continue <ChevronRight size={18} /></button>
         </div>
       )}
     >
@@ -109,7 +113,7 @@ export default function PlanReveal({ plan, goalType, currentWeightKg, targetWeig
         <svg viewBox="0 0 216 216" className="w-full h-full -rotate-90">
           <circle cx="108" cy="108" r={R} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="14" />
           {parts.map((p, i) => {
-            const len = (p.kcal / total) * C;
+            const len = (p.g / total) * C;
             const start = offset;
             offset += len;
             return (
@@ -137,12 +141,12 @@ export default function PlanReveal({ plan, goalType, currentWeightKg, targetWeig
       <div className={`${card} mt-3 divide-y divide-white/[0.07]`}>
         {[
           { icon: Flame, tone: 'text-amber-300', l: 'Your body uses about', v: `${plan.tdee.toLocaleString()} kcal` },
-          { icon: Droplets, tone: 'text-cyan-300', l: 'Water each day', v: `${plan.waterTargetMl.toLocaleString()} ml` },
+          { icon: Droplets, tone: 'text-cyan-300', l: 'Water to drink each day', sub: waterWhy, v: `${plan.waterTargetMl.toLocaleString()} ml` },
           ...(goalType === 'maintain' ? [] : [{ icon: CalendarCheck, tone: 'text-emerald-300', l: `${currentWeightKg} → ${targetWeightKg} kg by about`, v: plan.progress.targetDateFormatted }]),
-        ].map(({ icon: Icon, tone, l, v }) => (
+        ].map(({ icon: Icon, tone, l, sub, v }) => (
           <div key={l} className="flex items-center gap-3 px-4 py-3">
-            <Icon size={17} className={tone} />
-            <span className="flex-1 text-[13px] text-zinc-400">{l}</span>
+            <Icon size={17} className={`${tone} shrink-0`} />
+            <span className="flex-1 min-w-0 text-[13px] text-zinc-400">{l}{sub && <span className="block mt-0.5 text-[11px] leading-snug text-zinc-500">{sub}</span>}</span>
             <span className="text-[13.5px] font-semibold text-white tabular-nums">{v}</span>
           </div>
         ))}
@@ -150,6 +154,7 @@ export default function PlanReveal({ plan, goalType, currentWeightKg, targetWeig
       {plan.warnings.map((w) => <p key={w} className="mt-2 text-[12px] text-amber-300">{w}</p>)}
 
       <div className="mt-3"><DeviceCard /></div>
+      <p className="mt-3 text-center text-[11.5px] leading-snug text-zinc-500">A general guide, not medical advice. Change any of this later in Settings.</p>
     </Shell>
   );
 }

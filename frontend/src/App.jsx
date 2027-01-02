@@ -1,5 +1,5 @@
 import { flushLabelShares } from './utils/labelShare';
-import { flushMissedSearches } from './utils/missedSearches';
+import { warmUpApp } from './utils/warmUpApp';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useEffect, lazy, Suspense } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -9,7 +9,6 @@ import DailyLoop from './components/DailyLoop';
 import BottomTabBar from './components/BottomTabBar';
 import AmbientBackground from './components/AmbientBackground';
 import OnboardingFlow from './components/OnboardingFlow';
-const Landing = lazy(() => import('./pages/Landing'));
 import Dashboard from './pages/Dashboard';
 const Chat = lazy(() => import('./pages/Chat'));
 const Arena = lazy(() => import('./pages/Arena'));
@@ -19,11 +18,12 @@ const Settings = lazy(() => import('./pages/Settings'));
 const Legal = lazy(() => import('./pages/Legal'));
 import { startCircleSync } from './utils/circle';
 import SmoothScroll from './components/SmoothScroll';
-import { useStore } from './store/useStore';
+import { useStore, followDeviceTheme } from './store/useStore';
 import { getLocalTodayDate } from './utils/offlineStore';
 import { getCurrentSession, subscribeAuthState, fetchProfileFromSupabase, syncBodyMetricsToSupabase, supabase } from './utils/supabase';
-import { saveWeightProfile, getSavedWeightProfile } from './utils/weightLossEngine';
-import { loadMovementState, saveMovementState, recomputeRealStreak } from './utils/movementEngine';
+import { saveWeightProfile, getSavedWeightProfile, bodyMetricsOf, hasBodyMetrics } from './utils/weightLossEngine';
+import NewPassword from './components/NewPassword';
+import { startArenaSync, syncArena } from './utils/arenaSync';
 
 function DashboardWithCompanion() {
   const location = useLocation();
@@ -45,11 +45,8 @@ function DashboardWithCompanion() {
 }
 
 function AppContent() {
-  const location = useLocation();
   const hasCompletedOnboarding = useStore((s) => s.hasCompletedOnboarding);
   const completeOnboarding = useStore((s) => s.completeOnboarding);
-  const isNative = typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform && Capacitor.isNativePlatform();
-  const isLandingRoute = location.pathname === '/' && !isNative;
 
   return (
     <>
@@ -58,7 +55,7 @@ function AppContent() {
       <main className="relative z-0 pt-[calc(var(--sai-top)+0.75rem)] md:pt-28 pb-[calc(var(--sai-bottom)+5rem)] md:pb-20 px-3.5 md:px-6 mx-auto max-w-7xl">
         <Suspense fallback={null}>
         <Routes>
-          <Route path="/" element={isNative ? <Navigate to="/dashboard" replace /> : <Landing />} />
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardWithCompanion />} />
           <Route path="/chat" element={<DashboardWithCompanion />} />
           <Route path="/arena" element={<Arena />} />
@@ -75,7 +72,7 @@ function AppContent() {
       <DailyLoop />
 
       {/* Show Auth + 4-Step Onboarding for first-time app users */}
-      {!isLandingRoute && !hasCompletedOnboarding && (
+      {!hasCompletedOnboarding && (
         <OnboardingFlow onComplete={completeOnboarding} />
       )}
     </>
@@ -100,7 +97,6 @@ function App() {
     };
     const onVisible = () => { if (document.visibilityState === 'visible') { rollover(); flushLabelShares(); } };
     flushLabelShares();
-    flushMissedSearches();
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', rollover);
     const timer = setInterval(() => { if (!document.hidden) rollover(); }, 60000);
@@ -111,12 +107,16 @@ function App() {
     };
   }, []);
 
+  useEffect(() => warmUpApp(), []);
+
+  useEffect(() => followDeviceTheme(), []);
+
   useEffect(() => startCircleSync(() => { const u = useStore.getState().authSession?.user; return u && !u.is_anonymous ? u.id : null; }), []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('light', theme === 'light');
-    // Android: status and navigation bar icons follow the app theme (dark icons on light, light icons on dark)
-    if (Capacitor.getPlatform?.() === 'android') {
+    // status bar (and Android navigation bar) icons follow the app theme: dark icons on light, light icons on dark
+    if (Capacitor.isNativePlatform?.()) {
       try { registerPlugin('SystemBars').setStyle({ style: theme === 'light' ? 'LIGHT' : 'DARK' }).catch(() => {}); } catch { /* ignore */ }
     }
   }, [theme]);
@@ -171,41 +171,29 @@ function App() {
               bodyFatPct: remoteBody.bodyFatPct ?? null,
               leanMassKg: remoteBody.leanMassKg ?? null,
               maintenanceOffsetKcal: remoteBody.maintenanceOffsetKcal ?? 0,
+              // older app versions do not send these, so a missing one is not an answer
+              ...('climate' in remoteBody ? { climate: remoteBody.climate || 'warm', lifeStage: remoteBody.lifeStage ?? null, waterGoalMl: remoteBody.waterGoalMl ?? null } : {}),
               calibratedAt: remoteBody.calibratedAt || undefined,
               bodyMetricsAt: remoteBody.at,
             });
             window.dispatchEvent(new CustomEvent('wellora:dataUpdated'));
-          } else if (local.isInitialized && (local.bodyFatPct || local.leanMassKg || local.maintenanceOffsetKcal) && (!remoteBody?.at || Date.parse(local.bodyMetricsAt || '') - Date.parse(remoteBody.at) > 1000 || !local.bodyMetricsAt)) {
+          } else if (local.isInitialized && hasBodyMetrics(local) && (!remoteBody?.at || Date.parse(local.bodyMetricsAt || '') - Date.parse(remoteBody.at) > 1000 || !local.bodyMetricsAt)) {
             // this device has the newer (or the only) copy: publish it so the other devices match
             const at = local.bodyMetricsAt || new Date().toISOString();
             if (!local.bodyMetricsAt) saveWeightProfile({ bodyMetricsAt: at });
-            syncBodyMetricsToSupabase({ bodyFatPct: local.bodyFatPct ?? null, leanMassKg: local.leanMassKg ?? null, maintenanceOffsetKcal: local.maintenanceOffsetKcal ?? 0, calibratedAt: local.calibratedAt || null, at });
+            syncBodyMetricsToSupabase(bodyMetricsOf(local, at));
           }
         } else if (active) {
           const local = getSavedWeightProfile();
-          if (local.isInitialized && (local.bodyFatPct || local.leanMassKg || local.maintenanceOffsetKcal)) {
+          if (local.isInitialized && hasBodyMetrics(local)) {
             const at = local.bodyMetricsAt || new Date().toISOString();
             if (!local.bodyMetricsAt) saveWeightProfile({ bodyMetricsAt: at });
-            syncBodyMetricsToSupabase({ bodyFatPct: local.bodyFatPct ?? null, leanMassKg: local.leanMassKg ?? null, maintenanceOffsetKcal: local.maintenanceOffsetKcal ?? 0, calibratedAt: local.calibratedAt || null, at });
+            syncBodyMetricsToSupabase(bodyMetricsOf(local, at));
           }
         }
 
-        // Hydrate cross-device Arena / Movement state from fresh user_metadata
-        const remoteMovement = activeUser.user_metadata?.wellora_movement;
-        if (remoteMovement && typeof remoteMovement === 'object') {
-          const localMov = loadMovementState();
-          const mergedMov = {
-            ...localMov,
-            ...remoteMovement,
-            claimedByDate: { ...(localMov.claimedByDate || {}), ...(remoteMovement.claimedByDate || {}) },
-            shatapavaliByDate: { ...(localMov.shatapavaliByDate || {}), ...(remoteMovement.shatapavaliByDate || {}) },
-            gymSessionsByDate: { ...(localMov.gymSessionsByDate || {}), ...(remoteMovement.gymSessionsByDate || {}) },
-            routeDistanceById: { ...(localMov.routeDistanceById || {}), ...(remoteMovement.routeDistanceById || {}) },
-          };
-          mergedMov.streak = recomputeRealStreak(mergedMov);
-          localStorage.setItem('wellora_movement_arena_v1', JSON.stringify(mergedMov));
-          window.dispatchEvent(new CustomEvent('wellora:movement-updated'));
-        }
+        // Workouts, plan, treats and watch history
+        if (active) syncArena();
 
         // Hydrate cross-device Apple Watch metrics & workouts from fresh user_metadata
         const remoteWearables = activeUser.user_metadata?.wellora_wearables;
@@ -222,27 +210,13 @@ function App() {
       }
     };
 
-    let syncTimer = null;
-    const handleSyncMovementCloud = (e) => {
-      if (!supabase || !e?.detail) return;
-      clearTimeout(syncTimer);
-      syncTimer = setTimeout(async () => {
-        try {
-          const { data } = await supabase.auth.getSession();
-          if (data?.session?.user && !data.session.user.is_anonymous) {
-            await supabase.auth.updateUser({ data: { wellora_movement: e.detail } });
-          }
-        } catch {}
-      }, 800);
-    };
-    window.addEventListener('wellora:syncMovementCloud', handleSyncMovementCloud);
+    const stopArenaSync = startArenaSync();
 
     getCurrentSession().then(hydrateSession);
     const unsub = subscribeAuthState(hydrateSession);
     return () => {
       active = false;
-      clearTimeout(syncTimer);
-      window.removeEventListener('wellora:syncMovementCloud', handleSyncMovementCloud);
+      stopArenaSync();
       unsub();
     };
   }, [setAuthSession, completeOnboarding]);
@@ -256,6 +230,7 @@ function App() {
         >
           <AmbientBackground />
           <AppContent />
+          <NewPassword />
         </div>
       </SmoothScroll>
     </Router>

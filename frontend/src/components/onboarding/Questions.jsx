@@ -1,14 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { ACTIVITY_LEVELS, GOAL_TYPES, getPacesForGoal, defaultPaceForGoal, calculateWeightLossPlan } from '../../utils/weightLossEngine';
+import { ACTIVITY_LEVELS, CLIMATES, GOAL_TYPES, LIFE_STAGES, lowestHealthyWeight, getPacesForGoal, defaultPaceForGoal, calculateWeightLossPlan } from '../../utils/weightLossEngine';
 import { triggerHaptic } from '../../utils/haptics';
 import { useBackClose } from '../../utils/backStack';
 import PaceStepper from '../PaceStepper';
 import Shell, { primaryBtn } from './Shell';
 import OptionList from './OptionList';
 import { AgeWheel, HeightTape, WeightDial, TargetTrack } from './Controls';
-import { GoalChart, Plate, Pulse, PaceCurve } from './Visuals';
+import { GoalChart, Glasses, Plate, Pulse, PaceCurve } from './Visuals';
 
 const GOAL_MORE = {
   lose_fat: 'You eat a little under what you burn.',
@@ -31,28 +31,31 @@ const slide = {
 };
 
 /** One question per screen. `v` holds the answers and `set(patch)` changes them. */
-export default function Questions({ v, set, onBack, onDone, startAtEnd = false }) {
-  const ids = ['goal', 'diet', 'you', 'activity', ...(v.goalType === 'maintain' ? [] : ['pace'])];
-  const [index, setIndex] = useState(() => (startAtEnd ? ids.length - 1 : 0));
+export default function Questions({ v, set, onBack, onDone, seen, markSeen, startAt = null, onStep }) {
+  const plan = calculateWeightLossPlan(v);
+  // also true when the plan holds the weight for someone: pregnant, breastfeeding, or already underweight
+  const maintain = plan.goalType === 'maintain';
+  const ids = ['goal', 'diet', 'you', ...(v.gender === 'female' ? ['stage'] : []), 'activity', 'water', ...(maintain ? [] : ['pace'])];
+  const [index, setIndex] = useState(() => (startAt === 'last' ? ids.length - 1 : Math.max(0, ids.indexOf(startAt))));
   const [direction, setDirection] = useState(1);
   const [measure, setMeasure] = useState('age');
   const i = Math.min(index, ids.length - 1);
   const id = ids[i];
-  const maintain = v.goalType === 'maintain';
 
   const back = () => {
     if (i === 0) { onBack?.(); return; }
     setDirection(-1);
     setIndex(i - 1);
   };
+  useEffect(() => { onStep?.(id); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   const next = () => {
     triggerHaptic('light');
+    // every measure gets looked at once, so nobody ends up with a plan for a made-up height or weight
+    if (id === 'you' && unseen) { openMeasure(unseen.key); return; }
     if (i >= ids.length - 1) { onDone(); return; }
-    // the target weight starts on the side the goal asks for
-    if (ids[i + 1] === 'you' && !maintain) {
-      const losing = v.goalType === 'lose_fat';
-      const current = Number(v.currentWeightKg);
-      if (losing ? v.targetWeightKg >= current : v.targetWeightKg <= current) set({ targetWeightKg: losing ? current - 5 : current + 5 });
+    if (ids[i + 1] === 'pace' && !seen.pace) {
+      markSeen('pace');
+      if (plan.paceExceedsSafe) set({ weeklyPaceKg: plan.safeMaxPaceKg });
     }
     setDirection(1);
     setIndex(i + 1);
@@ -64,8 +67,10 @@ export default function Questions({ v, set, onBack, onDone, startAtEnd = false }
   const current = Number(v.currentWeightKg);
   const target = Number(v.targetWeightKg);
   const difference = Math.round(Math.abs(current - target) * 10) / 10;
-  const wrongWay = !maintain && (v.goalType === 'lose_fat' ? target >= current : target <= current);
-  const plan = calculateWeightLossPlan({ ...v, targetWeightKg: maintain ? current : target });
+  const losing = v.goalType === 'lose_fat';
+  const wrongWay = !maintain && (losing ? target >= current : target <= current);
+  const lowest = lowestHealthyWeight(v.heightCm);
+  const tooLow = !maintain && losing && target < lowest;
 
   const measures = [
     { key: 'age', label: 'Age', unit: 'yrs', value: v.age },
@@ -80,6 +85,23 @@ export default function Questions({ v, set, onBack, onDone, startAtEnd = false }
     target: <TargetTrack value={v.targetWeightKg} current={current} heightCm={v.heightCm} onChange={(targetWeightKg) => set({ targetWeightKg })} />,
   };
   const shown = measures.some((m) => m.key === measure) ? measure : 'age';
+  const openMeasure = (key) => {
+    // the target starts on the side the goal asks for, a few kilos away
+    if (key === 'target' && !seen.target) set({ targetWeightKg: losing ? Math.max(Math.min(lowest, current - 0.5), current - 5) : current + 5 });
+    setMeasure(key);
+    markSeen(key);
+  };
+  const unseen = measures.find((m) => !seen[m.key] && m.key !== shown);
+  useEffect(() => { if (id === 'you') markSeen(shown); }, [id, shown]); // eslint-disable-line react-hooks/exhaustive-deps
+  // what still needs an answer before moving on, in words the button can show
+  const missing = {
+    goal: !v.goalType && 'Choose one to continue',
+    diet: !v.dietPreference && 'Choose one to continue',
+    you: !v.gender ? 'Choose male or female' : !unseen && (wrongWay || tooLow) && 'Check your target weight',
+    stage: !v.lifeStage && 'Choose one to continue',
+    activity: !v.activityLevel && 'Choose one to continue',
+    water: !v.climate && 'Choose one to continue',
+  }[id];
 
   const paces = getPacesForGoal(v.goalType);
   const weeksAt = (rate) => Math.max(1, Math.round(difference / (rate || 0.5)));
@@ -117,11 +139,11 @@ export default function Questions({ v, set, onBack, onDone, startAtEnd = false }
           {measures.map((m) => {
             const on = m.key === shown;
             return (
-              <button key={m.key} type="button" aria-pressed={on} onClick={() => { setMeasure(m.key); triggerHaptic('light'); }}
+              <button key={m.key} type="button" aria-pressed={on} onClick={() => { openMeasure(m.key); triggerHaptic('light'); }}
                 className={`relative rounded-[18px] px-3.5 py-2.5 text-left cursor-pointer border ${on ? 'border-transparent' : 'border-white/[0.08] bg-white/[0.03]'}`}>
                 {on && <motion.span layoutId="measure-on" transition={{ type: 'spring', stiffness: 420, damping: 36 }} className="absolute inset-0 rounded-[18px] border border-violet-400/70 bg-violet-500/15" />}
                 <span className="relative block text-[10px] font-semibold uppercase tracking-[0.13em] text-zinc-500">{m.label}</span>
-                <span className="relative block mt-0.5 font-display text-[21px] leading-tight font-bold text-white tabular-nums">{m.value}<span className="ml-1 text-[11px] font-medium text-zinc-500">{m.unit}</span></span>
+                <span className="relative block mt-0.5 font-display text-[21px] leading-tight font-bold text-white tabular-nums">{seen[m.key] || on ? <>{m.value}<span className="ml-1 text-[11px] font-medium text-zinc-500">{m.unit}</span></> : <span className="text-[14px] font-semibold text-violet-300">Set</span>}</span>
               </button>
             );
           })}
@@ -133,16 +155,28 @@ export default function Questions({ v, set, onBack, onDone, startAtEnd = false }
             </motion.div>
           </AnimatePresence>
         </div>
-        <p className={`text-center text-[12.5px] font-medium ${wrongWay ? 'text-amber-300' : 'text-zinc-400'}`}>
-          {wrongWay
-            ? `Set a target ${v.goalType === 'lose_fat' ? 'below' : 'above'} your current weight`
+        <p className={`min-h-[19px] text-center text-[12.5px] font-medium ${!unseen && (wrongWay || tooLow) ? 'text-amber-300' : 'text-zinc-400'}`}>
+          {unseen ? '' : wrongWay
+            ? `Set a target ${losing ? 'below' : 'above'} your current weight`
+            : tooLow ? `The healthy range for your height starts at ${lowest} kg`
+            : maintain && losing ? 'You are already light for your height, so your plan will hold your weight.'
             : <>BMI now {plan.progress.bmi}{!maintain && <> · <span className="text-white font-semibold tabular-nums">{difference} kg</span> to {v.goalType === 'lose_fat' ? 'lose' : 'gain'}</>}</>}
         </p>
       </>
     )],
+    stage: ['Are you pregnant or breastfeeding?', 'It changes how much food and water you need.', (
+      <OptionList selected={v.lifeStage} onSelect={(key) => pick({ lifeStage: key })} options={LIFE_STAGES} />
+    )],
+    water: ['How warm are your days?', 'Heat changes how much you need to drink.', (
+      <>
+        <Glasses ml={v.climate ? plan.waterSuggestedMl : null} />
+        <OptionList selected={v.climate} onSelect={(key) => pick({ climate: key })} options={CLIMATES} />
+        <p className="text-center text-[12px] leading-snug text-zinc-400">This is for drinking, on top of the water in your food. If a doctor has limited your fluids, set your own goal in Settings.</p>
+      </>
+    )],
     activity: ['How active is a normal week?', 'An honest guess is best. A connected watch adds detail later.', (
       <>
-        <Pulse level={Math.max(0, ACTIVITY_LEVELS.findIndex((a) => a.key === v.activityLevel))} maintenance={plan.tdee} />
+        <Pulse level={Math.max(0, ACTIVITY_LEVELS.findIndex((a) => a.key === v.activityLevel))} maintenance={v.activityLevel ? plan.tdee : null} />
         <OptionList compact selected={v.activityLevel} onSelect={(key) => pick({ activityLevel: key })}
           options={ACTIVITY_LEVELS.map((a) => ({ key: a.key, label: a.label, desc: a.desc }))} />
       </>
@@ -163,7 +197,11 @@ export default function Questions({ v, set, onBack, onDone, startAtEnd = false }
             );
           })}
         </div>
-        <p className="min-h-[18px] text-center text-[12px] text-zinc-400">{chosen?.desc || 'Your own pace'}</p>
+        {plan.paceExceedsSafe ? (
+          <button type="button" onClick={() => pick({ weeklyPaceKg: plan.safeMaxPaceKg })} className="w-full text-center text-[12px] leading-snug text-amber-300 cursor-pointer">
+            This may cost you some muscle. <span className="font-semibold underline underline-offset-2">Use {plan.safeMaxPaceKg} kg a week</span>
+          </button>
+        ) : <p className="min-h-[18px] text-center text-[12px] text-zinc-400">{chosen?.desc || 'Your own pace'}</p>}
         <PaceStepper goalType={v.goalType} value={v.weeklyPaceKg} onChange={(weeklyPaceKg) => set({ weeklyPaceKg })} presets={paces} />
       </>
     )],
@@ -185,8 +223,9 @@ export default function Questions({ v, set, onBack, onDone, startAtEnd = false }
         </div>
       )}
       footer={(
-        <button type="button" className={primaryBtn} onClick={next} disabled={id === 'you' && wrongWay}>
-          {i === ids.length - 1 ? 'Reveal my plan' : 'Continue'} <ChevronRight size={18} />
+        <button type="button" className={primaryBtn} onClick={next} disabled={Boolean(missing)}>
+          {missing || (id === 'you' && unseen ? `Next: ${unseen.label.toLowerCase()}` : i === ids.length - 1 ? 'Reveal my plan' : 'Continue')}
+          {!missing && <ChevronRight size={18} />}
         </button>
       )}
     >

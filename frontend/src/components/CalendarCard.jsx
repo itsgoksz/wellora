@@ -2,7 +2,6 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, RotateCcw } from 'lucide-react';
 import { triggerHaptic } from '../utils/haptics';
-import { playClickSound } from '../utils/audio';
 import { getOfflineMeals, getOfflineWater } from '../utils/offlineStore';
 import { useBackClose } from '../utils/backStack';
 
@@ -158,7 +157,6 @@ export default function CalendarCard({
 
   const toggleExpand = () => {
     triggerHaptic('light');
-    playClickSound();
     if (!isExpanded) {
       const [y, m] = selectedDate.split('-').map(Number);
       setViewDate({ year: y, month: m - 1 });
@@ -194,7 +192,6 @@ export default function CalendarCard({
   const shiftMonth = (delta) => {
     if (delta > 0 && !canGoNextMonth) return;
     triggerHaptic('light');
-    playClickSound();
     setSlideDir(delta);
     setViewDate((prev) => {
       let nextMonth = prev.month + delta;
@@ -212,7 +209,6 @@ export default function CalendarCard({
 
   const shiftYear = (delta) => {
     triggerHaptic('light');
-    playClickSound();
     setViewDate((prev) => {
       const year = Math.min(todayYear, prev.year + delta);
       return { year, month: year === todayYear ? Math.min(prev.month, todayMonth) : prev.month };
@@ -222,7 +218,6 @@ export default function CalendarCard({
   const handleJumpToday = (e) => {
     e.stopPropagation();
     triggerHaptic('light');
-    playClickSound();
     onSelectDate(todayStr);
     setWeekOffset(0);
     const [y, m] = todayStr.split('-').map(Number);
@@ -295,7 +290,6 @@ export default function CalendarCard({
                 toggleExpand();
               } else {
                 triggerHaptic('light');
-                playClickSound();
                 setShowYearMonthPicker((prev) => !prev);
               }
             }}
@@ -499,7 +493,6 @@ export default function CalendarCard({
                     disabled={viewDate.year === todayYear && idx > todayMonth}
                     onClick={() => {
                       triggerHaptic('light');
-                      playClickSound();
                       setViewDate((prev) => ({ ...prev, month: idx }));
                       setShowYearMonthPicker(false);
                     }}
@@ -551,7 +544,6 @@ export default function CalendarCard({
                     onClick={(e) => {
                       e.stopPropagation();
                       triggerHaptic('light');
-                      playClickSound();
                       onSelectDate(cell.dateStr);
                       setIsExpanded(false);
                     }}

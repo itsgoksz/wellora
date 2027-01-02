@@ -21,14 +21,14 @@ export function getCorrection(name) {
 export function correctOfflineItem(item) {
   const c = item && getCorrection(item.n || item.name);
   if (!c) return item;
-  return { ...item, cal: c.calories, p: c.protein, c: c.carbs, f: c.fats, fb: c.fibre ?? item.fb, ...(c.unit ? { u: c.unit, unit: c.unit } : {}), per100: undefined, portions: undefined, corrected: true };
+  return { ...item, cal: c.calories, p: c.protein, c: c.carbs, f: c.fats, fb: c.fibre ?? item.fb, ...(c.unit && c.unit !== item.u ? { u: c.unit, unit: c.unit, g: undefined } : {}), per100: undefined, portions: undefined, corrected: true };
 }
 
 /** Applies a saved correction to a search result ({food_name,calories,protein,carbs,fats,...}). */
 export function correctSearchItem(item) {
   const c = item && getCorrection(item.food_name);
   if (!c) return item;
-  return { ...item, calories: c.calories, protein: c.protein, carbs: c.carbs, fats: c.fats, fibre: c.fibre ?? item.fibre, ...(c.unit ? { serving_unit: c.unit } : {}), per100: undefined, portions: undefined, est: false, corrected: true };
+  return { ...item, calories: c.calories, protein: c.protein, carbs: c.carbs, fats: c.fats, fibre: c.fibre ?? item.fibre, ...(c.unit && c.unit !== item.serving_unit ? { serving_unit: c.unit, servingG: undefined } : {}), per100: undefined, portions: undefined, est: false, corrected: true };
 }
 
 /**

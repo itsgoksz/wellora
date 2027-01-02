@@ -1,5 +1,5 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
-import { subscribeTilt, subscribeWalking } from '../utils/tilt';
+import React, { useEffect, useId, useState } from 'react';
+import { usePauseOffscreen } from '../utils/usePauseOffscreen';
 import { motion } from 'framer-motion';
 import MacroSheet from './MacroSheet';
 import { triggerHaptic } from '../utils/haptics';
@@ -14,6 +14,21 @@ function wave(amp) {
   return `${d}V260H0Z`;
 }
 
+// Bubbles rise inside the legs and belly: x, y and radius in the figure's own units.
+const BUBBLES = [[42.6, 194, 0.9], [57.2, 178, 1.4], [43.4, 160, 1.9], [56.6, 142, 0.9], [41.8, 196, 1.4], [58, 176, 1.9], [44, 158, 0.9], [55.6, 144, 1.4]];
+
+// Only transform and opacity of the small layers loop forever, which the phone's graphics chip does without repainting.
+const MOTION_CSS = `
+.ct-bubble{position:absolute;border-radius:50%;background:#fff4dc;opacity:0;will-change:transform,opacity;animation:ctRise 4.5s ease-in infinite}
+@keyframes ctRise{0%{transform:translateY(0);opacity:0}20%{opacity:.8}100%{transform:translateY(var(--ct-rise));opacity:0}}
+.ct-heart{position:absolute;overflow:visible;will-change:transform;transition:opacity .5s;animation:ctBeat 1.05s ease-in-out infinite}
+@keyframes ctBeat{0%,55%,100%{transform:scale(1)}12%{transform:scale(1.16)}24%{transform:scale(1.02)}36%{transform:scale(1.11)}}
+.ct-sway{animation:ctSway 2.4s ease-out}.ct-sway-back{animation:ctSway 2.4s ease-out reverse}
+@keyframes ctSway{from{transform:translateX(0)}to{transform:translateX(-40px)}}
+.ct-selring{animation:ctSel 1.6s ease-in-out 2}
+@keyframes ctSel{0%,100%{opacity:1}50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.ct-bubble,.ct-heart,.ct-sway,.ct-sway-back,.ct-selring{animation:none}}`;
+
 /** Calorie budget as a body-shaped fuel tank: the figure fills as you eat; past budget it runs ember-red. */
 export default function CalorieDial({ eaten, goal, burn = 0, credit = 0, count, period, pace, deficit, deltaLabel, goalKg, onOpenPlan, protein = 0, carbs = 0, fats = 0, proteinGoal = 0, carbsGoal = 0, fatsGoal = 0, steps = 0, meals = [], figureOnly = false }) {
   const uid = useId().replace(/:/g, '');
@@ -25,34 +40,7 @@ export default function CalorieDial({ eaten, goal, burn = 0, credit = 0, count, 
   const [on, setOn] = useState(false);
   useEffect(() => { const id = requestAnimationFrame(() => setOn(true)); return () => cancelAnimationFrame(id); }, []);
 
-  // Walking: only while the phone's own motion sensor sees a steady walking rhythm with the app open.
-  // (A step count that rises after a watch sync says nothing about what you are doing right now.)
-  const [walking, setSensorWalk] = useState(false);
-  useEffect(() => (figureOnly ? undefined : subscribeWalking(setSensorWalk)), [figureOnly]);
-
-  // Tilt parallax: the figure turns a few degrees and its layers slide at different depths.
-  const svgRef = useRef(null);
-  const layers = useRef({});
-  useEffect(() => {
-    if (figureOnly) return undefined;
-    let cx = 0; let cy = 0; let tx = 0; let ty = 0; let raf = 0;
-    const apply = () => {
-      const el = svgRef.current; if (!el) return;
-      el.style.transform = `perspective(620px) rotateY(${(cx * 11).toFixed(2)}deg) rotateX(${(-cy * 8).toFixed(2)}deg)`;
-      const L = layers.current;
-      if (L.aura) L.aura.style.transform = `translate(${(-cx * 7).toFixed(2)}px, ${(-cy * 5).toFixed(2)}px)`;
-      if (L.ruler) L.ruler.style.transform = `translate(${(cx * 2.5).toFixed(2)}px, ${(cy * 2).toFixed(2)}px)`;
-      if (L.spec) L.spec.style.transform = `translate(${(cx * 5).toFixed(2)}px, ${(cy * 3).toFixed(2)}px)`;
-      if (L.organs2) L.organs2.style.transform = `translate(${(-cx * 2).toFixed(2)}px, ${(-cy * 1.5).toFixed(2)}px)`;
-      if (L.organs) L.organs.style.transform = `translate(${(-cx * 2).toFixed(2)}px, ${(-cy * 1.5).toFixed(2)}px)`;
-    };
-    const step = () => {
-      cx += (tx - cx) * 0.1; cy += (ty - cy) * 0.1; apply();
-      raf = (Math.abs(tx - cx) > 0.002 || Math.abs(ty - cy) > 0.002) ? requestAnimationFrame(step) : 0;
-    };
-    const unsub = subscribeTilt((st) => { tx = st.x; ty = st.y; if (!raf) raf = requestAnimationFrame(step); });
-    return () => { unsub(); cancelAnimationFrame(raf); };
-  }, [figureOnly]);
+  const figureRef = usePauseOffscreen();
 
   // Tap an organ (or a macro) to see what it stands for and which meals fed it.
   const [sel, setSel] = useState(null);
@@ -82,10 +70,10 @@ export default function CalorieDial({ eaten, goal, burn = 0, credit = 0, count, 
       <path d="M40.6 11.6Q37.6 11.8 38 15.6Q38.4 19 41.2 19.2Z" {...extra} />
       <path d="M59.4 11.6Q62.4 11.8 62 15.6Q61.6 19 58.8 19.2Z" {...extra} />
       <path d={TORSO} {...extra} />
-      <path d={ARM} className="ct-arB" {...extra} />
-      <path d={mirrorD(ARM)} className="ct-arA" {...extra} />
-      <path d={LEG} className="ct-lgA" {...extra} />
-      <path d={mirrorD(LEG)} className="ct-lgB" {...extra} />
+      <path d={ARM} {...extra} />
+      <path d={mirrorD(ARM)} {...extra} />
+      <path d={LEG} {...extra} />
+      <path d={mirrorD(LEG)} {...extra} />
     </>
   );
 
@@ -102,9 +90,17 @@ export default function CalorieDial({ eaten, goal, burn = 0, credit = 0, count, 
   const MACRO = { protein: { color: '#8750f2' }, carbs: { color: '#e8783a' }, fat: { color: '#b41f45' } };
   const totals = { protein: { v: protein, g: proteinGoal }, carbs: { v: carbs, g: carbsGoal }, fat: { v: fats, g: fatsGoal } };
 
+  // Where the moving parts sit, as a share of the figure's box. They are separate little layers over a still drawing:
+  // moving anything inside the drawing makes the phone repaint all of it on every frame.
+  const BOX = figureOnly ? [28, -2, 104, 218] : [0, 0, 136, 214];
+  const unit = (figureOnly ? 145 : 136) / BOX[2];
+  const at = (x, y) => ({ left: `${((x + 30 - BOX[0]) / BOX[2]) * 100}%`, top: `${((y - BOX[1]) / BOX[3]) * 100}%` });
+  const settle = Math.round(frac * 100); // the surface rocks for a moment when the level changes, then rests
+
   const figure = (
-        <svg ref={svgRef} viewBox={figureOnly ? '28 -2 104 218' : '0 0 136 214'} className={`${figureOnly ? 'w-[145px] h-[304px]' : 'w-[136px] h-[215px]'} shrink-0 overflow-visible ${walking ? 'ct-walk' : ''}`} style={{ willChange: 'transform' }}>
-          <style>{`@keyframes ctA{to{transform:translateX(-40px)}}@keyframes ctB{to{transform:translateX(40px)}}@keyframes ctS{0%{transform:translateY(0);opacity:0}20%{opacity:.8}100%{transform:translateY(-80px);opacity:0}}@keyframes ctCore{0%,100%{transform:scale(.92);opacity:.75}50%{transform:scale(1.08);opacity:1}}@keyframes ctPing{0%{transform:scale(.3);opacity:.7}100%{transform:scale(2.6);opacity:0}}@keyframes ctNode{0%,100%{opacity:.35}50%{opacity:1}}@keyframes ctAura{0%,100%{opacity:.8}50%{opacity:1}}.ct-core{transform-box:fill-box;transform-origin:center;animation:ctCore 3.2s ease-in-out infinite}.ct-ping{transform-box:fill-box;transform-origin:center;animation:ctPing 3.2s ease-out infinite}.ct-node{animation:ctNode 3.6s ease-in-out infinite}.ct-aura{animation:ctAura 6s ease-in-out infinite}.ct-walk .ct-lgA,.ct-walk .ct-arA{animation:ctStep 1.1s ease-in-out infinite}.ct-walk .ct-lgB,.ct-walk .ct-arB{animation:ctStep 1.1s ease-in-out -0.55s infinite}.ct-lgA{transform-origin:41.5px 106px}.ct-lgB{transform-origin:58.5px 106px}.ct-arB{transform-origin:28px 42px}.ct-arA{transform-origin:72px 42px}@keyframes ctStep{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-3px) scaleY(.95)}}.ct-walk .ct-bodyg{animation:ctBob 1.1s ease-in-out infinite}.ct-bodyg{transform-origin:80px 110px}@keyframes ctBob{0%,100%{transform:translateY(0) rotate(-.9deg)}25%,75%{transform:translateY(-1.5px) rotate(0)}50%{transform:translateY(0) rotate(.9deg)}}@keyframes ctBeat{0%,100%{transform:scale(1)}12%{transform:scale(1.16)}24%{transform:scale(1.02)}36%{transform:scale(1.11)}55%{transform:scale(1)}}@keyframes ctBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}.ct-heart{transform-box:fill-box;transform-origin:center;animation:ctBeat 1.05s ease-in-out infinite}.ct-lung{transform-box:fill-box;transform-origin:center;animation:ctBreath 4.6s ease-in-out infinite}.ct-flow{stroke-dasharray:1.4 5;animation:ctFlow 2.4s linear infinite}@keyframes ctFlow{to{stroke-dashoffset:-19.2}}.ct-selring{animation:ctSel 1.6s ease-in-out infinite}@keyframes ctSel{0%,100%{opacity:.5}50%{opacity:1}}.ct-spark{animation:ctS 4.5s ease-in infinite;opacity:0}@media (prefers-reduced-motion:reduce){.ct-spark,.ct-core,.ct-ping,.ct-node,.ct-aura,.ct-heart,.ct-lung,.ct-selring,.ct-flow,.ct-lgA,.ct-lgB,.ct-arA,.ct-arB,.ct-bodyg{animation:none!important}}`}</style>
+      <div ref={figureRef} className={`relative shrink-0 ${figureOnly ? 'w-[145px] h-[304px]' : 'w-[136px] h-[215px]'}`}>
+        <style>{MOTION_CSS}</style>
+        <svg viewBox={BOX.join(' ')} className="absolute inset-0 w-full h-full overflow-visible">
           <defs>
             <clipPath id={`b${uid}`}>{shapes()}</clipPath>
             <linearGradient id={`f${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c0} /><stop offset="1" stopColor={c1} /></linearGradient>
@@ -120,10 +116,10 @@ export default function CalorieDial({ eaten, goal, burn = 0, credit = 0, count, 
             <filter id={`n${uid}`} x="-30%" y="-10%" width="160%" height="120%"><feGaussianBlur stdDeviation="2.2" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
           </defs>
           {/* aura */}
-          <g ref={(n) => { layers.current.aura = n; }}><g className="ct-aura"><ellipse cx="80" cy="104" rx="52" ry="108" fill={`url(#h${uid})`} opacity={0.16 + frac * 0.24} style={{ transition: 'opacity 1.2s' }} /></g></g>
+          <g><g><ellipse cx="80" cy="104" rx="52" ry="108" fill={`url(#h${uid})`} opacity={0.16 + frac * 0.24} style={{ transition: 'opacity 1.2s' }} /></g></g>
           <ellipse cx="80" cy="209" rx="40" ry="5" fill={`url(#h${uid})`} opacity={0.3 + frac * 0.7} style={{ transition: 'opacity 1.2s' }} />
           {/* fuel gauge ruler, E to F */}
-          {!figureOnly && <g ref={(n) => { layers.current.ruler = n; }}>
+          {!figureOnly && <g>
           {Array.from({ length: 21 }).map((_, i) => {
             const y = 206 - i * 10;
             const big = i % 5 === 0;
@@ -136,24 +132,21 @@ export default function CalorieDial({ eaten, goal, burn = 0, credit = 0, count, 
             );
           })}
           </g>}
-          <g className="ct-bodyg"><g transform="translate(30 0)">
+          <g><g transform="translate(30 0)">
             <g fill={`rgba(${W},0.05)`} stroke={c0} strokeOpacity="0.5" strokeWidth="1.3" filter={figureOnly ? undefined : `url(#n${uid})`}>{shapes()}</g>
             <g fill={`url(#p${uid})`}>{shapes()}</g>
             <g fill="#150f1d" opacity="0.85">{shapes()}</g>
             <g clipPath={`url(#b${uid})`}>
               <g style={{ transform: `translateY(${level}px)`, transition: 'transform 1.6s cubic-bezier(.16,1,.3,1)', opacity: 0.62 }}>
-                <g transform="translate(-40 0)"><path d={wave(2.6)} fill="#ffe2b0" opacity=".3" style={{ animation: 'ctB 4.2s linear infinite' }} /></g>
-                <path d={wave(2.2)} fill={`url(#f${uid})`} style={{ animation: 'ctA 3.2s linear infinite' }} />
+                <g transform="translate(-40 0)"><path d={wave(2.6)} fill="#ffe2b0" opacity=".3" key={`b${settle}`} className="ct-sway-back" /></g>
+                <path d={wave(2.2)} fill={`url(#f${uid})`} key={`a${settle}`} className="ct-sway" />
               </g>
-              {[38, 46, 54, 62, 44, 56, 41, 59].map((x, i) => (
-                <circle key={i} className="ct-spark" cx={x} cy={196 - (i % 4) * 18} r={0.9 + (i % 3) * 0.5} fill="#fff4dc" style={{ animationDelay: `${i * 0.7}s` }} />
-              ))}
               <ellipse cx="50" cy="72" rx="15" ry="22" fill={`url(#k${uid})`} opacity={0.15 + frac * 0.7} />
-              <circle className="ct-core" cx="57.2" cy="58.6" r="4.2" fill={`url(#k${uid})`} />
+              <circle cx="57.2" cy="58.6" r="4.2" fill={`url(#k${uid})`} />
               <rect x="0" y="0" width="100" height="210" fill={`url(#s${uid})`} />
             </g>
             {/* metabolic organs: each lights up with the macro it stands for (protein: muscle, carbs: brain + gut, fats: heart) */}
-            <g ref={(n) => { layers.current.organs = n; }} clipPath={`url(#b${uid})`} stroke="rgba(10,6,18,0.5)" strokeWidth="0.5">
+            <g clipPath={`url(#b${uid})`} stroke="rgba(10,6,18,0.5)" strokeWidth="0.5">
               <g style={{ opacity: dim('carbs', 0.14 + 0.86 * Math.min(1, pC)), transition: 'opacity .5s' }}>
                 <ellipse cx="50" cy="12.5" rx="7.6" ry="6" fill="#e8783a" />
                 <path d="M42 80Q41 91 47 97Q50 99.4 53 97Q59 91 58 80Q50 75.5 42 80Z" fill="#e8783a" />
@@ -170,7 +163,6 @@ export default function CalorieDial({ eaten, goal, burn = 0, credit = 0, count, 
                 ))}
               </g>
               <g style={{ opacity: dim('fat', 0.14 + 0.86 * Math.min(1, pF)), transition: 'opacity .5s' }}>
-                <path className="ct-heart" d="M54.6 58.4C52.4 55.8 56 52.8 57.6 55.2C59.4 52.8 63.4 55.8 60.8 58.8L57.6 63.4Z" fill="#b41f45" />
                 {/* liver */}
                 <path d="M36 67Q43 63.6 49.6 66L49 76Q43 79 37.6 75.6Q35.4 71.4 36 67Z" fill="#b41f45" fillOpacity="0.85" />
                 {/* visceral fat around the waist */}
@@ -189,8 +181,8 @@ export default function CalorieDial({ eaten, goal, burn = 0, credit = 0, count, 
                 </g>
               </g>
               <g fill="#9fd8ff" opacity="0.16">
-                <path className="ct-lung" d="M44.6 45Q38.4 47 38 58Q38 66 43.4 66Q47.4 64 47.8 54Q47.8 47.4 44.6 45Z" />
-                <path className="ct-lung" style={{ animationDelay: '-.3s' }} d="M55.4 45Q61.6 47 62 58Q62 66 56.6 66Q52.6 64 52.2 54Q52.2 47.4 55.4 45Z" />
+                <path d="M44.6 45Q38.4 47 38 58Q38 66 43.4 66Q47.4 64 47.8 54Q47.8 47.4 44.6 45Z" />
+                <path d="M55.4 45Q61.6 47 62 58Q62 66 56.6 66Q52.6 64 52.2 54Q52.2 47.4 55.4 45Z" />
               </g>
             </g>
             {/* anatomy detail: skeleton, blood flow, airways, kidneys, muscle fibres */}
@@ -256,10 +248,10 @@ export default function CalorieDial({ eaten, goal, burn = 0, credit = 0, count, 
                 <path d="M36.6 163Q37.6 176 36.8 190" strokeOpacity="0.28" />
                 <path d="M38.6 199.6Q42.6 201.6 46.6 199.6" strokeOpacity="0.4" />
                 <g fill={`rgba(${W},0.4)`} stroke={`rgba(${W},0.22)`} strokeWidth="0.5">
-                  <circle className="ct-node" cx="30.4" cy="41" r="0.9" /><circle cx="22.4" cy="74" r="0.9" /><circle cx="42.8" cy="157.6" r="0.9" /><circle cx="39.4" cy="107" r="0.9" />
+                  <circle cx="30.4" cy="41" r="0.9" /><circle cx="22.4" cy="74" r="0.9" /><circle cx="42.8" cy="157.6" r="0.9" /><circle cx="39.4" cy="107" r="0.9" />
                   <circle cx="30.4" cy="41" r="2.4" fill="none" /><circle cx="22.4" cy="74" r="2.4" fill="none" /><circle cx="42.8" cy="157.6" r="2.4" fill="none" /><circle cx="39.4" cy="107" r="2.4" fill="none" />
-                  <circle className="ct-node" cx="19.6" cy="98.6" r="0.8" style={{ animationDelay: '-1.2s' }} /><circle cx="19.6" cy="98.6" r="2.1" fill="none" />
-                  <circle className="ct-node" cx="42.6" cy="200.4" r="0.8" style={{ animationDelay: '-2.4s' }} /><circle cx="42.6" cy="200.4" r="2.1" fill="none" />
+                  <circle cx="19.6" cy="98.6" r="0.8" /><circle cx="19.6" cy="98.6" r="2.1" fill="none" />
+                  <circle cx="42.6" cy="200.4" r="0.8" /><circle cx="42.6" cy="200.4" r="2.1" fill="none" />
                 </g>
               </g>
             ))}
@@ -268,13 +260,13 @@ export default function CalorieDial({ eaten, goal, burn = 0, credit = 0, count, 
             {/* glass edge + highlights */}
             <g fill={`url(#v${uid})`}>{shapes()}</g>
             <g fill={`url(#g${uid})`} stroke={`url(#r${uid})`} strokeWidth="1.1">{shapes()}</g>
-            <g ref={(n) => { layers.current.spec = n; }}><g fill="none" stroke={WH} strokeLinecap="round">
+            <g><g fill="none" stroke={WH} strokeLinecap="round">
               <path d="M36 41Q32.6 48 32.4 66" strokeOpacity="0.26" strokeWidth="2.2" />
               <path d="M38 120Q36.8 150 38.6 176" strokeOpacity="0.2" strokeWidth="2" />
               <path d="M23.6 52L21.6 72" strokeOpacity="0.18" strokeWidth="1.6" />
               <path d="M44.6 10Q46.4 6.6 50 6.2" strokeOpacity="0.32" strokeWidth="1.6" />
             </g></g>
-            <g ref={(n) => { layers.current.organs2 = n; }}>
+            <g>
               {sel && <g key={sel} fill="none" stroke={MACRO[sel].color} strokeWidth="1.2" className="ct-selring" style={{ pointerEvents: 'none', filter: `drop-shadow(0 0 2.5px ${MACRO[sel].color})` }}>{organEls(sel)}</g>}
               {['protein', 'carbs', 'fat'].map((k) => (
                 <g key={k} fill="transparent" stroke="transparent" strokeWidth="3.5" style={{ pointerEvents: 'all', cursor: 'pointer' }} onClick={() => pick(k)}>{organEls(k)}</g>
@@ -283,6 +275,15 @@ export default function CalorieDial({ eaten, goal, burn = 0, credit = 0, count, 
           </g></g>
           {!figureOnly && on && frac > 0 && <g style={{ transition: 'transform 1.6s cubic-bezier(.16,1,.3,1)', transform: `translateY(${level}px)` }}><path d="M20 0l7 -3.5v7Z" fill={c0} /><line x1="27" x2="112" y1="0" y2="0" stroke={c0} strokeOpacity="0.4" strokeDasharray="1.5 3" strokeWidth="0.8" /><rect x="112" y="-6" width="24" height="12" rx="6" fill="#120d1b" stroke={c0} strokeOpacity="0.6" strokeWidth="0.8" /><text x="124" y="2.6" textAnchor="middle" fontSize="6.8" fontWeight="700" fill={c0} className="tabular-nums">{Math.round(frac * 100)}%</text></g>}
         </svg>
+        <div className="absolute inset-0 pointer-events-none" aria-hidden="true" style={{ '--ct-rise': `${-80 * unit}px` }}>
+          {BUBBLES.map(([x, y, rad], i) => (
+            <i key={i} className="ct-bubble" style={{ ...at(x, y), width: rad * 2 * unit, height: rad * 2 * unit, margin: -rad * unit, animationDelay: `${i * 0.7}s` }} />
+          ))}
+          <svg className="ct-heart" viewBox="52.6 53.8 10 10" style={{ ...at(52.6, 53.8), width: 10 * unit, height: 10 * unit, opacity: dim('fat', 0.14 + 0.86 * Math.min(1, pF)) }}>
+            <path d="M54.6 58.4C52.4 55.8 56 52.8 57.6 55.2C59.4 52.8 63.4 55.8 60.8 58.8L57.6 63.4Z" fill="#b41f45" stroke="rgba(10,6,18,0.5)" strokeWidth="0.5" />
+          </svg>
+        </div>
+      </div>
   );
   if (figureOnly) return figure;
 
@@ -324,7 +325,7 @@ export default function CalorieDial({ eaten, goal, burn = 0, credit = 0, count, 
             ))}
           </div>
           {!hinted && <p className="mt-2.5 text-[11px] text-violet-300/70">Tap an organ to see what fed it</p>}
-          {steps > 0 && <p className="mt-2.5 text-[11px] text-zinc-500 tabular-nums flex items-center gap-1.5"><span className={`inline-block w-1.5 h-1.5 rounded-full ${walking ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-600'}`} />{f(steps)} steps{walking ? ' · on the move' : ''}</p>}
+          {steps > 0 && <p className="mt-2.5 text-[11px] text-zinc-500 tabular-nums flex items-center gap-1.5"><span className="inline-block w-1.5 h-1.5 rounded-full bg-zinc-600" />{f(steps)} steps</p>}
         </div>
       </div>
 

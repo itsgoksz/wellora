@@ -60,7 +60,6 @@ import {
 } from '../utils/offlineStore';
 import { getSavedWeightProfile, logWeightEntry, activeBurnCredit } from '../utils/weightLossEngine';
 import { triggerHaptic } from '../utils/haptics';
-import { playClickSound, playCelebrationChime, playWaterDropSound } from '../utils/audio';
 import { saveBodyWeightToHealthKit } from '../utils/useAppleHealth';
 import { IconCuteBot } from '../components/Icons';
 
@@ -223,7 +222,6 @@ export default function Chat() {
 
   const startPlateScan = (file) => {
     triggerHaptic('medium');
-    playClickSound();
 
     const reader = new FileReader();
     reader.onload = async (event) => {
@@ -255,7 +253,6 @@ export default function Chat() {
       }
 
       triggerHaptic('success');
-      playClickSound();
       addMessage({
         id: 'msg_' + (Date.now() + 1),
         sender: 'ai',
@@ -366,7 +363,6 @@ export default function Chat() {
   // Log from typeahead chip directly
   const handleChipSelect = async (food) => {
     triggerHaptic('medium');
-    playClickSound();
     setTypeaheadChips([]);
     setInput('');
 
@@ -381,7 +377,6 @@ export default function Chat() {
     };
 
     const saved = await logMealOffline(mealData);
-    playCelebrationChime();
     window.dispatchEvent(new CustomEvent('wellora:dataUpdated'));
 
     addMessage({ id: Date.now(), text: `Logged ${food.name}`, sender: 'user' });
@@ -405,9 +400,7 @@ export default function Chat() {
   // 1-Tap Quick Water from dock or hero prompt
   const handleQuickWater = async (ml) => {
     triggerHaptic('medium');
-    playWaterDropSound();
     const saved = await logWaterOffline(ml);
-    playCelebrationChime();
     window.dispatchEvent(new CustomEvent('wellora:dataUpdated'));
 
     addMessage({ id: Date.now(), text: `+${ml}ml water`, sender: 'user' });
@@ -432,7 +425,6 @@ export default function Chat() {
   // Execute a prompt directly (from dynamic chips)
   const executePrompt = (promptText) => {
     triggerHaptic('light');
-    playClickSound();
     setInput(promptText);
     setTimeout(() => {
       handleSendWithText(promptText);
@@ -453,7 +445,6 @@ export default function Chat() {
       : [{ mealName: parsed.mealName, calories: parsed.calories, protein: parsed.protein, carbs: parsed.carbs, fats: parsed.fats, fibre: parsed.fibre, items: parsed.items }];
     const saved = [];
     for (const e of entries) saved.push(await logMealOffline({ ...e, mealType: slot, dateStr: parsed.logDate }));
-    playCelebrationChime();
     triggerHaptic('success');
     window.dispatchEvent(new CustomEvent('wellora:dataUpdated'));
     const card = (e, sv) => ({ intent: 'food_log', calories: e.calories, protein: e.protein, carbs: e.carbs, fats: e.fats, meal_id: sv.id, meal_name: e.mealName, is_offline: true });
@@ -548,7 +539,6 @@ export default function Chat() {
         await logParsedFood(parsed);
       } else if (parsed.type === 'water') {
         const saved = await logWaterOffline(parsed.volumeMl, 'water', parsed.logDate);
-        playWaterDropSound();
         triggerHaptic('success');
         window.dispatchEvent(new CustomEvent('wellora:dataUpdated'));
 
@@ -565,7 +555,6 @@ export default function Chat() {
           }
         });
       } else if (parsed.type === 'weight_log') {
-        playCelebrationChime();
         triggerHaptic('success');
         window.dispatchEvent(new CustomEvent('wellora:dataUpdated'));
         window.dispatchEvent(new CustomEvent('wellora:profileUpdated'));
@@ -1158,7 +1147,6 @@ function InteractivePlateVisionCard({ data, onMealLogged }) {
 
   const handleQtyChange = (idx, delta) => {
     triggerHaptic('light');
-    playClickSound();
     setItems(prev => prev.map((it, i) => {
       if (i !== idx) return it;
       const newQty = Math.max(0.5, Math.round(((it.qty || 1) + delta) * 10) / 10);
@@ -1168,7 +1156,6 @@ function InteractivePlateVisionCard({ data, onMealLogged }) {
 
   const handleConfirmLog = async () => {
     triggerHaptic('success');
-    playCelebrationChime();
     confetti({
       particleCount: 45,
       spread: 70,
@@ -1301,7 +1288,6 @@ function InteractiveMealCard({ data }) {
 
   const handleAdjust = (delta) => {
     triggerHaptic('light');
-    playClickSound();
     const newMult = Math.max(0.5, Math.round((multiplier + delta) * 10) / 10);
     setMultiplier(newMult);
     if (data.meal_id) {

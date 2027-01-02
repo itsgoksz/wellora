@@ -2,7 +2,6 @@ import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Activity, Zap, Flame, Shield, Award } from 'lucide-react';
 import { triggerHaptic } from '../utils/haptics';
-import { playClickSound } from '../utils/audio';
 import { IconVitalityFlame } from './Icons';
 
 /**
@@ -86,7 +85,6 @@ export default function BioHarmonyCore({
 
   const handleCardTap = () => {
     triggerHaptic('light');
-    playClickSound();
   };
 
   return (

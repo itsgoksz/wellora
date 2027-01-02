@@ -10,6 +10,23 @@ const SUPABASE_ANON_KEY = import.meta.env?.VITE_SUPABASE_ANON_KEY || 'sb_publish
 const DEVICE_USER_ID_KEY = 'wellora_device_user_id';
 const CACHED_AUTH_UID_KEY = 'wellora_auth_uid';
 
+// ── Password reset: the link in the email opens the app (or the website) with "type=recovery" after the # ──
+let resetLink = null; // null | 'ready' | 'expired'
+const resetListeners = new Set();
+const setResetLink = (next) => { resetLink = next; resetListeners.forEach((f) => f()); };
+export const passwordResetState = () => resetLink;
+export const onPasswordReset = (f) => { resetListeners.add(f); return () => resetListeners.delete(f); };
+export const closePasswordReset = () => setResetLink(null);
+
+/** What a sign-in link says about a password reset. An expired link comes back with only an error. */
+export function readResetLink(url) {
+  const after = new URLSearchParams(String(url || '').split('#')[1] || '');
+  if (after.get('type') === 'recovery' && after.get('access_token')) return 'ready';
+  return after.get('error_code') === 'otp_expired' ? 'expired' : null;
+}
+// read before the client below clears it from the address bar
+if (typeof window !== 'undefined' && window.location?.hash) resetLink = readResetLink(window.location.href);
+
 export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 export const supabase = isSupabaseConfigured
@@ -104,6 +121,7 @@ async function handleAuthCallbackUrl(url) {
   if (!supabase || !url || !url.includes('auth-callback')) return;
   try {
     const parsed = new URL(url);
+    const reset = readResetLink(url);
     const code = parsed.searchParams.get('code');
     if (code) {
       await supabase.auth.exchangeCodeForSession(code);
@@ -115,7 +133,10 @@ async function handleAuthCallbackUrl(url) {
       const access_token = hashParams.get('access_token');
       const refresh_token = hashParams.get('refresh_token');
       if (access_token && refresh_token) {
-        await supabase.auth.setSession({ access_token, refresh_token });
+        const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+        if (reset) setResetLink(error ? 'expired' : 'ready');
+      } else if (reset) {
+        setResetLink(reset);
       }
     }
   } catch {}
@@ -159,6 +180,38 @@ export async function upsertUserRecord(user) {
   } catch {}
 }
 
+const authReturnUrl = () => (Capacitor.isNativePlatform?.() ? 'app.wellora.ios://auth-callback' : `${window.location.origin}/dashboard`);
+
+const resetError = (error) => {
+  if (!error) return null;
+  if (error.status === 429 || /rate limit|security purposes/i.test(error.message || '')) return 'Too many tries. Wait a few minutes, then try again.';
+  if (/fetch|network/i.test(error.message || '')) return 'No connection. Check your internet and try again.';
+  if (error.code === 'same_password' || /should be different/i.test(error.message || '')) return 'That is your current password. Choose a different one.';
+  if (error.code === 'weak_password') return error.message;
+  if (/session/i.test(error.message || '')) return 'This link has expired. Ask for a new one.';
+  return 'That did not work. Try again in a moment.';
+};
+
+/** Emails a link for choosing a new password. Says nothing about whether the address has an account. */
+export async function sendPasswordReset(email) {
+  if (!supabase) return { ok: false, error: 'Sign-in is not set up.' };
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: authReturnUrl() });
+    return { ok: !error, error: resetError(error) };
+  } catch (err) { return { ok: false, error: resetError(err) }; }
+}
+
+/** Saves the new password, then signs out every other device. */
+export async function saveNewPassword(password) {
+  if (!supabase) return { ok: false, error: 'Sign-in is not set up.' };
+  try {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) return { ok: false, error: resetError(error) };
+    await supabase.auth.signOut({ scope: 'others' }).catch(() => {});
+    return { ok: true };
+  } catch (err) { return { ok: false, error: resetError(err) }; }
+}
+
 export async function signInWithOAuthProvider(provider) {
   if (!supabase) return { error: new Error('Cloud sync is not configured.') };
   const isNative = typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform?.();
@@ -185,7 +238,7 @@ export async function signInWithOAuthProvider(provider) {
     }
   }
 
-  const redirectTo = isNative ? 'app.wellora.ios://auth-callback' : `${window.location.origin}/dashboard`;
+  const redirectTo = authReturnUrl();
   return supabase.auth.signInWithOAuth({
     provider, // 'apple' | 'google'
     options: { redirectTo }
@@ -743,6 +796,40 @@ export async function fetchWearableDayFromSupabase(date, explicitUserId) {
     return null;
   }
 }
+
+/** Days uploaded since `since` (all of them without it), oldest first. */
+export async function fetchWearableDaysSince(since, userId) {
+  try {
+    const rows = [];
+    for (let from = 0; ; from += 200) {
+      let q = supabase.from('wearable_days').select('date, payload, updated_at').eq('user_id', userId).neq('date', ARENA_ROW);
+      if (since) q = q.gt('updated_at', since);
+      const { data, error } = await q.order('updated_at').order('date').range(from, from + 199);
+      if (error) return { ok: false, rows: [] };
+      rows.push(...data);
+      if (data.length < 200) return { ok: true, rows };
+    }
+  } catch {
+    return { ok: false, rows: [] };
+  }
+}
+
+// Arena's workouts, plan and treats live in one row of the same table, under a name no date can have. They used to sit in
+// the account's metadata, which is copied into every sign-in token and would have grown too large for one.
+const ARENA_ROW = 'arena';
+
+/** { ok, state }. A failed read is never mistaken for an empty one, or the cloud copy would be overwritten. */
+export async function fetchArenaState(userId) {
+  try {
+    const { data, error } = await supabase.from('wearable_days').select('payload').eq('user_id', userId).eq('date', ARENA_ROW).maybeSingle();
+    if (error) return { ok: false, error: error.message };
+    return { ok: true, state: data?.payload || null };
+  } catch (err) {
+    return { ok: false, error: err?.message || String(err) };
+  }
+}
+
+export const saveArenaState = (state, userId) => syncWearableDayToSupabase(ARENA_ROW, state, userId);
 
 /** Permanently deletes the signed-in user's cloud data and auth account (needs supabase/delete_account.sql). */
 export async function deleteMyAccount() {

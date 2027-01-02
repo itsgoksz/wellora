@@ -5,6 +5,7 @@
 // It rewards logging, variety and reaching goals. Nothing here may ever reward eating less.
 import { MEAL_SLOTS, slotOf } from './mealSlots';
 import { hevyWorkoutsOn } from './hevy.js';
+import { gymSessionsOn } from './arenaState.js';
 
 export const THALI_SLOTS = ['breakfast', 'lunch', 'dinner'];
 export const XP = { meal: 20, snack: 5, thali: 40, quest: 30 };
@@ -230,7 +231,7 @@ export function openLogs(today) {
     const metrics = read(`wellora_wearable_metrics_${d}`, null)?.metrics || {};
     return dayFacts({
       meals: meals.get(d), water: water.get(d),
-      movement: { walks: mov.shatapavaliByDate?.[d], sessions: mov.walkSessionsByDate?.[d], gym: mov.gymSessionsByDate?.[d] },
+      movement: { walks: mov.shatapavaliByDate?.[d], sessions: mov.walkSessionsByDate?.[d], gym: gymSessionsOn(mov, d).length },
       steps: Math.max(num(metrics.steps), num(read(`wellora_phone_steps_${d}`, null)?.steps)),
       workouts: (metrics.workouts || []).length + hevyWorkoutsOn(d).length,
     });

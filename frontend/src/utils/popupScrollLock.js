@@ -23,6 +23,7 @@ function scrollableInside(target, root) {
 }
 
 function onTouchMove(e) {
+  if (e.target.type === 'range') return; // dragging a slider, not the page
   const root = e.target.closest && [...document.querySelectorAll('.fixed')].find((n) => n.contains(e.target) && isPopup(n));
   if (root && scrollableInside(e.target, root)) return;
   if (e.cancelable) e.preventDefault();

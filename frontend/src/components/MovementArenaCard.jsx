@@ -5,26 +5,27 @@ const confetti = () => {}; // confetti disabled
 import {
   Footprints,
   MapPin,
-  Dumbbell,
   Plus,
   Check,
-  RotateCcw,
-  Watch,
-  ChevronRight,
   Trophy,
   X,
   Search,
   Navigation,
-  Sparkles,
-  HeartPulse,
   Clock,
   Camera,
 } from 'lucide-react';
+import { BarbellIcon, IceCreamIcon, PathIcon, SneakerMoveIcon } from '@phosphor-icons/react';
 import TreatGlyph from './TreatGlyph';
-import LevelCard from './arena/LevelCard';
-import TodayCard from './arena/TodayCard';
 import CircleCard from './arena/CircleCard';
-import { useLevel } from './arena/useLevel';
+import GymHero, { TreatNight } from './arena/GymHero';
+import GymLog from './arena/GymLog';
+import MetalCard from './arena/MetalCard';
+import { NumbersCard, PlanCard } from './arena/GymProgress';
+import { DEFAULT_PLAN, getLive, gymSummary, hevyDaysToShare, loadTrainingDays, setLive, treatVerdict } from '../utils/gymEngine';
+import { refreshGymReminders } from '../utils/gymReminders';
+import { gymSessionsOn } from '../utils/arenaState';
+import { HEVY_EVENT } from '../utils/hevy';
+import { activeBurnCredit } from '../utils/weightLossEngine';
 import { Segments } from './arena/kit';
 import { treatPhoto, getUserTreatPhoto, saveUserTreatPhoto, removeUserTreatPhoto } from '../utils/treatPhotos';
 import WalkTracker from './WalkTracker';
@@ -33,13 +34,11 @@ import { usePhonePedometer } from '../utils/phonePedometer';
 import { useWalkSession, walkEquivalent, projectUnlock, weekMarks, usualWalkHour, formatClock } from '../utils/walkSession';
 import { triggerHaptic } from '../utils/haptics';
 import { useStore } from '../store/useStore';
-import { playClickSound, playCelebrationChime, playWaterDropSound } from '../utils/audio';
 import { getLocalTodayDate, logMealOffline, deleteOfflineMeal } from '../utils/offlineStore';
 import { searchFoodsUnified } from '../utils/foodSearch';
 import {
   CITY_TRAIL_CATALOG,
   GYM_SPLIT_OPTIONS,
-  getEffortMeta,
   getCityRoutes,
   detectCityFromBrowserLocation,
   loadMovementState,
@@ -50,26 +49,15 @@ import {
   getUserPreferredTreats,
   syncWearableIntoMovement,
   computeTreatBank,
-  detectWatchGymCandidate
+  gymDayLog
 } from '../utils/movementEngine';
 
 const ARENA_TABS = [
-  { key: 'level', label: 'Level', icon: Sparkles, tint: '#c08bff' },
-  { key: 'treats', label: 'Treats', icon: Trophy, tint: '#fbbf24' },
-  { key: 'walk', label: 'Walk', icon: Footprints, tint: '#34d399' },
-  { key: 'trails', label: 'Trails', icon: MapPin, tint: '#38bdf8' },
-  { key: 'gym', label: 'Gym', icon: Dumbbell, tint: '#fb923c' },
+  { key: 'gym', label: 'Gym', icon: BarbellIcon, tint: '#fb923c' },
+  { key: 'treats', label: 'Treats', icon: IceCreamIcon, tint: '#fbbf24' },
+  { key: 'walk', label: 'Walk', icon: SneakerMoveIcon, tint: '#34d399' },
+  { key: 'trails', label: 'Trails', icon: PathIcon, tint: '#38bdf8' },
 ];
-
-const TAB_KEY = 'wellora_arena_tab';
-
-function formatDurationClock(totalSec) {
-  const sec = Math.max(0, Math.round(Number(totalSec) || 0));
-  const h = Math.floor(sec / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  const s = sec % 60;
-  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
 
 // Accent colours for the treat gauge, one set per theme (the pale lime and gold are too light to read on white).
 const TONES = { dark: { ACCENT: '#c8d97a', READY: '#e8c98a' }, light: { ACCENT: '#6f8f12', READY: '#b4801f' } };
@@ -199,22 +187,17 @@ export default function MovementArenaCard({
   const effectiveDate = selectedDate || getLocalTodayDate();
   const wearableMetrics = dashboardData?.wearable_data || {};
 
-  const [activeTab, setActiveTab] = useState(() => {
-    try { return ARENA_TABS.some((t) => t.key === sessionStorage.getItem(TAB_KEY)) ? sessionStorage.getItem(TAB_KEY) : 'level'; } catch { return 'level'; }
-  });
+  const [activeTab, setActiveTab] = useState('gym'); // Arena always opens on the gym
   const tabsRef = useRef(null);
   const openTab = (key) => {
     triggerHaptic('light');
-    playClickSound();
     setActiveTab(key);
-    try { sessionStorage.setItem(TAB_KEY, key); } catch { /* the first tab opens next time */ }
     // each tab starts at its own top, not wherever the last one was scrolled to
     const top = tabsRef.current?.parentElement.getBoundingClientRect().top + window.scrollY - 12;
     if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
   };
   const today = getLocalTodayDate();
   const levelDate = effectiveDate <= today ? effectiveDate : today;
-  const level = useLevel({ today, date: levelDate, steps: wearableMetrics?.steps });
   const [state, setState] = useState(() => loadMovementState());
 
   // Live walk tracking: the phone's step counter (and watch steps when there are any) feed one session
@@ -282,10 +265,57 @@ export default function MovementArenaCard({
     [state, effectiveDate, wearableMetrics, ped.steps, eatenKcal, goalKcal]
   );
 
-  const gymCandidate = useMemo(
-    () => detectWatchGymCandidate({ state, dateStr: effectiveDate, wearableMetrics }),
+  const gymLog = useMemo(
+    () => gymDayLog({ state, dateStr: effectiveDate, wearableMetrics }),
     [state, effectiveDate, wearableMetrics]
   );
+  const [logOpen, setLogOpen] = useState(false);
+
+  // Training: history, this week's plan, and today's answer to "gym?"
+  const [hevyVersion, setHevyVersion] = useState(0);
+  useEffect(() => { const f = () => setHevyVersion((v) => v + 1); window.addEventListener(HEVY_EVENT, f); return () => window.removeEventListener(HEVY_EVENT, f); }, []);
+  // Hevy lives on one device; its days are shared so the others count them too
+  useEffect(() => {
+    const days = hevyDaysToShare(loadMovementState());
+    if (days) saveMovementState({ ...loadMovementState(), hevyDaysByDate: days });
+  }, [hevyVersion]);
+  const gymPlan = useMemo(() => ({ ...DEFAULT_PLAN, ...state.gymPlan }), [state.gymPlan]);
+  const gym = useMemo(
+    () => gymSummary({ days: loadTrainingDays(levelDate, state), plan: gymPlan, today: levelDate }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state, gymPlan, levelDate, wearableMetrics, hevyVersion]
+  );
+  const nextLabel = GYM_SPLIT_OPTIONS.find((s) => s.key === gym.nextKey)?.label || '';
+  const [live, setLiveState] = useState(() => getLive());
+  const [remindDenied, setRemindDenied] = useState(false);
+  const keepLive = (next) => { setLive(next); setLiveState(getLive()); };
+  const planReminders = (ask) => refreshGymReminders({ ask }).then((r) => setRemindDenied(r?.reason === 'denied')).catch(() => {});
+  const scrollTo = (id) => setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 320);
+  const gymAct = (what) => {
+    triggerHaptic(what === 'start' || what === 'going' ? 'medium' : 'light');
+    const answer = (fn) => updateState((prev) => ({ ...prev, gymIntentByDate: { ...prev.gymIntentByDate, [today]: fn(prev.gymIntentByDate?.[today] || {}) } }));
+    if (what === 'going') { answer((x) => ({ ...x, status: 'going' })); planReminders(true); }
+    if (what === 'lazy') answer((x) => ({ ...x, mood: 'lazy' }));
+    if (what === 'rest') { answer((x) => ({ ...x, status: 'rest' })); planReminders(false); }
+    if (what === 'clear') { answer(() => ({})); planReminders(false); }
+    if (what === 'start') { keepLive({ startedAt: Date.now() }); }
+    if (what === 'discard') keepLive(null);
+    if (what === 'finish') {
+      const ended = { startedAt: live.startedAt, endedAt: Date.now() };
+      keepLive(ended);
+      scrollTo('gym-log');
+    }
+    if (what === 'plan') scrollTo('gym-plan');
+    if (what === 'dismiss') updateState((prev) => ({ ...prev, gymHidden: true }));
+  };
+  const changePlan = (patch) => { updateState((prev) => ({ ...prev, gymHidden: false, gymPlan: { ...DEFAULT_PLAN, ...prev.gymPlan, ...patch } })); planReminders(Boolean(patch.remind)); };
+  const saveCheckIn = (key, value) => updateState((prev) => { const all = { ...prev.checkInByDate }; if (value) all[key] = value; else delete all[key]; return { ...prev, checkInByDate: all }; });
+  const wellPlan = dashboardData?.weight_profile?.plan;
+  const verdict = effectiveDate === today ? treatVerdict({
+    burned: treatBank.totalEarnedKcal, available: treatBank.availableKcal, treats: preferredTreats, weekDone: gym.weekDone, goalType: wellPlan?.goalType,
+    left: goalKcal - eatenKcal + activeBurnCredit(wellPlan, wearableMetrics?.active_calories),
+    claimed: treatBank.claimedList[treatBank.claimedList.length - 1]?.name,
+  }) : null;
 
   // Treat search & customize
   const [showCustomizeTreats, setShowCustomizeTreats] = useState(false);
@@ -308,25 +338,6 @@ export default function MovementArenaCard({
   const [selectedLandmarkIdx, setSelectedLandmarkIdx] = useState(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
-
-  // Gym state: Selected workout + Split + 1-10 Effort + PR
-  const [selectedWorkoutIdx, setSelectedWorkoutIdx] = useState(0);
-  const [gymSplit, setGymSplit] = useState('chest_bicep');
-  const [gymEffort, setGymEffort] = useState(() => gymCandidate?.effortScore || 8);
-
-  useEffect(() => {
-    setSelectedWorkoutIdx(0);
-  }, [effectiveDate]);
-  const [gymPr, setGymPr] = useState('');
-  const [gymMin, setGymMin] = useState('');
-  const [gymKcalIn, setGymKcalIn] = useState('');
-  const [gymHrIn, setGymHrIn] = useState('');
-
-  useEffect(() => {
-    if (gymCandidate?.effortScore && gymCandidate.status === 'detected') {
-      setGymEffort(gymCandidate.effortScore);
-    }
-  }, [gymCandidate?.effortScore, gymCandidate?.status]);
 
   // Treat Handlers
   const handleTreatSearchChange = (e) => {
@@ -367,7 +378,6 @@ export default function MovementArenaCard({
       category: 'Food DB',
     };
     triggerHaptic('success');
-    playClickSound();
     updateState((prev) => {
       const existing = (prev.customTreats || []).some((t) => t.id === newId);
       const nextCustom = existing ? prev.customTreats : [newTreat, ...(prev.customTreats || [])];
@@ -385,7 +395,6 @@ export default function MovementArenaCard({
 
   const handleToggleFavTreat = (treatId) => {
     triggerHaptic('light');
-    playClickSound();
     updateState((prev) => {
       const current = prev.favoriteTreatIds || [];
       const exists = current.includes(treatId);
@@ -418,7 +427,6 @@ export default function MovementArenaCard({
       category: 'Custom',
     };
     triggerHaptic('medium');
-    playClickSound();
     updateState((prev) => ({
       ...prev,
       customTreats: [newTreat, ...(prev.customTreats || [])],
@@ -433,7 +441,6 @@ export default function MovementArenaCard({
   const handleClaimTreat = async (treat) => {
     if (!treat || treatBank.availableKcal < treat.kcal) return;
     triggerHaptic('success');
-    playCelebrationChime();
     confetti({
       particleCount: 50,
       spread: 68,
@@ -495,7 +502,6 @@ export default function MovementArenaCard({
 
   const handleDeleteClaimedTreat = (idx, claimedItem) => {
     triggerHaptic('medium');
-    playClickSound();
     if (claimedItem?.mealId) {
       deleteOfflineMeal(claimedItem.mealId);
     }
@@ -521,7 +527,6 @@ export default function MovementArenaCard({
     const startHour = snap.startedAt ? new Date(snap.startedAt).getHours() : new Date().getHours();
     const period = startHour >= 11 && startHour < 17 ? 'lunch' : startHour >= 18 ? 'dinner' : null;
     const qualifies = snap.movingSec >= 540 && snap.steps >= 600;
-    playCelebrationChime();
     updateState((prev) => {
       const list = prev.walkSessionsByDate?.[effectiveDate] || [];
       const dayWalks = prev.shatapavaliByDate?.[effectiveDate] || {};
@@ -548,7 +553,6 @@ export default function MovementArenaCard({
     try {
       const result = await detectCityFromBrowserLocation();
       const routesForCity = getCityRoutes(result.cityKey);
-      playCelebrationChime();
       updateState((prev) => ({
         ...prev,
         cityKey: result.cityKey,
@@ -570,7 +574,6 @@ export default function MovementArenaCard({
 
   const handleSelectCity = (cityKey) => {
     triggerHaptic('light');
-    playClickSound();
     const routesForCity = getCityRoutes(cityKey);
     const cityObj = CITY_TRAIL_CATALOG[cityKey];
     setSelectedLandmarkIdx(null);
@@ -584,12 +587,10 @@ export default function MovementArenaCard({
 
   const handleLogRouteDistance = (kmToAdd) => {
     triggerHaptic('medium');
-    playWaterDropSound();
     updateState((prev) => {
       const curr = Number(prev.routeDistanceById?.[activeRoute.id] || 0);
       const nextDist = Math.min(activeRoute.totalKm, Number((curr + kmToAdd).toFixed(2)));
       if (nextDist >= activeRoute.totalKm && curr < activeRoute.totalKm) {
-        playCelebrationChime();
         confetti({ particleCount: 60, spread: 70, origin: { y: 0.7 } });
       }
       return {
@@ -602,67 +603,17 @@ export default function MovementArenaCard({
     });
   };
 
-  const handleSaveGymSession = () => {
-    triggerHaptic('success');
-    playCelebrationChime();
-    confetti({ particleCount: 45, spread: 60, origin: { y: 0.72 }, colors: ['#c084fc', '#38bdf8', '#a3e635'] });
-    const splitObj = GYM_SPLIT_OPTIONS.find((s) => s.key === gymSplit) || GYM_SPLIT_OPTIONS[0];
-    const effortMeta = getEffortMeta(gymEffort);
-
-    updateState((prev) => {
-      const next = {
-        ...prev,
-        gymSessionsByDate: {
-          ...prev.gymSessionsByDate,
-          [effectiveDate]: {
-            focus: splitObj.label,
-            focusKey: splitObj.key,
-            effortScore: effortMeta.score,
-            effortLabel: effortMeta.label,
-            effortColor: effortMeta.color,
-            prText: gymPr.trim() || null,
-            ...(gymCandidate.fromWatch
-              ? {
-                  durationSec: gymCandidate.durationSec || null,
-                  durationMin: gymCandidate.durationMin || null,
-                  kcal: gymCandidate.kcal || null,
-                  totalKcal: gymCandidate.totalKcal || null,
-                  avgHr: gymCandidate.avgHr || null,
-                  peakHr: gymCandidate.peakHr || null,
-                  hrSeries: gymCandidate.hrSeries || [],
-                  sourceLabel: gymCandidate.sourceLabel || null,
-                  fromWatch: true,
-                }
-              : (() => {
-                  // No watch: take whatever the user typed; anything left blank stays blank (never invented).
-                  const mins = Number(gymMin) > 0 ? Math.round(Number(gymMin)) : null;
-                  const typedKcal = Number(gymKcalIn) > 0 ? Math.round(Number(gymKcalIn)) : null;
-                  const hr = Number(gymHrIn) > 0 ? Math.round(Number(gymHrIn)) : null;
-                  const estimate = Math.round((mins || 45) * (3 + effortMeta.score * 0.5));
-                  return {
-                    durationSec: mins ? mins * 60 : null,
-                    durationMin: mins,
-                    kcal: typedKcal || estimate,
-                    kcalEstimated: !typedKcal,
-                    totalKcal: null,
-                    avgHr: hr,
-                    peakHr: null,
-                    hrSeries: [],
-                    sourceLabel: 'Logged manually',
-                    fromWatch: false,
-                  };
-                })()),
-            at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          },
-        },
-      };
-      next.streak = recomputeRealStreak(next);
-      return next;
-    });
-    setGymPr('');
-    setGymMin('');
-    setGymKcalIn('');
-    setGymHrIn('');
+  const setSessions = (fn) => updateState((prev) => {
+    const gymSessionsByDate = { ...prev.gymSessionsByDate };
+    const list = fn(gymSessionsOn(prev, effectiveDate));
+    if (list.length) gymSessionsByDate[effectiveDate] = list; else delete gymSessionsByDate[effectiveDate];
+    return { ...prev, gymSessionsByDate };
+  });
+  const handleSaveGym = (session) => {
+    setSessions((list) => (list.some((s) => s.id === session.id) ? list.map((s) => (s.id === session.id ? session : s)) : [...list, session]));
+    if (effectiveDate === today) { if (live?.endedAt) keepLive(null); planReminders(false); }
+    const top = tabsRef.current?.parentElement.getBoundingClientRect().top + window.scrollY - 12;
+    if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   };
 
   // Calculations
@@ -729,33 +680,29 @@ export default function MovementArenaCard({
     updateState((prev) => ({ ...prev, selectedTreatId: next.id }));
   };
 
-  const effortMeta = getEffortMeta(gymEffort);
-
   return (
     <div className="space-y-5 select-none">
       {/* Tabs stay in reach while the page scrolls; each one holds only its own things */}
       <div ref={tabsRef} className="sticky z-40 top-[calc(var(--sai-top)+0.5rem)] md:top-24 rounded-full arena-tabs">
         <Segments id="arena" value={activeTab} onChange={openTab}
-          items={ARENA_TABS.map((t) => ({ ...t, dot: (t.key === 'walk' && walkLive) || (t.key === 'gym' && gymCandidate.status === 'detected') }))} />
+          items={ARENA_TABS.map((t) => ({ ...t, dot: (t.key === 'walk' && walkLive) || (t.key === 'gym' && gymLog.status === 'detected') }))} />
       </div>
 
       {/* ═══ TAB CONTENT ═══ */}
       <AnimatePresence mode="wait">
-        {activeTab === 'level' && (
-          <motion.div key="arena-level" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }} className="space-y-4">
-            <LevelCard data={level} date={levelDate} isToday={levelDate === today} streak={state.streak.count} shields={state.streak.shields} onTab={openTab} />
-            {gymCandidate.status === 'detected' && (
-              <button type="button" onClick={() => openTab('gym')} className="arena-panel w-full p-5 flex items-center gap-3 text-left cursor-pointer active:scale-[0.99] transition-transform">
-                <Watch size={17} className="text-orange-400 shrink-0" />
-                <span className="flex-1 min-w-0">
-                  <span className="block text-[15px] font-semibold text-white truncate">{gymCandidate.activityLabel}</span>
-                  <span className="block mt-0.5 text-[12px] text-zinc-500">From {gymCandidate.sourceLabel}. Tell us what you trained.</span>
-                </span>
-                <span className="text-[12.5px] font-semibold text-zinc-300 tabular-nums">{gymCandidate.kcal} kcal</span>
-                <ChevronRight size={16} className="text-zinc-500 shrink-0" />
-              </button>
+        {activeTab === 'gym' && (
+          <motion.div key="arena-gym" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }} className="space-y-4">
+            {!(state.gymHidden && !gym.total && !gymPlan.days.length) && (
+              <GymHero gym={gym} plan={gymPlan} intent={state.gymIntentByDate?.[levelDate]} live={levelDate === today ? live : null} isToday={effectiveDate === today} nextLabel={nextLabel} act={gymAct}
+                dateLabel={new Date(`${levelDate}T00:00:00`).toLocaleDateString([], { weekday: 'long' })} />
             )}
-            <TodayCard data={level} isToday={levelDate === today} />
+            <GymLog key={effectiveDate} log={gymLog} nextKey={gym.nextKey} live={effectiveDate === today ? live : null} open={logOpen} setOpen={setLogOpen} onSave={handleSaveGym}
+              onDelete={(id) => setSessions((list) => list.filter((s) => s.id !== id))} onSync={() => onSyncWatch?.()} syncing={isSyncingWatch} />
+            <TreatNight verdict={verdict} onHave={handleClaimTreat} onMore={() => openTab('treats')} />
+            <MetalCard gym={gym} nextLabel={nextLabel} today={levelDate} plan={gymPlan} checkIns={state.checkInByDate} onCheckIn={levelDate === today ? saveCheckIn : null} />
+            <NumbersCard gym={gym} treat={selectedTreat} />
+            <PlanCard plan={gymPlan} onChange={changePlan} denied={remindDenied} />
+            <HevyGymPanel date={effectiveDate} />
             <CircleCard />
           </motion.div>
         )}
@@ -967,7 +914,6 @@ export default function MovementArenaCard({
                       bank={treatBank.availableKcal}
                       onSelect={() => {
                         triggerHaptic('light');
-                        playClickSound();
                         updateState((prev) => ({ ...prev, selectedTreatId: t.id }));
                       }}
                     />
@@ -1194,7 +1140,6 @@ export default function MovementArenaCard({
                     type="button"
                     onClick={() => {
                       triggerHaptic('light');
-                      playClickSound();
                       setSelectedLandmarkIdx(null);
                       updateState((prev) => ({ ...prev, activeRouteId: r.id }));
                     }}
@@ -1304,413 +1249,6 @@ export default function MovementArenaCard({
             </div>
           </motion.div>
         )}
-
-        {/* ─── TAB 4: APPLE FITNESS-INSPIRED GYM + ALL DAILY WORKOUTS + 1–10 EFFORT ─── */}
-        {activeTab === 'gym' && (() => {
-          const allDayWorkouts = gymCandidate.allWorkouts || [];
-          const focusedWorkout = allDayWorkouts[selectedWorkoutIdx] || gymCandidate.watchWorkout || null;
-          const activeEffortMeta = focusedWorkout?.effort_score ? getEffortMeta(focusedWorkout.effort_score) : null;
-
-          return (
-          <motion.div
-            key="arena-gym"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2 }}
-            className="space-y-4"
-          >
-            <HevyGymPanel date={effectiveDate} />
-
-            {/* All Workouts Logged on Selected Date (Apple Fitness Style) */}
-            {allDayWorkouts.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between px-1">
-                  <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-500">
-                    Workouts ({allDayWorkouts.length})
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onSyncWatch?.()}
-                    disabled={isSyncingWatch}
-                    className="text-[12px] font-medium text-zinc-300 hover:text-white cursor-pointer"
-                  >
-                    {isSyncingWatch ? 'Checking' : 'Check watch'}
-                  </button>
-                </div>
-
-                <div className="space-y-2">
-                  {allDayWorkouts.map((w, idx) => {
-                    const isFocused = idx === selectedWorkoutIdx;
-                    const wEffort = getEffortMeta(w.effort_score || 5);
-                    return (
-                      <button
-                        key={w.id || `${w.label}_${idx}`}
-                        type="button"
-                        onClick={() => {
-                          triggerHaptic('light');
-                          playClickSound();
-                          setSelectedWorkoutIdx(idx);
-                        }}
-                        className={`w-full p-3.5 rounded-2xl border flex items-center justify-between gap-3 text-left transition-all cursor-pointer active:scale-[0.99] ${
-                          isFocused
-                            ? 'bg-white/[0.07] border-white/25'
-                            : 'bg-white/[0.025] border-white/[0.07] hover:bg-white/[0.05]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          {/* Mini Apple Fitness Effort Bars */}
-                          <div className="flex items-end gap-[2px] h-5 w-6 shrink-0">
-                            {[1, 2, 3, 4].map((bar) => {
-                              const filled = wEffort.score >= bar * 2.5 - 1.5;
-                              return (
-                                <div
-                                  key={bar}
-                                  className="flex-1 rounded-sm"
-                                  style={{
-                                    height: `${35 + bar * 16}%`,
-                                    backgroundColor: filled ? wEffort.color : 'rgba(255,255,255,0.12)',
-                                  }}
-                                />
-                              );
-                            })}
-                          </div>
-
-                          <div className="min-w-0">
-                            <p className="font-display font-semibold text-sm text-white truncate">
-                              {w.label}
-                            </p>
-                            <div className="flex items-center gap-2 text-xs mt-0.5">
-                              <span
-                                className="inline-flex items-center gap-1 font-semibold"
-                                style={{ color: wEffort.color }}
-                              >
-                                <span
-                                  className="w-4 h-4 rounded-full text-[10px] flex items-center justify-center font-semibold"
-                                  style={{ backgroundColor: wEffort.tint }}
-                                >
-                                  {wEffort.score}
-                                </span>
-                                {wEffort.label}
-                              </span>
-                              {w.distance_km > 0 && (
-                                <span className="text-cyan-300 font-semibold tabular-nums">
-                                  • {w.distance_km} KM
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="text-right shrink-0">
-                          <p className="font-display font-semibold text-sm text-amber-300 tabular-nums">
-                            {formatDurationClock(w.duration_sec || (w.duration_min || 1) * 60)}
-                          </p>
-                          <p className="text-[11px] font-semibold text-lime-400 tabular-nums">
-                            {Math.round(w.active_kcal || 0)} KCAL
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Focused Watch Workout Detail Card */}
-            {(focusedWorkout || (gymCandidate.status === 'tagged' && (gymCandidate.session?.durationSec || gymCandidate.session?.avgHr || gymCandidate.session?.fromWatch))) && (
-              <div className="arena-panel p-5 space-y-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-1.5 text-[11px] text-zinc-400 font-medium">
-                      {focusedWorkout || gymCandidate.session?.fromWatch ? <Watch size={12} className="text-lime-400" /> : <Dumbbell size={12} className="text-lime-400" />}
-                      <span>
-                        {focusedWorkout?.source || gymCandidate.session?.sourceLabel || 'Logged manually'}
-                      </span>
-                    </div>
-                    <h3 className="font-display text-lg font-semibold text-white mt-0.5 leading-tight">
-                      {focusedWorkout?.label || gymCandidate.session?.focus || 'Workout'}
-                    </h3>
-                    {Math.round(focusedWorkout?.active_kcal || gymCandidate.session?.kcal || 0) > 0 && (
-                      <div className="font-display text-2xl font-semibold text-lime-400 tabular-nums leading-none mt-1">
-                        {gymCandidate.session?.kcalEstimated && !focusedWorkout ? '~' : ''}{Math.round(focusedWorkout?.active_kcal || gymCandidate.session?.kcal || 0)} KCAL
-                      </div>
-                    )}
-                  </div>
-
-                  {activeEffortMeta && (
-                    <div className="px-3 py-1.5 rounded-2xl bg-black/40 border border-white/[0.08] flex items-center gap-2">
-                      <span
-                        className="w-5 h-5 rounded-full text-[11px] font-semibold flex items-center justify-center"
-                        style={{ backgroundColor: activeEffortMeta.tint, color: activeEffortMeta.color }}
-                      >
-                        {activeEffortMeta.score}
-                      </span>
-                      <span className="text-xs font-semibold" style={{ color: activeEffortMeta.color }}>
-                        {activeEffortMeta.label}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {focusedWorkout?.effort_source && (
-                  <p className="text-[10.5px] text-zinc-500 -mt-1">
-                    Effort from {focusedWorkout.effort_source === 'rated' ? 'your rating in Health' : focusedWorkout.effort_source === 'estimated' ? "Apple's estimate" : focusedWorkout.effort_source === 'metadata' ? 'workout data' : 'heart rate'}
-                    {focusedWorkout.effort_debug ? ` · ${focusedWorkout.effort_debug}` : ''}
-                  </p>
-                )}
-
-                {/* Workout details: only what exists (watch data, or what the user typed) */}
-                {(() => {
-                  const w = focusedWorkout;
-                  const ses = gymCandidate.session;
-                  const dur = w ? w.duration_sec : ses?.durationSec;
-                  const act = w ? w.active_kcal : ses?.kcal;
-                  const tot = w ? w.total_kcal : ses?.totalKcal;
-                  const hr = w ? w.avg_hr : ses?.avgHr;
-                  const est = !w && ses?.kcalEstimated;
-                  const cells = [
-                    dur ? ['Workout Time', formatDurationClock(dur), 'text-amber-300'] : null,
-                    act ? [est ? 'Est. Active Kilocalories' : 'Active Kilocalories', `${est ? '~' : ''}${Math.round(act)} KCAL`, 'text-rose-400'] : null,
-                    tot ? ['Total Kilocalories', `${Math.round(tot)} KCAL`, 'text-rose-400'] : null,
-                    hr ? ['Avg. Heart Rate', `${hr} BPM`, 'text-orange-400'] : null,
-                    w?.distance_km > 0 ? ['Distance', `${w.distance_km} KM`, 'text-cyan-400'] : null,
-                  ].filter(Boolean);
-                  if (!cells.length) return null;
-                  return (
-                    <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/[0.06]">
-                      {cells.map(([k, v, c]) => (
-                        <div key={k}>
-                          <p className="text-[11px] text-zinc-400">{k}</p>
-                          <p className={`font-display text-lg font-semibold tabular-nums ${c}`}>{v}</p>
-                        </div>
-                      ))}
-                    </div>
-                  );
-                })()}
-
-                {/* Heart Rate Bar Sparkline (when Watch HR series is present) */}
-                {(() => {
-                  // never borrow another workout's heart rate (e.g. an iPhone-tracked walk has none)
-                  const series = focusedWorkout
-                    ? (focusedWorkout.hr_series || [])
-                    : gymCandidate.session?.hrSeries || [];
-                  if (series.length === 0) return null;
-                  const minHr = Math.min(...series);
-                  const maxHr = Math.max(...series);
-                  const span = Math.max(15, maxHr - minHr);
-                  return (
-                    <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-zinc-400 flex items-center gap-1">
-                          <HeartPulse size={12} className="text-rose-400" />
-                          <span>Heart Rate Curve</span>
-                        </span>
-                        <span className="text-zinc-300 font-semibold tabular-nums">Peak {focusedWorkout?.peak_hr || maxHr} BPM</span>
-                      </div>
-                      <div className="h-14 flex items-end gap-[3px] px-1">
-                        {series.map((bpm, idx) => {
-                          const hPct = Math.max(18, Math.round(((bpm - minHr) / span) * 100));
-                          const barColor =
-                            bpm >= 150 ? 'bg-rose-400' : bpm >= 130 ? 'bg-amber-400' : 'bg-emerald-400';
-                          return (
-                            <div
-                              key={idx}
-                              className={`flex-1 rounded-full ${barColor} opacity-90`}
-                              style={{ height: `${hPct}%` }}
-                            />
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-            )}
-
-            {/* Workout Split + 1-10 Effort Rating Logger */}
-            {gymCandidate.status === 'tagged' ? (
-              <div className="arena-panel p-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-10 h-10 rounded-full font-display font-semibold text-sm flex items-center justify-center border"
-                    style={{
-                      backgroundColor: `${gymCandidate.session.effortColor || '#c084fc'}22`,
-                      borderColor: `${gymCandidate.session.effortColor || '#c084fc'}66`,
-                      color: gymCandidate.session.effortColor || '#c084fc',
-                    }}
-                  >
-                    {gymCandidate.session.effortScore || 8}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-display font-semibold text-sm text-white">
-                        {gymCandidate.session.focus}
-                      </h4>
-                      <span
-                        className="text-xs font-semibold"
-                        style={{ color: gymCandidate.session.effortColor || '#c084fc' }}
-                      >
-                        {gymCandidate.session.effortLabel || 'Hard'}
-                      </span>
-                    </div>
-                    <p className="text-xs text-zinc-400 mt-0.5">
-                      Logged at {gymCandidate.session.at}
-                      {gymCandidate.session.prText ? ` • PR: ${gymCandidate.session.prText}` : ''}
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    updateState((prev) => {
-                      const copy = { ...prev.gymSessionsByDate };
-                      delete copy[effectiveDate];
-                      return { ...prev, gymSessionsByDate: copy };
-                    });
-                  }}
-                  className="text-xs text-zinc-400 hover:text-white flex items-center gap-1 cursor-pointer"
-                >
-                  <RotateCcw size={12} />
-                  <span>Edit</span>
-                </button>
-              </div>
-            ) : (
-              <div className="arena-panel p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-500">
-                    Log a workout
-                  </span>
-                  {!gymCandidate.watchWorkout && (
-                    <button
-                      type="button"
-                      onClick={() => onSyncWatch?.()}
-                      disabled={isSyncingWatch}
-                      className="text-[12px] font-medium text-zinc-300 hover:text-white cursor-pointer"
-                    >
-                      {isSyncingWatch ? 'Checking' : 'Check watch'}
-                    </button>
-                  )}
-                </div>
-
-                {/* Split Selector */}
-                <div className="flex flex-wrap gap-1.5">
-                  {GYM_SPLIT_OPTIONS.map((s) => (
-                    <button
-                      key={s.key}
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic('light');
-                        setGymSplit(s.key);
-                      }}
-                      className={`h-9 px-3.5 rounded-full text-[12.5px] font-medium border transition-all cursor-pointer ${
-                        gymSplit === s.key
-                          ? 'bg-white text-black border-white'
-                          : 'bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:text-white'
-                      }`}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Apple Fitness-Style Effort 1–10 Rating Bar */}
-                <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.07] space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-zinc-300">Effort, 1 to 10</span>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="w-6 h-6 rounded-full text-xs font-semibold flex items-center justify-center"
-                        style={{ backgroundColor: effortMeta.tint, color: effortMeta.color }}
-                      >
-                        {effortMeta.score}
-                      </span>
-                      <span className="font-display font-semibold text-sm" style={{ color: effortMeta.color }}>
-                        {effortMeta.label}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Interactive 1–10 Ascending Effort Bars */}
-                  <div className="grid grid-cols-10 gap-1.5 items-end h-12 pt-1">
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((val) => {
-                      const active = val <= gymEffort;
-                      return (
-                        <button
-                          key={val}
-                          type="button"
-                          onClick={() => {
-                            triggerHaptic('light');
-                            playClickSound();
-                            setGymEffort(val);
-                          }}
-                          className="h-full flex flex-col items-center justify-end gap-1 cursor-pointer group"
-                          title={`Effort ${val}/10`}
-                        >
-                          <div
-                            className="w-full rounded-md transition-all duration-200"
-                            style={{
-                              height: `${28 + val * 7}%`,
-                              backgroundColor: active ? effortMeta.color : 'rgba(255,255,255,0.1)',
-                              opacity: active ? 1 : 0.45,
-                            }}
-                          />
-                          <span
-                            className={`text-[10px] font-semibold tabular-nums ${
-                              val === gymEffort ? 'text-white' : 'text-zinc-500'
-                            }`}
-                          >
-                            {val}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* No watch connected: optional manual numbers (leave blank to just log the effort) */}
-                {!gymCandidate.watchWorkout && (
-                  <div className="space-y-2">
-                    <p className="text-[11px] text-zinc-500">No watch connected? Add details if you like, or leave them blank and just log your effort.</p>
-                    <div className="grid grid-cols-3 gap-2">
-                      {[['Minutes', gymMin, setGymMin, 'min'], ['Calories', gymKcalIn, setGymKcalIn, 'kcal'], ['Avg HR', gymHrIn, setGymHrIn, 'bpm']].map(([label, val, set, unit]) => (
-                        <label key={label} className="block rounded-2xl bg-white/[0.04] border border-white/[0.08] px-3.5 py-2.5">
-                          <span className="block text-[10px] uppercase tracking-wider text-zinc-500">{label}</span>
-                          <span className="flex items-baseline gap-1">
-                            <input type="number" inputMode="numeric" min="0" value={val} onChange={(e) => set(e.target.value)} placeholder="--"
-                              className="w-full bg-transparent text-sm font-semibold text-white placeholder-zinc-600 focus:outline-none tabular-nums" />
-                            <span className="text-[10px] text-zinc-500">{unit}</span>
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Optional PR + Save */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    type="text"
-                    value={gymPr}
-                    onChange={(e) => setGymPr(e.target.value)}
-                    placeholder="Top lift / PR today (optional, e.g. Bench 70kg × 6)"
-                    className="w-full h-12 bg-white/[0.05] border border-white/[0.1] rounded-2xl px-4 text-[14px] text-white placeholder-zinc-500 focus:outline-none focus:border-purple-400/50"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleSaveGymSession}
-                    className="w-full h-12 rounded-2xl bg-white text-black font-semibold text-[14px] flex items-center justify-center gap-2 cursor-pointer active:scale-95"
-                  >
-                    <Check size={13} />
-                    <span>Save workout</span>
-                  </button>
-                </div>
-              </div>
-            )}
-          </motion.div>
-          );
-        })()}
       </AnimatePresence>
     </div>
   );

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Pause, Square, Footprints, Check, Smartphone, Watch, Timer, Pencil } from 'lucide-react';
 import { triggerHaptic } from '../utils/haptics';
-import { playClickSound } from '../utils/audio';
 import { useStore } from '../store/useStore';
 import { Capacitor } from '@capacitor/core';
 import { nativeWellora } from '../utils/api';
@@ -52,7 +51,7 @@ export default function WalkTracker({ walk, sensorState, onStartSensor, today, t
   const inten = intensityOf(walk.cadence);
 
   const begin = async () => {
-    triggerHaptic('medium'); playClickSound();
+    triggerHaptic('medium'); 
     setStarting(true);
     if (sensorState === 'prompt') {
       const res = await onStartSensor();

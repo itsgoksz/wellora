@@ -2,11 +2,10 @@ import { useStore } from '../store/useStore';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 const confetti = () => {}; // confetti disabled
 import { triggerHaptic } from '../utils/haptics';
-import { playWaterDropSound, playClickSound, playCelebrationChime } from '../utils/audio';
 import { saveWaterToHealthKit } from '../utils/useAppleHealth';
 import { logWaterOffline, getOfflineWater, deleteOfflineWater, getLocalTodayDate } from '../utils/offlineStore';
 import { getSavedWeightProfile } from '../utils/weightLossEngine';
-import { subscribeTilt } from '../utils/tilt';
+import { usePauseOffscreen } from '../utils/usePauseOffscreen';
 
 const QUICK = [200, 350, 500, 750];
 const GOAL_KEY = 'wellora_water_goal_ml';
@@ -42,9 +41,19 @@ function statusLine(pct, ml) {
   return 'A calm start.';
 }
 
-/** The hero glass: layered SVG, one transform-driven wave loop, no JS animation. */
+/**
+ * The hero glass, in three layers: a still drawing behind, the water, and a still drawing in front.
+ * Only the water layer flows, and it only slides sideways, so the phone never repaints the glass while it moves.
+ */
 const GLASS = 'M34 30H206L184 262Q183 276 169 276H71Q57 276 56 262Z';
 const INNER = 'M39 34H201L180 256Q179 264 171 264H69Q61 264 60 256Z';
+// INNER as percentages of the 240 x 300 drawing, to clip the water layer at any size
+const INNER_CLIP = (() => {
+  const q = (a, c, b) => [0, 0.25, 0.5, 0.75, 1].map((t) => [0, 1].map((k) => (1 - t) ** 2 * a[k] + 2 * t * (1 - t) * c[k] + t * t * b[k]));
+  const pts = [[39, 34], [201, 34], ...q([180, 256], [179, 264], [171, 264]), ...q([69, 264], [61, 264], [60, 256])];
+  return `polygon(${pts.map(([x, yy]) => `${((x / 240) * 100).toFixed(3)}% ${((yy / 300) * 100).toFixed(3)}%`).join(',')})`;
+})();
+const BUBBLE_X = [70, 84, 101, 118, 133, 150, 162, 170];
 const halfAt = (yy) => 81 - ((yy - 34) / 222) * 10.5; // inner half-width at a given y
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 const pourMs = (ml) => Math.round(1500 + 900 * clampN(ml / 750, 0.25, 1));
@@ -59,12 +68,11 @@ function Vessel({ pct, goal, onToggleGoal, pulse, pour }) {
   const WK = light ? '40,90,110' : '255,255,255';
   const fill = Math.max(0, Math.min(1, pct / 100));
   const y = 264 - fill * 226;
-  const root = useRef(null);
+  const root = usePauseOffscreen();
   const slosh = useRef(null);
   const waves = useRef(null);
-  const spec = useRef(null);
   const surf = useRef(null);
-  const sim = useRef({ a: 0, v: 0, t: 0, amp: 1, ampT: 1, raf: 0, last: 0, par: { x: 0, y: 0 } });
+  const sim = useRef({ a: 0, v: 0, t: 0, amp: 1, ampT: 1, raf: 0, last: 0 });
   const [pourOn, setPourOn] = useState(null);
 
   // Physics: the surface is a damped spring chasing the (level-to-the-world) angle, so it overshoots and settles.
@@ -78,40 +86,20 @@ function Vessel({ pct, goal, onToggleGoal, pulse, pour }) {
       S.a += S.v * dt;
       S.amp += (S.ampT - S.amp) * Math.min(1, dt * 6);
       S.ampT += (1 - S.ampT) * Math.min(1, dt * 1.8);
-      if (slosh.current) slosh.current.setAttribute('transform', `rotate(${S.a.toFixed(2)} 120 10)`);
+      if (slosh.current) slosh.current.style.transform = `rotate(${S.a.toFixed(2)}deg)`;
       if (surf.current) surf.current.style.opacity = String(Math.max(0, 1 - Math.abs(S.a) / 2.5).toFixed(2));
       if (waves.current) waves.current.style.transform = `scaleY(${(S.amp + Math.min(1.6, Math.abs(S.v) * 0.012)).toFixed(3)})`;
       const calm = Math.abs(S.v) < 0.05 && Math.abs(S.t - S.a) < 0.05 && S.amp < 1.01 && S.ampT < 1.01;
-      if (root.current) {
-        root.current.style.transform = `perspective(720px) rotateY(${(S.par.x * 4).toFixed(2)}deg) rotateX(${(-S.par.y * 2.5).toFixed(2)}deg)`;
-        if (spec.current) spec.current.style.transform = `translate(${(S.par.x * 6).toFixed(2)}px, ${(S.par.y * 3).toFixed(2)}px)`;
-      }
       S.raf = calm ? 0 : requestAnimationFrame(tick);
     };
     S.raf = requestAnimationFrame(tick);
   }, []);
   const kick = useCallback((v) => { sim.current.v += v; sim.current.ampT = Math.max(sim.current.ampT, 1.9); run(); }, [run]);
 
-  useEffect(() => {
-    const S = sim.current;
-    const unsub = subscribeTilt((st) => {
-      S.par.x += (st.x - S.par.x) * 0.08; S.par.y += (st.y - S.par.y) * 0.08;
-      const rl = Math.abs(st.roll) < 2 ? 0 : st.roll - Math.sign(st.roll) * 2;
-      S.t += (clampN(-rl * 0.3, -7, 7) - S.t) * 0.12;
-      S.ampT = Math.max(S.ampT, 1 + Math.min(0.6, st.shake * 0.8));
-      run();
-    });
-    return () => { unsub(); cancelAnimationFrame(S.raf); S.raf = 0; };
-  }, [run]);
+  useEffect(() => { const S = sim.current; return () => { cancelAnimationFrame(S.raf); S.raf = 0; }; }, []);
 
-  // Pointer: tap to nudge the water; on desktop, drag sideways to tilt the glass.
-  const drag = useRef(null);
-  const onDown = (e) => { drag.current = e.pointerType === 'mouse' ? e.clientX : null; kick((Math.random() > 0.5 ? 1 : -1) * 16); };
-  const onMove = (e) => {
-    if (drag.current == null || !(e.buttons & 1)) return;
-    sim.current.t = clampN((e.clientX - drag.current) * 0.15, -8, 8); run();
-  };
-  const onUp = () => { if (drag.current != null) { drag.current = null; sim.current.t = 0; kick(0); } };
+  // Tap to nudge the water.
+  const onDown = () => kick((Math.random() > 0.5 ? 1 : -1) * 16);
 
   // Pour: the pitcher swings in, the stream lands, the level rises, then the surface rocks as it settles.
   useEffect(() => {
@@ -142,37 +130,54 @@ function Vessel({ pct, goal, onToggleGoal, pulse, pour }) {
   }, [fill, goal]); // eslint-disable-line react-hooks/exhaustive-deps
   const full = pct >= 100;
   const hw = halfAt(y + 6);
+  const covered = y < 105 ? '' : 'wv-readout'; // wv-readout is dark on white; once the water is behind the number it stays white
+  const rise = pourOn ? 'transform 1900ms cubic-bezier(.22,1,.36,1) 320ms' : 'transform 1400ms cubic-bezier(.22,1,.36,1)';
+  const level = { transform: `translateY(${y}px)`, transition: rise, opacity: fill < 0.002 ? 0 : 1 };
   return (
-    <div ref={root} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} className="relative mx-auto w-[236px] h-[300px] touch-pan-y select-none" style={{ zoom: 1.28, willChange: 'transform' }}>
+    <div ref={root} onPointerDown={onDown} className="relative mx-auto w-[236px] h-[300px] touch-pan-y select-none" style={{ zoom: 1.28 }}>
+      <svg viewBox="0 0 240 300" className="absolute inset-0 w-full h-full overflow-visible" aria-hidden="true">
+        <defs>
+          <radialGradient id="wv-halo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#58b7c6" stopOpacity="0.16" /><stop offset="1" stopColor="#58b7c6" stopOpacity="0" /></radialGradient>
+          <radialGradient id="wv-glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#58b7c6" stopOpacity="0.55" /><stop offset="1" stopColor="#58b7c6" stopOpacity="0" /></radialGradient>
+        </defs>
+        <ellipse cx="120" cy="150" rx="132" ry="156" fill="url(#wv-halo)" opacity="0.85" />
+        {/* light cast on the surface below, brighter the fuller the glass */}
+        <ellipse cx="120" cy="286" rx="92" ry="11" fill="url(#wv-glow)" opacity={0.2 + fill * 0.7} style={{ transition: 'opacity 1.2s' }} />
+        <ellipse cx="120" cy="282" rx="52" ry="4" fill="rgba(0,0,0,0.45)" />
+        <path d={GLASS} fill={`rgba(${WK},0.022)`} />
+      </svg>
+      {/* the same 240 x 300 units as the drawings, so both line up */}
+      <div className="absolute left-0 top-[2.5px] w-[240px] h-[300px] overflow-hidden pointer-events-none" aria-hidden="true" style={{ clipPath: INNER_CLIP, transform: 'scale(0.98333)', transformOrigin: '0 0' }}>
+        <div className="absolute inset-0" style={level}>
+          <div ref={slosh} className="absolute inset-0" style={{ transformOrigin: '120px 10px' }}>
+            <div ref={waves} className="absolute inset-0" style={{ transformOrigin: '120px 9px' }}>
+              <svg className="wv-wave" viewBox="-30 0 390 300" width="390" height="300">
+                <defs><linearGradient id="wv-water" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="250"><stop offset="0" stopColor="#237f98" /><stop offset="0.18" stopColor="#176079" /><stop offset="0.6" stopColor="#0e3d51" /><stop offset="1" stopColor="#051f2b" /></linearGradient></defs>
+                <path d={wave(9, 1.3)} fill="url(#wv-water)" fillOpacity="0.95" />
+              </svg>
+            </div>
+          </div>
+        </div>
+        {fill > 0.04 && BUBBLE_X.map((x, i) => {
+          const d = 1 + (i % 4) * 0.6;
+          return <i key={x} className="wv-bubble" style={{ left: x, top: 256 - (i % 3) * 6, width: d, height: d, '--up': `${-Math.min(170, 240 - y)}px`, animationDelay: `${i * 0.9}s`, animationDuration: `${4.2 + (i % 3)}s` }} />;
+        })}
+      </div>
       <svg viewBox="0 0 240 300" className="absolute inset-0 w-full h-full overflow-visible" role="img" aria-label={`${Math.round(pct)}% of daily goal`}>
         <defs>
           <clipPath id="wv-clip"><path d={INNER} /></clipPath>
-          <linearGradient id="wv-water" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="250"><stop offset="0" stopColor="#237f98" /><stop offset="0.18" stopColor="#176079" /><stop offset="0.6" stopColor="#0e3d51" /><stop offset="1" stopColor="#051f2b" /></linearGradient><linearGradient id="wv-edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#c8f1f7" stopOpacity="0.22" /><stop offset="0.07" stopColor="#c8f1f7" stopOpacity="0" /><stop offset="0.93" stopColor="#c8f1f7" stopOpacity="0" /><stop offset="1" stopColor="#c8f1f7" stopOpacity="0.2" /></linearGradient>
+          <linearGradient id="wv-edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#c8f1f7" stopOpacity="0.22" /><stop offset="0.07" stopColor="#c8f1f7" stopOpacity="0" /><stop offset="0.93" stopColor="#c8f1f7" stopOpacity="0" /><stop offset="1" stopColor="#c8f1f7" stopOpacity="0.2" /></linearGradient>
           <linearGradient id="wv-side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#031c26" stopOpacity="0.7" /><stop offset="0.18" stopColor="#031c26" stopOpacity="0" /><stop offset="0.82" stopColor="#031c26" stopOpacity="0" /><stop offset="1" stopColor="#031c26" stopOpacity="0.55" /></linearGradient>
           <linearGradient id="wv-glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor={WH} stopOpacity="0.2" /><stop offset="0.2" stopColor={WH} stopOpacity="0.03" /><stop offset="0.82" stopColor={WH} stopOpacity="0.02" /><stop offset="1" stopColor={WH} stopOpacity="0.13" /></linearGradient>
           <linearGradient id="wv-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={WH} stopOpacity="0.1" /><stop offset="1" stopColor={WH} stopOpacity="0.025" /></linearGradient>
           <radialGradient id="wv-lens" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#cdf3f8" stopOpacity="0.2" /><stop offset="1" stopColor="#cdf3f8" stopOpacity="0" /></radialGradient>
           <linearGradient id="wv-room" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={WH} stopOpacity="0.05" /><stop offset="1" stopColor={WH} stopOpacity="0" /></linearGradient>
-          <radialGradient id="wv-glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#58b7c6" stopOpacity="0.55" /><stop offset="1" stopColor="#58b7c6" stopOpacity="0" /></radialGradient>
-          <radialGradient id="wv-caustic" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#d6f6f8" stopOpacity="0.5" /><stop offset="1" stopColor="#d6f6f8" stopOpacity="0" /></radialGradient>
           <linearGradient id="wv-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d9f7fb" stopOpacity="0.85" /><stop offset="0.35" stopColor={WH} stopOpacity="0.18" /><stop offset="0.7" stopColor={WH} stopOpacity="0.12" /><stop offset="1" stopColor="#8fd9e2" stopOpacity="0.6" /></linearGradient>
-          <linearGradient id="wv-sweep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset="0.5" stopColor="#fff" stopOpacity="0.16" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
-          <linearGradient id="wv-shaft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#bdf1f6" stopOpacity="0.22" /><stop offset="1" stopColor="#bdf1f6" stopOpacity="0" /></linearGradient>
           <linearGradient id="wv-streamg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#d9f7fb" stopOpacity="0.95" /><stop offset="1" stopColor="#7fd0dc" stopOpacity="0.9" /></linearGradient>
           <linearGradient id="wv-pitcher" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.28" /><stop offset="1" stopColor="#9fe3ee" stopOpacity="0.1" /></linearGradient>
-          <radialGradient id="wv-halo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#58b7c6" stopOpacity="0.16" /><stop offset="1" stopColor="#58b7c6" stopOpacity="0" /></radialGradient>
         </defs>
-        <ellipse cx="120" cy="150" rx="132" ry="156" fill="url(#wv-halo)" className="wv-breathe" />
-        {/* light cast on the surface below, brighter the fuller the glass */}
-        <ellipse cx="120" cy="286" rx="92" ry="11" fill="url(#wv-glow)" opacity={0.2 + fill * 0.7} style={{ transition: 'opacity 1.2s' }} />
-        <ellipse cx="120" cy="282" rx="52" ry="4" fill="rgba(0,0,0,0.45)" />
-        <path d={GLASS} fill={`rgba(${WK},0.022)`} />
         <g clipPath="url(#wv-clip)">
-          <g style={{ transform: `translateY(${y}px)`, transition: pourOn ? 'transform 1900ms cubic-bezier(.22,1,.36,1) 320ms' : 'transform 1400ms cubic-bezier(.22,1,.36,1)', opacity: fill < 0.002 ? 0 : 1 }}>
-            <g ref={slosh}>
-            <g ref={waves} style={{ transformOrigin: '120px 9px' }}>
-            <g className="wv-wave"><path d={wave(9, 1.3)} fill="url(#wv-water)" fillOpacity="0.95" /></g>
-            </g>
+          <g style={level}>
             {fill > 0.04 && (
               <>
                 <g ref={surf}>
@@ -188,12 +193,8 @@ function Vessel({ pct, goal, onToggleGoal, pulse, pour }) {
                 <path d={`M${120 - hw + 2} 12.5Q120 16.6 ${120 + hw - 2} 12.5`} fill="none" stroke="#0b3d52" strokeOpacity="0.35" strokeWidth="1.2" />
                 <rect x="30" y="9" width="180" height="320" fill="url(#wv-edge)" />
                 </g>
-                {[66, 84, 101, 118, 133, 150, 166, 176].map((x, i) => (
-                  <circle key={x} className="wv-bubble" cx={x} cy={236 - (i % 3) * 6} r={0.45 + (i % 4) * 0.28} fill="#dff6f9" fillOpacity="0.7" style={{ animationDelay: `${i * 0.9}s`, animationDuration: `${4.2 + (i % 3)}s` }} />
-                ))}
               </>
             )}
-            </g>
             {pourOn && (
               <g key={pourOn.id} style={{ '--pd': `${pourOn.d}ms` }}>
                 <ellipse className="wv-foam" cx="110" cy="11" rx={8 + 8 * pourOn.st} ry="2.6" fill="#f2feff" />
@@ -215,7 +216,7 @@ function Vessel({ pct, goal, onToggleGoal, pulse, pour }) {
         <ellipse cx="120" cy="30" rx="86" ry="6.5" fill={`rgba(${WK},0.045)`} stroke={`rgba(${WK},0.34)`} strokeWidth="1.2" />
         <ellipse cx="120" cy="31" rx="81" ry="4.6" fill="none" stroke={`rgba(${WK},0.1)`} strokeWidth="0.8" />
         <path d="M74 52L100 52L90 238L66 238Z" fill="url(#wv-room)" />
-        <g ref={spec}>
+        <g>
         <path d="M51 50L65 232" stroke={WH} strokeOpacity="0.24" strokeWidth="3.4" strokeLinecap="round" />
         <path d="M59 52L66 128" stroke={WH} strokeOpacity="0.1" strokeWidth="1.3" strokeLinecap="round" />
         <path d="M192 60L180 200" stroke={WH} strokeOpacity="0.1" strokeWidth="2" strokeLinecap="round" />
@@ -244,8 +245,8 @@ function Vessel({ pct, goal, onToggleGoal, pulse, pour }) {
         })}
       </svg>
       <button type="button" onClick={onToggleGoal} className="absolute left-[30px] right-[30px] top-[78px] text-center cursor-pointer" aria-label="Edit daily goal">
-        <span className="wv-readout block font-display text-[48px] leading-none font-semibold tracking-tight text-white tabular-nums" style={{ color: '#fff', textShadow: '0 2px 16px rgba(8,30,40,0.6)' }}>{fmt(shown)}</span>
-        <span className="wv-readout block mt-2 pl-[0.2em] text-[10.5px] uppercase tracking-[0.2em]" style={{ color: 'rgba(255,255,255,0.78)', textShadow: '0 1px 8px rgba(8,30,40,0.6)' }}>ml of {fmt(goal)}</span>
+        <span className={`${covered} block font-display text-[48px] leading-none font-semibold tracking-tight text-white tabular-nums`} style={{ color: '#fff', textShadow: '0 2px 16px rgba(8,30,40,0.6)' }}>{fmt(shown)}</span>
+        <span className={`${covered} block mt-2 pl-[0.2em] text-[10.5px] uppercase tracking-[0.2em]`} style={{ color: 'rgba(255,255,255,0.78)', textShadow: '0 1px 8px rgba(8,30,40,0.6)' }}>ml of {fmt(goal)}</span>
       </button>
     </div>
   );
@@ -294,7 +295,6 @@ function WaterLlamaVessel({ onHydrationUpdate, selectedDate = null }) {
     const dur = 1500 + 900 * st;
     setPour({ id: Date.now(), ml });
     triggerHaptic('light');
-    setTimeout(playWaterDropSound, 330);
     const ticks = Math.round(4 + st * 7);
     for (let i = 0; i < ticks; i += 1) setTimeout(() => triggerHaptic('light'), 360 + (i * dur * 0.5) / ticks);
     setTimeout(() => triggerHaptic('medium'), dur * 0.9);
@@ -310,7 +310,6 @@ function WaterLlamaVessel({ onHydrationUpdate, selectedDate = null }) {
     if (before < goal && before + ml >= goal && !celebrated.current) {
       celebrated.current = true;
       triggerHaptic('success');
-      playCelebrationChime();
       confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 }, colors: ['#58b7c6', '#a6e3e6', '#e6fbfc'] });
     }
     onHydrationUpdate?.();
@@ -318,7 +317,6 @@ function WaterLlamaVessel({ onHydrationUpdate, selectedDate = null }) {
 
   const remove = useCallback((id) => {
     triggerHaptic('light');
-    playClickSound();
     deleteOfflineWater(id);
     setToast(null);
     refresh();
@@ -354,13 +352,12 @@ function WaterLlamaVessel({ onHydrationUpdate, selectedDate = null }) {
     <section className="relative px-1 pt-1 pb-2 md:p-2">
       <style>{`
         @keyframes wvDrift { from { transform: translateX(0) } to { transform: translateX(-120px) } }
-        @keyframes wvDriftB { from { transform: translateX(-120px) } to { transform: translateX(0) } }
         .wv-key { background: linear-gradient(180deg, rgba(255,255,255,0.075), rgba(255,255,255,0.02)); box-shadow: 0 8px 16px -6px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.09); }
         .wv-key:active { box-shadow: 0 3px 8px -4px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05); }
         .wv-ripple { transform-box: fill-box; transform-origin: center; animation: wvRipple 1.3s ease-out forwards; }
         @keyframes wvRipple { from { transform: scale(0.55); opacity: .7 } to { transform: scale(1.08); opacity: 0 } }
-        .wv-bubble { animation: wvRise 5s ease-in infinite; opacity: 0; }
-        @keyframes wvRise { 0% { transform: translateY(0); opacity: 0 } 15% { opacity: .5 } 100% { transform: translateY(-170px); opacity: 0 } }
+        .wv-bubble { position: absolute; border-radius: 50%; background: #dff6f9; animation: wvRise 5s ease-in infinite; opacity: 0; will-change: transform, opacity; }
+        @keyframes wvRise { 0% { transform: translateY(0); opacity: 0 } 15% { opacity: .5 } 100% { transform: translateY(var(--up)); opacity: 0 } }
         .wv-pitch { transform-origin: 0 0; animation: wvPitch var(--pd) both; }
         @keyframes wvPitch {
           0% { transform: translate(52px,-14px) rotate(10deg) scale(.9); opacity: 0; animation-timing-function: cubic-bezier(.2,1.25,.35,1); }
@@ -374,16 +371,8 @@ function WaterLlamaVessel({ onHydrationUpdate, selectedDate = null }) {
         @keyframes wvDrop { 0% { transform: translate(0,0); opacity: 0 } 12% { opacity: .95 } 55% { transform: translate(var(--dx), var(--dy)); opacity: .9 } 100% { transform: translate(calc(var(--dx) * 1.55), 6px); opacity: 0 } }
         .wv-foam { transform-box: fill-box; transform-origin: center; opacity: 0; animation: wvFoam var(--pd) ease-out both; }
         @keyframes wvFoam { 0%,18% { opacity: 0; transform: scale(.3) } 30% { opacity: .55; transform: scale(1) } 80% { opacity: .35; transform: scale(1.15) } 100% { opacity: 0; transform: scale(1.3) } }
-        .wv-breathe { animation: wvBreathe 6s ease-in-out infinite; }
-        @keyframes wvBreathe { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
-        .wv-caustic-a { animation: wvCa 7s ease-in-out infinite alternate; }
-        .wv-caustic-b { animation: wvCa 9s ease-in-out -3s infinite alternate-reverse; }
-        @keyframes wvCa { from { transform: translate(-14px, 6px) } to { transform: translate(18px, -8px) } }
-        .wv-spark { animation: wvSpark 3.4s ease-in-out infinite; opacity: 0; }
-        @keyframes wvSpark { 0%,100% { opacity: 0; transform: scale(.4) } 50% { opacity: .95; transform: scale(1.5) } }
-        .wv-wave { animation: wvDrift 3.2s linear infinite; will-change: transform; }
-        .wv-wave-back { animation: wvDriftB 4.6s linear infinite; will-change: transform; }
-        @media (prefers-reduced-motion: reduce) { .wv-wave, .wv-wave-back, .wv-bubble, .wv-ripple, .wv-breathe, .wv-caustic-a, .wv-caustic-b, .wv-spark, .wv-sweep, .wv-pitch, .wv-stream, .wv-drop, .wv-foam { animation: none; } }
+        .wv-wave { position: absolute; left: -30px; top: 0; max-width: none; animation: wvDrift 3.2s linear infinite; will-change: transform; }
+        @media (prefers-reduced-motion: reduce) { .wv-wave, .wv-bubble, .wv-ripple, .wv-pitch, .wv-stream, .wv-drop, .wv-foam { animation: none; } }
       `}</style>
       
       {streak > 0 && (

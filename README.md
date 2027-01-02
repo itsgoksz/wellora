@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="assets/app-icon-w-leaves-1024.png" alt="Wellora app icon" width="96" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/app-icon-leaves-dark.png" />
+    <img src="assets/app-icon-leaves-light.png" alt="Wellora app icon" width="96" />
+  </picture>
 </p>
 
 <h1 align="center">Wellora</h1>
@@ -59,11 +62,12 @@ Most calorie apps make you guess the grams in a katori of dal. Wellora starts fr
 
 Logging comes first. Arena is an optional extra, and it never rewards eating less.
 
-- **Level:** your body with five worlds around it, for brain, heart, kidneys, gut and muscles. Tap one to see what feeds it, and grow from a Spark to a Universe. These are game levels, not health readings.
-- **Full Thali:** a bonus for logging breakfast, lunch and dinner.
-- **Daily quest:** one small goal for the day.
+- **Gym:** plan your gym days, start with ten minutes when you don't feel like it, and log everything you trained, several workouts a day if you like. Watch workouts are picked up automatically.
+- **Muscle metals:** every muscle starts as stone and turns to iron, bronze, silver, gold, platinum and diamond as you train it. Your body is worth the metal every muscle has reached.
+- **Seasons:** metals start again every three months. Every 30 days there is a check-in with one optional goal, and each season keeps a replay of the body changing.
+- **All time:** one ring per season with a notch for every gym day, plus milestones and best moments. It never resets.
 - **Family Circle:** small invite-only groups with a shared weekly goal and ready-made cheers. Each person chooses whether to share meals logged, water and steps.
-- **Treats, Walk, Trails and Gym:** earn a treat by moving, track walks and see workouts.
+- **Treats, Walk and Trails:** see when a treat fits, track walks and follow city trails.
 
 ### Connected to your phone
 

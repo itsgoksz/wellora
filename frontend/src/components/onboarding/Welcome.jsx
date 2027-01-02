@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronLeft, Mail, Phone } from 'lucide-react';
-import { signInWithOAuthProvider, sendPhoneOtp, verifyPhoneOtp, signInWithEmail, signUpWithEmail, ensureGuestSession } from '../../utils/supabase';
+import { signInWithOAuthProvider, sendPhoneOtp, verifyPhoneOtp, signInWithEmail, signUpWithEmail, sendPasswordReset, ensureGuestSession } from '../../utils/supabase';
 import { triggerHaptic } from '../../utils/haptics';
+import { LEGAL_DOCS } from '../../utils/legalDocs';
 import { PHONE_AUTH } from '../../utils/features';
 import Shell, { primaryBtn } from './Shell';
 import CalorieDial from '../CalorieDial';
@@ -33,7 +34,7 @@ function Hero() {
     return () => timers.forEach(clearTimeout);
   }, []);
   return (
-    <div className="relative w-full h-[332px] shrink-0 flex items-center justify-center" aria-hidden="true">
+    <div className="relative w-full h-[332px] shrink-0 [@media(max-height:760px)]:[zoom:0.58] flex items-center justify-center" aria-hidden="true">
       {/* a soft halo in place of a panel, so the figure stands on the page itself */}
       <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(38% 52% at 50% 50%, rgba(139,92,246,0.28), transparent 100%)' }} />
       <motion.div className="pointer-events-none" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8 }}>
@@ -51,9 +52,10 @@ function Hero() {
 }
 
 export default function Welcome({ onDone }) {
-  const [mode, setMode] = useState('options'); // 'options' | 'email' | 'phone'
+  const [mode, setMode] = useState('options'); // 'options' | 'email' | 'reset' | 'phone'
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [isSignUp, setIsSignUp] = useState(true);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -65,6 +67,7 @@ export default function Welcome({ onDone }) {
   // Runs one sign-in call: shows its error, or moves on when `done` says the user is in
   const attempt = async (call, done = () => true) => {
     setError('');
+    setNotice('');
     setBusy(true);
     triggerHaptic('light');
     try {
@@ -78,7 +81,18 @@ export default function Welcome({ onDone }) {
     }
   };
 
-  const open = (m) => { setError(''); setMode(m); };
+  const open = (m) => { setError(''); setNotice(''); setMode(m); };
+
+  const sendReset = async (e) => {
+    e.preventDefault();
+    setError('');
+    setNotice('');
+    setBusy(true);
+    const res = await sendPasswordReset(email);
+    setBusy(false);
+    if (res.ok) setNotice(`If ${email.trim()} has an account, a link is on its way. Open it on this device to choose a new password.`);
+    else setError(res.error);
+  };
 
   const footer = mode === 'options' && (
     <div className="space-y-2.5">
@@ -102,10 +116,39 @@ export default function Welcome({ onDone }) {
       </div>
       <button type="button" disabled={busy} onClick={() => attempt(async () => { await ensureGuestSession(); })}
         className="w-full py-2.5 text-[13px] text-violet-300 cursor-pointer">
-        {busy ? 'One moment...' : 'Continue as guest, stays on this phone'}
+        {busy ? 'One moment...' : 'Continue without an account'}
       </button>
+      <p className="text-center text-[11px] leading-snug text-zinc-500">
+        By continuing you agree to the{' '}
+        <button type="button" onClick={() => open('terms')} className="underline underline-offset-2 cursor-pointer">Terms</button>{' '}and{' '}
+        <button type="button" onClick={() => open('privacy')} className="underline underline-offset-2 cursor-pointer">Privacy Policy</button>
+      </p>
     </div>
   );
+
+  // An address that still has to be confirmed has no session yet, so carrying on would quietly leave them signed out
+  const afterSignUp = (r) => {
+    if (r?.data?.session) return true;
+    const taken = r?.data?.user && r.data.user.identities?.length === 0;
+    setIsSignUp(false);
+    setNotice(taken ? 'You already have an account with this email. Sign in below.' : `We sent a link to ${email.trim()}. Open it to confirm your email, then sign in here.`);
+    return false;
+  };
+
+  const doc = LEGAL_DOCS[mode];
+  if (doc) {
+    return (
+      <Shell footer={<button type="button" className={primaryBtn} onClick={() => open('options')}>Back</button>}>
+        <h2 className="font-display text-[26px] font-bold text-white">{doc.title}</h2>
+        {doc.sections.map(([h, t]) => (
+          <section key={h} className="mt-4">
+            <h3 className="text-[14px] font-semibold text-white">{h}</h3>
+            <p className="mt-1 text-[13px] leading-relaxed text-zinc-400">{t}</p>
+          </section>
+        ))}
+      </Shell>
+    );
+  }
 
   return (
     <Shell footer={footer}>
@@ -121,16 +164,24 @@ export default function Welcome({ onDone }) {
         </div>
       ) : (
         <div className="my-auto">
-          <button type="button" onClick={() => { open('options'); setOtpSent(false); }} className="mb-5 flex items-center gap-1 text-[13px] text-zinc-400 cursor-pointer">
-            <ChevronLeft size={16} /> All sign-in options
+          <button type="button" onClick={() => { open(mode === 'reset' ? 'email' : 'options'); setOtpSent(false); }} className="mb-5 flex items-center gap-1 text-[13px] text-zinc-400 cursor-pointer">
+            <ChevronLeft size={16} /> {mode === 'reset' ? 'Back to sign in' : 'All sign-in options'}
           </button>
-          <h2 className="font-display text-[26px] font-bold text-white">{mode === 'phone' ? 'Your phone number' : isSignUp ? 'Create your account' : 'Welcome back'}</h2>
+          <h2 className="font-display text-[26px] font-bold text-white">{mode === 'phone' ? 'Your phone number' : mode === 'reset' ? 'Reset your password' : isSignUp ? 'Create your account' : 'Welcome back'}</h2>
           {error && <p role="alert" className="mt-3 text-[12.5px] text-rose-300">{error}</p>}
-          {mode === 'email' ? (
-            <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); attempt(() => (isSignUp ? signUpWithEmail(email, password, name) : signInWithEmail(email, password))); }}>
+          {notice && <p role="status" className="mt-3 text-[12.5px] leading-snug text-emerald-300">{notice}</p>}
+          {mode === 'reset' ? (
+            <form className="mt-4 space-y-3" onSubmit={sendReset}>
+              {!notice && <p className="text-[13.5px] leading-snug text-zinc-400">We will email you a link to choose a new one.</p>}
+              <input className={field} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" aria-label="Email" autoComplete="email" autoCapitalize="none" />
+              <button type="submit" disabled={busy} className={primaryBtn}>{busy ? 'One moment...' : notice ? 'Send it again' : 'Send link'}</button>
+            </form>
+          ) : mode === 'email' ? (
+            <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); attempt(() => (isSignUp ? signUpWithEmail(email, password, name) : signInWithEmail(email, password)), isSignUp ? afterSignUp : undefined); }}>
               {isSignUp && <input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" aria-label="Your name" autoComplete="name" />}
               <input className={field} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" aria-label="Email" autoComplete="email" autoCapitalize="none" />
               <input className={field} type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (6 or more characters)" aria-label="Password" autoComplete={isSignUp ? 'new-password' : 'current-password'} />
+              {!isSignUp && <button type="button" onClick={() => open('reset')} className="block ml-auto py-1 text-[13px] text-violet-300 cursor-pointer">Forgot password?</button>}
               <button type="submit" disabled={busy} className={primaryBtn}>{busy ? 'One moment...' : isSignUp ? 'Create account' : 'Sign in'}</button>
               <button type="button" onClick={() => setIsSignUp((v) => !v)} className="w-full py-2 text-[13px] text-violet-300 cursor-pointer">
                 {isSignUp ? 'I already have an account' : 'I am new here'}

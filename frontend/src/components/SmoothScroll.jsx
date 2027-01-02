@@ -1,7 +1,20 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import Lenis from 'lenis';
 
 export default function SmoothScroll({ children }) {
+  const lenisRef = useRef(null);
+  const { pathname } = useLocation();
+  // the companion is a sheet over the home screen, so opening and closing it keeps your place
+  const screen = pathname === '/chat' || pathname === '/' ? '/dashboard' : pathname;
+
+  // Every page opens at its top, not where the last one was left
+  useLayoutEffect(() => {
+    if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+    lenisRef.current?.scrollTo(0, { immediate: true, force: true });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [screen]);
+
   useEffect(() => {
     // Disable virtual smooth scroll on mobile devices and native touch/Capacitor apps
     // to preserve native 120Hz momentum scrolling and prevent gesture blocking.
@@ -27,6 +40,8 @@ export default function SmoothScroll({ children }) {
       infinite: false,
     });
 
+    lenisRef.current = lenis;
+
     let animId;
     function raf(time) {
       lenis.raf(time);
@@ -38,6 +53,7 @@ export default function SmoothScroll({ children }) {
     return () => {
       cancelAnimationFrame(animId);
       lenis.destroy();
+      lenisRef.current = null;
     };
   }, []);
 

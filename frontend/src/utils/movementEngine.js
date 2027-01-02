@@ -1,6 +1,7 @@
 import { getLocalTodayDate } from './offlineStore';
 import { getSavedWeightProfile } from './weightLossEngine';
 import { treatBalance } from './treatMath';
+import { gymSessionsOn, normaliseSessions, stampChanges } from './arenaState.js';
 
 const MOVEMENT_STORAGE_KEY = 'wellora_movement_arena_v1';
 
@@ -339,10 +340,15 @@ export const INDIAN_ROUTES = Object.values(CITY_TRAIL_CATALOG).flatMap((c) => c.
 export const GYM_SPLIT_OPTIONS = [
   { key: 'chest_bicep', label: 'Chest & Bicep' },
   { key: 'back_tricep', label: 'Back & Tricep' },
+  { key: 'chest_tricep', label: 'Chest & Tricep' },
+  { key: 'back_bicep', label: 'Back & Bicep' },
   { key: 'legs_shoulders', label: 'Legs & Shoulders' },
   { key: 'push', label: 'Push' },
   { key: 'pull', label: 'Pull' },
   { key: 'legs', label: 'Legs' },
+  { key: 'shoulders', label: 'Shoulders' },
+  { key: 'arms', label: 'Arms' },
+  { key: 'core', label: 'Core' },
   { key: 'full_body', label: 'Full Body' },
   { key: 'cardio_hiit', label: 'Cardio / HIIT' },
 ];
@@ -533,7 +539,7 @@ export function loadMovementState() {
     const isLegacyV1 = !parsed.stateVersion || parsed.stateVersion < 2;
     const merged = {
       ...def,
-      ...parsed,
+      ...normaliseSessions(parsed),
       stateVersion: 2,
       routeDistanceById: isLegacyV1 ? {} : { ...(parsed.routeDistanceById || {}) },
     };
@@ -547,14 +553,29 @@ export function loadMovementState() {
   }
 }
 
+export const defaultMovementState = createDefaultState;
+
 export function saveMovementState(nextState) {
   if (typeof window === 'undefined') return nextState;
   try {
-    localStorage.setItem(MOVEMENT_STORAGE_KEY, JSON.stringify(nextState));
+    // compared with the state a first read gives, so an untouched default is never marked as the user's choice
+    const stamped = stampChanges(loadMovementState(), nextState);
+    localStorage.setItem(MOVEMENT_STORAGE_KEY, JSON.stringify(stamped));
     window.dispatchEvent(new CustomEvent('wellora:movement-updated'));
-    window.dispatchEvent(new CustomEvent('wellora:syncMovementCloud', { detail: nextState }));
+    window.dispatchEvent(new CustomEvent('wellora:syncMovementCloud'));
+    return stamped;
   } catch {}
   return nextState;
+}
+
+/** Stores a copy merged with the cloud as it is, without marking anything as changed here. */
+export function replaceMovementState(state) {
+  const next = { ...createDefaultState(), ...state, stateVersion: 2 };
+  next.streak = recomputeRealStreak(next);
+  try {
+    localStorage.setItem(MOVEMENT_STORAGE_KEY, JSON.stringify(next));
+    window.dispatchEvent(new CustomEvent('wellora:movement-updated'));
+  } catch { /* storage blocked: the cloud copy is kept */ }
 }
 
 export function getAllAvailableTreats(state) {
@@ -623,8 +644,10 @@ export function computeTreatBank({ state, dateStr = getLocalTodayDate(), wearabl
   const walkBonus = (walks.lunch?.done ? (walks.lunch.bonusKcal || 85) : 0)
     + (walks.dinner?.done ? (walks.dinner.bonusKcal || 85) : 0);
 
-  const gymSession = state?.gymSessionsByDate?.[dateStr];
-  const gymBonus = gymSession && !gymSession.fromWatch ? (gymSession.kcal || 280) : 0;
+  const logged = gymSessionsOn(state, dateStr);
+  // a workout the watch recorded is already inside its active calories
+  const watched = logged.some((s) => s.fromWatch) || (wearableMetrics?.workouts || []).length > 0;
+  const gymBonus = watched ? 0 : logged.reduce((a, s) => a + (s.kcal || 280), 0);
 
   const totalEarnedKcal = activeBurn + stepEquivalentKcal + walkBonus + gymBonus;
   const claimedList = state?.claimedByDate?.[dateStr] || [];
@@ -639,56 +662,55 @@ export function computeTreatBank({ state, dateStr = getLocalTodayDate(), wearabl
   };
 }
 
-export function detectWatchGymCandidate({ state, dateStr = getLocalTodayDate(), wearableMetrics }) {
-  const alreadyTagged = state?.gymSessionsByDate?.[dateStr] || null;
+const LIFTING = /strength|weight|cross|functional|core|^workout$/i;
+export const workoutId = (w) => w?.start_time || w?.id || w?.label || null;
+
+/** The watch workout a logged one came from. Older versions did not store the link, but copied its exact numbers. */
+export function watchWorkoutOf(session, workouts = []) {
+  if (session.watchId) return workouts.find((w) => workoutId(w) === session.watchId) || null;
+  if (!session.fromWatch) return null;
+  return workouts.find((w) => LIFTING.test(w.label || '') && session.kcal > 0 && Math.round(w.active_kcal || 0) === Math.round(session.kcal)) || null;
+}
+
+/** How hard it was: what the user chose here, or the watch's rating when they left that alone, even if it changes later. */
+export function sessionEffort(session, workout) {
+  const own = session.effortScore || workout?.effort_score || 7;
+  return workout?.effort_score && session.watchEffort === own ? workout.effort_score : own;
+}
+
+/**
+ * The day's gym log: what was logged, and which watch workouts still need the user to say what they trained.
+ * A run says it all by itself; "Traditional Strength Training" does not.
+ */
+export function gymDayLog({ state, dateStr = getLocalTodayDate(), wearableMetrics }) {
+  const sessions = gymSessionsOn(state, dateStr);
   const workouts = Array.isArray(wearableMetrics?.workouts) ? wearableMetrics.workouts : [];
-  const primaryWorkout = workouts.length > 0 ? workouts[0] : null;
+  const lifting = workouts.filter((w) => LIFTING.test(w.label || '') && !sessions.some((s) => s.watchId && s.watchId === workoutId(w)));
+  // a workout typed in before the watch had synced is most likely the same one
+  const unlinked = sessions.filter((s) => !s.watchId).length;
+  const untagged = lifting.slice(unlinked);
+  return { sessions, workouts, untagged, status: untagged.length ? 'detected' : sessions.length ? 'tagged' : 'empty' };
+}
 
-  if (alreadyTagged) {
-    return { status: 'tagged', session: alreadyTagged, watchWorkout: primaryWorkout, allWorkouts: workouts };
-  }
-
-  if (primaryWorkout) {
-    return {
-      status: 'detected',
-      fromWatch: true,
-      watchWorkout: primaryWorkout,
-      allWorkouts: workouts,
-      sourceLabel: primaryWorkout.source || wearableMetrics?.device_name || 'Apple Watch',
-      activityLabel: primaryWorkout.label || 'Strength Training',
-      durationSec: primaryWorkout.duration_sec || (primaryWorkout.duration_min || 45) * 60,
-      durationMin: primaryWorkout.duration_min || 45,
-      kcal: Math.round(primaryWorkout.active_kcal || wearableMetrics?.active_calories || 280),
-      totalKcal: Math.round(primaryWorkout.total_kcal || (primaryWorkout.active_kcal || 280) + 55),
-      avgHr: primaryWorkout.avg_hr || null,
-      peakHr: primaryWorkout.peak_hr || wearableMetrics?.peak_heart_rate || null,
-      hrSeries: Array.isArray(primaryWorkout.hr_series) ? primaryWorkout.hr_series : [],
-      effortScore: primaryWorkout.effort_score || 7,
-      startTime: primaryWorkout.start_time || null,
-      endTime: primaryWorkout.end_time || null,
-    };
-  }
-
-  const peakHr = Number(wearableMetrics?.peak_heart_rate || 0);
-  const activeCal = Number(wearableMetrics?.active_calories || 0);
-  if (wearableMetrics?.gym_detected || peakHr >= 125 || activeCal >= 180) {
-      return {
-        status: 'detected',
-        fromWatch: true,
-        watchWorkout: null,
-        allWorkouts: [],
-        sourceLabel: wearableMetrics?.device_name || 'Smartwatch',
-        activityLabel: 'Workout Detected',
-        durationSec: 2700,
-        durationMin: 45,
-        kcal: Math.round(activeCal || 250),
-        totalKcal: Math.round((activeCal || 250) + 55),
-        avgHr: peakHr ? Math.round(peakHr * 0.82) : null,
-        peakHr: peakHr || null,
-        hrSeries: [],
-        effortScore: 7,
-      };
-    }
-
-  return { status: 'manual_ready', fromWatch: false, watchWorkout: null, allWorkouts: [], effortScore: 7 };
+/** A workout ready to store. Numbers come from the watch when it saw the workout, otherwise from what was typed. */
+export function buildGymSession({ keys, effort, pr = '', minutes, kcal, hr, watch = null, watchEffort = watch?.effort_score, editing = null, startedAt = null, now = new Date() }) {
+  const meta = getEffortMeta(effort);
+  const chosen = GYM_SPLIT_OPTIONS.filter((s) => keys.includes(s.key));
+  const whole = (v) => (Number(v) > 0 ? Math.round(Number(v)) : null);
+  const mins = whole(minutes);
+  const numbers = watch
+    ? { durationMin: whole(watch.duration_min || watch.duration_sec / 60), kcal: whole(watch.active_kcal), kcalEstimated: false, avgHr: whole(watch.avg_hr), fromWatch: true, watchId: workoutId(watch) }
+    : editing?.fromWatch
+      ? {}
+      // left blank, the calories are an estimate and are always shown as one
+      : { durationMin: mins, kcal: whole(kcal) || Math.round((mins || 45) * (3 + meta.score * 0.5)), kcalEstimated: !whole(kcal), avgHr: whole(hr), fromWatch: false };
+  return {
+    at: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    startAt: startedAt ? new Date(startedAt).toISOString() : null,
+    ...editing,
+    id: editing?.id || `gym_${now.getTime().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    keys: chosen.map((s) => s.key), focusKey: chosen[0]?.key || null, focus: chosen.map((s) => s.label).join(' + '),
+    effortScore: meta.score, effortLabel: meta.label, effortColor: meta.color, prText: pr.trim() || null, watchEffort: watchEffort || null,
+    ...numbers,
+  };
 }

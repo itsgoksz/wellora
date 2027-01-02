@@ -6,13 +6,13 @@ import { getLocalTodayDate } from '../utils/offlineStore'
 
 const ONBOARDING_KEY = 'wellora_onboarding_done';
 
-const getInitialTheme = () => {
-  if (typeof window !== 'undefined') {
-    const saved = localStorage.getItem('wellora-theme');
-    if (saved) return saved;
-    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  }
-  return 'dark';
+// The theme follows the device until someone picks one. index.html reads the same key before the first paint.
+// (An older key, 'wellora-theme', had no way back to the device setting, so it is no longer read.)
+const THEME_KEY = 'wellora-theme-choice';
+const lightQuery = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+const deviceTheme = () => (lightQuery?.matches ? 'light' : 'dark');
+const savedThemeChoice = () => {
+  try { const t = localStorage.getItem(THEME_KEY); return t === 'light' || t === 'dark' ? t : 'device'; } catch { return 'device'; }
 };
 
 const getInitialOnboarding = () => {
@@ -104,12 +104,20 @@ export const useStore = create((set, get) => ({
   },
 
   // Theme
-  theme: getInitialTheme(),
+  themeChoice: savedThemeChoice(), // 'device' | 'light' | 'dark'
+  theme: savedThemeChoice() === 'device' ? deviceTheme() : savedThemeChoice(), // what is on screen
+  setThemeChoice: (choice) => {
+    try {
+      if (choice === 'device') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, choice);
+    } catch { /* storage is off: the choice lasts until the app closes */ }
+    const theme = choice === 'device' ? deviceTheme() : choice;
+    document.documentElement.classList.toggle('light', theme === 'light');
+    set({ themeChoice: choice, theme });
+  },
+  // the quick switch: going back to what the device uses means following the device again
   toggleTheme: () => {
     const next = get().theme === 'dark' ? 'light' : 'dark';
-    localStorage.setItem('wellora-theme', next);
-    document.documentElement.classList.toggle('light', next === 'light');
-    set({ theme: next });
+    get().setThemeChoice(next === deviceTheme() ? 'device' : next);
   },
 
   // Named Modal / Sheet overlay tracking & rock-solid iOS body scroll lock
@@ -137,3 +145,19 @@ export const useStore = create((set, get) => ({
   registerModalOpen: (name = 'default') => get().setModalOpen(name, true),
   registerModalClose: (name = 'default') => get().setModalOpen(name, false),
 }))
+
+/** Keeps the theme in step with the device while the app is open. Returns a stop function. */
+export function followDeviceTheme() {
+  const update = () => {
+    const { themeChoice, theme, setThemeChoice } = useStore.getState();
+    if (themeChoice === 'device' && theme !== deviceTheme()) setThemeChoice('device');
+  };
+  const onVisible = () => { if (!document.hidden) update(); }; // it may have changed while the app was in the background
+  update();
+  lightQuery?.addEventListener?.('change', update);
+  document.addEventListener('visibilitychange', onVisible);
+  return () => {
+    lightQuery?.removeEventListener?.('change', update);
+    document.removeEventListener('visibilitychange', onVisible);
+  };
+}

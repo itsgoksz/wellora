@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { ImagePlus, Minus, Plus, Trash2 } from 'lucide-react';
 import { nativeWellora } from '../utils/api';
@@ -88,6 +88,13 @@ function Preview({ cfg, photo }) {
   );
 }
 
+/** Sends the saved look to the phone's widgets: a reinstall or restore can leave the native side empty. */
+export const refreshWidgetStyle = () => {
+  const photo = localStorage.getItem('wellora_widget_photo');
+  return nativeWellora?.setWidgetStyle?.({ config: JSON.stringify(load()), ...(photo ? { photo } : {}) })?.catch?.(() => {});
+};
+export const widgetStyleName = () => { const { theme } = load(); return THEMES.find((t) => t.id === theme)?.name || (theme === 'photo' ? 'Your photo' : 'Your colour'); };
+
 export default function WidgetStudio() {
   const [cfg, setCfg] = useState(load);
   const [photo, setPhoto] = useState(() => localStorage.getItem('wellora_widget_photo') || '');
@@ -101,10 +108,6 @@ export default function WidgetStudio() {
       .then(() => setError(''))
       .catch(() => setError('Could not update the widget. Please update the app and try again.'));
   };
-  // a reinstall or restore can leave the native side empty: send what this screen shows
-  useEffect(() => { push(load(), localStorage.getItem('wellora_widget_photo') || undefined); }, []);
-
-  if (!Capacitor.isNativePlatform()) return null;
 
   const update = (patch, nextPhoto) => {
     triggerHaptic('light');
@@ -135,12 +138,7 @@ export default function WidgetStudio() {
   const ring = (on) => (on ? 'ring-2 ring-violet-400 ring-offset-2 ring-offset-transparent' : 'ring-1 ring-white/15');
 
   return (
-    <div className="p-4 md:p-5 rounded-[22px] bg-gradient-to-b from-white/[0.04] to-white/[0.015] border border-white/[0.07] space-y-4">
-      <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">Home screen widgets</h2>
-      <p className="text-[12px] leading-relaxed text-zinc-500">
-        This sets the look for all your widgets. To give a steps widget its own look,{' '}
-        {Capacitor.getPlatform() === 'ios' ? 'long-press it and choose Edit Widget.' : 'tap the pencil in its corner.'}
-      </p>
+    <div className="space-y-4">
       <Preview cfg={cfg} photo={photo} />
 
       <div className="flex justify-center gap-2.5">
@@ -193,7 +191,10 @@ export default function WidgetStudio() {
       </div>
 
       {error && <p className="text-xs text-rose-400">{error}</p>}
-      <p className="text-xs text-zinc-500 leading-relaxed">Long-press your home screen to add the Wellora steps or meals widget. The meals widget opens breakfast, lunch or dinner ready to log.</p>
+      <p className="text-[12px] text-zinc-500 leading-relaxed">
+        Long-press your home screen to add the steps or meals widget. To give one steps widget its own look,{' '}
+        {Capacitor.getPlatform() === 'ios' ? 'long-press it and choose Edit Widget.' : 'tap the pencil in its corner.'}
+      </p>
     </div>
   );
 }

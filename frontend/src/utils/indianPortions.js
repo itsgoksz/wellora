@@ -365,7 +365,7 @@ export function listedUnits(food) {
   const raw = String(food.serving_unit || food.u || food.unit || '').toLowerCase().trim();
   const cal = Number(food.calories ?? food.cal) || 0;
   if (!raw || /^\d+\s?(?:g|ml|gm)$/.test(raw) || raw === 'serving' || raw === 'ml' || raw === 'gm') return null;
-  const id = `${name}|${raw}|${cal}`;
+  const id = `${name}|${raw}|${cal}|${food.servingG ?? food.g ?? ''}`;
   if (listedCache.has(id)) return listedCache.get(id);
   const m = raw.match(/^(\d+(?:\.\d+)?|)\s*(.*)$/);
   const paren = (raw.match(/\(([^)]*)\)/) || [])[1] || '';
@@ -425,7 +425,9 @@ export function listedUnits(food) {
         else if (n === 1 && cal >= 150) add('half', halfOf(noun), 0.5);
       }
     }
-    if (size > 0 && !ml && ok) out.push(weighChip(1 / size, false));
+    // the unit says the weight, or it is known for this food
+    const weighs = size > 0 ? (ml ? 0 : size) : Number(food.servingG ?? food.g) || 0;
+    if (weighs > 0 && ok && !out.some((u) => u.perGram)) out.push(weighChip(1 / weighs, false));
   }
   // a chip that rounds to the same numbers as another only looks like a choice
   const res = ok && out.length ? out : null;

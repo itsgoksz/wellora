@@ -15,8 +15,13 @@ import sys
 from pathlib import Path
 
 import bakery_snacks
+import burgers_and_puris
+import juices
 import keema_and_drinks
 import paris_panini_menu
+import snacks_starters
+import social_menu
+import wedding_regional
 
 D = Path(__file__).resolve().parent.parent / "frontend" / "src" / "data"
 
@@ -253,6 +258,9 @@ DROP = {"lemon rice (pulihora, elumichai sadam, chitranna)", "vegetable biryani/
 ING.update(bakery_snacks.ING)
 ING.update(paris_panini_menu.ING)
 ING.update(keema_and_drinks.ING)
+for _m in (burgers_and_puris, juices, snacks_starters, social_menu, wedding_regional):
+    assert not ING.keys() & _m.ING.keys(), "ingredient name already used"
+    ING.update(_m.ING)
 ING["water"] = (0, 0, 0, 0, 0)
 
 
@@ -304,7 +312,7 @@ def menu(m):
 
 def build():
     out = []
-    for line in (DISHES + bakery_snacks.DISHES + keema_and_drinks.DISHES).strip().splitlines():
+    for line in (DISHES + bakery_snacks.DISHES + keema_and_drinks.DISHES + burgers_and_puris.DISHES + juices.DISHES).strip().splitlines():
         if not line.strip() or line.startswith("#"):
             continue
         name, weight, ingredients, ports, aliases, replaces, diet = line.split("|")
@@ -314,6 +322,8 @@ def build():
         name, per, ports, aliases, replaces, diet = line.split("|")
         out.append(entry(name, [float(x) for x in per.split(",")], portions(ports), aliases, replaces, diet))
     out += menu(paris_panini_menu) + keema_and_drinks.drinks() + keema_and_drinks.milks()
+    out += snacks_starters.build(entry, per_100, portions) + social_menu.build(entry, per_100, portions, "--show" in sys.argv)
+    out += wedding_regional.build(entry, per_100, portions)
     names = [e["n"].lower() for e in out]
     assert len(names) == len(set(names)), "duplicate dish"
     return out
@@ -322,7 +332,7 @@ def build():
 # searches that went to a neighbouring dish: (row to change, alias to take off, alias to add)
 RETARGET = [("Milk (Whole)", None, "regular milk"), ("Milk (Whole)", None, "normal milk"), ("Keema Paratha", "chicken keema paratha", None), ("Keema Paratha", "mutton keema paratha", None),
             ("Bhindi Masala", "bhindi fry", None), ("Arisi Paruppu Sadam", "dal rice", None), ("Mutton Chukka (Sukka)", None, "mutton fry"),
-            ("Bulgur (Dry)", "dalia", None), ("Bulgur (Cooked)", "dalia", None)]
+            ("Bulgur (Dry)", "dalia", None), ("Bulgur (Cooked)", "dalia", None)] + juices.ALIASES + snacks_starters.ALIASES + wedding_regional.ALIASES
 
 
 def main():

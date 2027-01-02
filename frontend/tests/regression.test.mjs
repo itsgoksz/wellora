@@ -1529,3 +1529,461 @@ test('circle: only counts leave the phone, never foods, calories or weight', asy
   assert.deepEqual(days[0], { day: '2026-12-10', meals: 2, water_ml: 750, water_goal: 2800, steps: 0 });
   assert.match(c.inviteText({ name: 'Home', code: 'ABCDE12345' }), /ABCDE-12345/);
 });
+
+// ── Burgers and dry puris ──
+test('each burger and dry puri finds itself, not Veg Burger or Poori', () => {
+  const want = { 'grilled chicken burger': 'Grilled Chicken Burger', 'mutton burger': 'Mutton Burger', 'fish burger': 'Fish Burger', 'chicken breast burger': 'Grilled Chicken Burger', 'fish fillet burger': 'Fish Burger', 'egg burger': 'Egg Burger', 'crispy paneer burger': 'Crispy Paneer Burger',
+    'sukha puri': 'Sukha Puri', 'sukha poori': 'Sukha Puri', luchi: 'Luchi', 'chicken burger': 'Chicken Burger', burger: 'Veg Burger', 'pani puri': 'Pani Puri', puri: 'Poori' };
+  for (const [q, n] of Object.entries(want)) {
+    assert.equal(nlu.searchOfflineFoods(q, 5)[0]?.name, n, q);
+    assert.match(parse(q).items[0].meal_name ?? parse(q).items[0].name, new RegExp(n), `typed: ${q}`);
+  }
+  const [two] = parse('2 sukha puri').items;
+  assert.ok(two.calories > 60 && two.calories < 100);
+});
+
+// ── Snacks, starters and the SOCIAL menu ──
+test('chicken nachos and other starters find themselves, and plates count by the piece', () => {
+  const want = { 'chicken nach': 'Chicken Nachos', 'chicken nachos': 'Chicken Nachos', nachos: 'Cheesy Nachos with Salsa', 'hara bhara kabab': 'Hara Bhara Kabab', 'chilli prawns': 'Chilli Prawns (Dry)', guacamole: 'Guacamole', 'chicken quesadilla': 'Chicken Quesadilla', momos: 'Chicken Momos (Steamed, 6 pcs)' };
+  for (const [q, n] of Object.entries(want)) assert.equal(nlu.searchOfflineFoods(q, 5)[0]?.name, n, q);
+  const [plate] = parse('tandoori momos').items; const [two] = parse('2 tandoori momos').items;
+  assert.equal(plate.quantity, 6); assert.ok(Math.abs(plate.calories - 3 * two.calories) <= 3);
+});
+
+test('SOCIAL dishes carry the calories and weight the restaurant states', () => {
+  const kcal = { 'mac n cheese from social': 957, 'social mac and cheese': 957, 'classic mac n cheese pasta': 957, 'socials nachos': 767, 'death wings from socials': 793, 'social chicken momos': 528, 'butter chicken from social': 643, 'social fish n chips': 682, 'social french fries': 624 };
+  for (const [q, n] of Object.entries(kcal)) {
+    const { items } = parse(q);
+    assert.equal(items.length, 1, q); assert.match(items[0].name, /^SOCIAL /, q); assert.ok(Math.abs(items[0].calories - n) <= 2, `${q}: ${items[0].calories}`);
+  }
+  assert.match(nlu.searchOfflineFoods('mac n cheese from social', 3)[0].name, /^SOCIAL Classic Mac N Cheese/);
+  assert.equal(parse('mac n cheese').items[0].name, 'Mac and Cheese');
+  assert.equal(parse('social').type, 'unmatched'); // a place, not a dish
+});
+
+test('an order from SOCIAL finds its dishes, and a plate of momos is six, not one', async () => {
+  const m = await load('src/utils/orderMatcher.js');
+  const want = { 'Classic Chicken Momos': 528, 'Butter Chicken Biryani [Full Portion]': 819, 'Tennesee Chicken Wings': 1007, 'Death Wings': 793, 'Momopalooza Platter Non Veg': 732, 'The Social China Box Paneer': 873, 'Social Spicy Spaghetti': 585 };
+  for (const [name, kcal] of Object.entries(want)) {
+    const r = await m.matchOrderItem({ name, qty: 1 }, 'Koramangala Social');
+    assert.equal(r.status, 'matched', name); assert.equal(r.pick.calories, kcal, name);
+  }
+});
+
+// ── Matka kulfi, wedding food and regional dishes ──
+test('matka kulfi, wedding food and regional dishes find themselves', () => {
+  const want = { 'chocolate matka kulfi': 'Chocolate Matka Kulfi', 'matka kulfi': 'Matka Kulfi (Malai)', kulfi: 'Kulfi', 'shahi tukda': 'Shahi Tukda', 'nalli nihari': 'Nalli Nihari', 'tokri chaat': 'Tokri Chaat', 'jalebi rabri': 'Jalebi with Rabri', sheermal: 'Sheermal',
+    sadya: 'Kerala Sadya (Full Banana Leaf Meal)', 'wedding dinner': 'Wedding Buffet Plate (Veg)', kappa: 'Kappa (Boiled and Mashed Tapioca)', 'gajar halwa': 'Gajar Halwa', 'kolkata biryani': 'Kolkata Chicken Biryani (with Potato & Egg)' };
+  for (const [q, n] of Object.entries(want)) { const { items } = parse(q); assert.equal(items.length, 1, q); assert.equal(items[0].name, n, q); }
+  for (const [q, n] of Object.entries({ 'matka kulfi': 'Matka Kulfi (Malai)', 'chocolate matka kulfi': 'Chocolate Matka Kulfi', halwa: 'Gajar Halwa', papdi: 'Papdi' })) assert.equal(nlu.searchOfflineFoods(q, 5)[0]?.name, n, q);
+  const [pot] = parse('a chocolate matka kulfi').items; const [stick] = parse('kulfi').items;
+  assert.ok(pot.calories > 300 && pot.calories < 420 && pot.calories > stick.calories);
+  assert.equal(parse('paneer pasanda with 2 butter naan').items.length, 2);
+});
+
+// ── Weight typed after the food ──
+test('a weight typed after the food logs the same as one typed before it', () => {
+  const kcal = (q) => { const { items } = parse(q); assert.ok(items?.length, q); return items.map((i) => i.calories); };
+  for (const q of ['gajar halwa 100 g', 'gajar halwa 100g', 'gajar halwa (100 g)', 'gajar halwa - 100 gms', 'i had gajar halwa 100 grams for dessert', 'gajar halwa 0.1 kg']) assert.deepEqual(kcal(q), kcal('100 g gajar halwa'), q);
+  for (const q of ['rice 200 g and dal 150 g', 'rice 200g dal 150g', '200g rice 150g dal']) assert.deepEqual(kcal(q), [...kcal('200 g rice'), ...kcal('150 g dal')], q);
+  for (const f of ['rice', 'roti', 'dosa', 'idli', 'boiled egg', 'dal makhani', 'chicken curry']) assert.deepEqual(kcal(`${f} 100 g`), kcal(`100 g ${f}`), f);
+  assert.ok(Math.abs(kcal('rice 100 g')[0] - 130) <= 3);
+  assert.equal(kcal('oats 40 g with milk 200 ml').length, 2);
+  assert.deepEqual(kcal('curd 100 g 2 idli').length, 2);
+});
+
+test('numbers that are not a trailing weight still mean what they did', () => {
+  const name = (q) => parse(q).items[0].name;
+  assert.equal(parse('idli 2').items[0].quantity, 2);
+  assert.equal(name('jalebi (100 g)'), 'Jalebi (100 g)');
+  assert.equal(name('parle g 65g'), 'Parle-G Gluco Biscuits (65g pack)');
+  assert.match(name('horlicks 250 ml milk'), /^Horlicks with Milk/);
+  assert.equal(parse('coffee with milk 100 ml').items.length, 1);
+  const two = parse('2 chicken breast 150 g'); // the total, or each one?
+  assert.equal(two.type, 'unmatched'); assert.match(two.reply, /total/);
+});
+
+test('searching with a weight finds the dish, and a pack of that weight first', () => {
+  for (const [q, n] of Object.entries({ 'gajar halwa 100 g': 'Gajar Halwa', '100 g gajar halwa': 'Gajar Halwa', 'mutton biryani 350 gram': 'Mutton Biryani', 'parle g 65g': 'Parle-G Gluco Biscuits (65g pack)' })) assert.equal(nlu.searchOfflineFoods(q, 5)[0]?.name, n, q);
+});
+
+// ── Juices ──
+test('juices find themselves, not the vegetable, and added sugar is counted', () => {
+  const want = { 'beetroot juice': 'Beetroot Juice', 'beet juice': 'Beetroot Juice', 'abc juice': 'ABC Juice (Apple, Beetroot, Carrot)', 'karela juice': 'Bitter Gourd Juice (Karela)', 'lauki juice': 'Bottle Gourd Juice (Lauki)',
+    'ganne ka juice': 'Sugarcane Juice', 'anar juice': 'Pomegranate Juice', 'jamun juice': 'Jamun Juice', 'aam panna': 'Aam Panna', 'carrot juice': 'Carrot Juice', juice: 'Mixed Fruit Juice (Fresh)', beetroot: 'Beetroot', watermelon: 'Watermelon', 'gulab jamun': 'Gulab Jamun' };
+  for (const [q, n] of Object.entries(want)) {
+    assert.equal(nlu.searchOfflineFoods(q, 5)[0]?.name, n, q);
+    assert.equal(parse(q).items[0].name, n, `typed: ${q}`);
+  }
+  const kcal = (t) => parse(t).items.reduce((a, i) => a + i.calories, 0);
+  assert.ok(Math.abs(kcal('200 ml beetroot juice') - 66) <= 2);
+  assert.ok(kcal('beetroot juice with sugar') - kcal('beetroot juice') >= 30);
+  assert.equal(kcal('beetroot juice without sugar'), kcal('beetroot juice'));
+  assert.equal(kcal('beetroot juice with no sugar'), kcal('beetroot juice'));
+});
+
+// ── Gym: training days, the week, muscles, treat nights and reminders ──
+const gymE = await load('src/utils/gymEngine.js');
+const journey = await load('src/utils/gymJourney.js');
+const TODAY = '2026-12-31'; // a Thursday
+const gday = (date, extra = {}) => gymE.trainingDay({ date, sessions: [{ focus: 'Push', focusKey: 'push', durationMin: 50, kcal: 400, ...extra }] });
+
+test('one workout recorded by the watch, Hevy and by hand counts once, and a walk is not a gym day', () => {
+  const hevy = [{ title: 'Leg day', start: '2026-12-31T19:00:00', end: '2026-12-31T20:00:00', exercises: [{ tid: 'a', sets: [] }] }];
+  const d = gymE.trainingDay({ date: TODAY, sessions: [{ focus: 'Push', focusKey: 'push', durationMin: 50, kcal: 400 }], watch: [{ label: 'Strength Training', active_kcal: 500, duration_min: 55 }, { label: 'Indoor Run', active_kcal: 200, duration_min: 15 }], hevy: gymE.hevyDay(hevy, { a: 'quadriceps' }) });
+  assert.equal(d.kcal, 700);
+  assert.equal(d.minutes, 70);
+  assert.deepEqual([...d.muscles].sort(), ['chest', 'legs', 'shoulders', 'stamina', 'triceps']);
+  assert.equal(gymE.trainingDay({ date: TODAY, watch: [{ label: 'Outdoor Walk', active_kcal: 90 }] }), null);
+});
+
+test('the week in progress never breaks the run of full weeks', () => {
+  const full = ['2026-12-14', '2026-12-16', '2026-12-18', '2026-12-21', '2026-12-23', '2026-12-25'];
+  assert.equal(gymE.weekRun(new Set(full), 3, TODAY), 2);
+  assert.equal(gymE.weekRun(new Set([...full, '2026-12-28']), 3, TODAY), 2);
+  assert.equal(gymE.weekRun(new Set([...full, '2026-12-28', '2026-12-29', '2026-12-31']), 3, TODAY), 3);
+  assert.equal(gymE.weekRun(new Set(full.slice(0, 3)), 3, TODAY), 0);
+});
+
+test('muscles go from just worked to ready to due, and the longest-rested split comes next', () => {
+  const days = [gday('2026-12-18', { focusKey: 'legs' }), gday('2026-12-27', { focusKey: 'pull' }), gday('2026-12-30')];
+  const s = gymE.gymSummary({ days, today: TODAY });
+  assert.equal(s.muscles.legs.state, 'due');
+  assert.equal(s.muscles.back.state, 'ready');
+  assert.equal(s.muscles.chest.state, 'resting');
+  assert.equal(s.muscles.core.state, 'new');
+  assert.equal(s.nextKey, 'legs');
+  assert.equal(gymE.gymSummary({ days: [...days, gday(TODAY, { focusKey: 'legs' })], today: TODAY }).nextKey, 'pull');
+  assert.equal(s.thisWeek, 1);
+  assert.equal(s.total, 3);
+  assert.equal(s.next, 5);
+});
+
+test('a 700 kcal day says yes to a treat, a quiet day says nothing, and it is honest about going over', () => {
+  const treats = [{ name: 'Pani Puri', kcal: 210 }, { name: 'Chicken Biryani', kcal: 480 }];
+  const yes = gymE.treatVerdict({ burned: 700, available: 700, left: 600, treats });
+  assert.equal(yes.pick.name, 'Chicken Biryani');
+  assert.match(yes.text, /fits inside today's budget/);
+  assert.match(gymE.treatVerdict({ burned: 700, available: 700, left: 300, treats }).text, /180 kcal past your budget/);
+  assert.equal(gymE.treatVerdict({ burned: 150, available: 150, left: 900, treats }), null);
+  assert.equal(gymE.treatVerdict({ burned: 700, available: 0, left: -700, treats }), null);
+  assert.equal(gymE.treatVerdict({ burned: 700, available: 100, left: 900, treats }).pick, null);
+  assert.ok(gymE.treatVerdict({ burned: 700, available: 200, left: 100, treats, claimed: 'Biryani' }).enjoyed);
+});
+
+test('gym reminders come on gym days only, and stay quiet after training or on a rest day', () => {
+  const plan = { days: [0, 3, 5], time: '19:00', remind: true };
+  const now = new Date(2026, 11, 31, 9, 0);
+  const gym = gymE.gymSummary({ days: [], plan, today: TODAY });
+  const dates = (o) => gymE.planGymReminders({ plan, gym, now, ...o }).map((r) => r.date);
+  assert.deepEqual(dates(), ['2026-12-31', '2027-01-02', '2027-01-04', '2027-01-07']);
+  assert.ok(!dates({ intents: { [TODAY]: { status: 'rest' } } }).includes(TODAY));
+  assert.ok(!dates({ gym: gymE.gymSummary({ days: [gday(TODAY)], plan, today: TODAY }) }).includes(TODAY));
+  assert.ok(!dates({ now: new Date(2026, 11, 31, 20, 0) }).includes(TODAY));
+  assert.deepEqual(dates({ plan: { ...plan, remind: false } }), []);
+  assert.deepEqual(dates({ plan: { ...plan, remind: false }, intents: { [TODAY]: { status: 'going' } } }), [TODAY]);
+});
+
+test('six days in a row suggests rest, not another session', () => {
+  const days = ['25', '26', '27', '28', '29', '30'].map((d) => gday(`2026-12-${d}`));
+  assert.match(gymE.pepTalk({ gym: gymE.gymSummary({ days, today: TODAY }) }), /day off today/);
+});
+
+test('a watch workout that is also tagged by hand is not paid twice into the treat bank', async () => {
+  const { computeTreatBank } = await load('src/utils/movementEngine.js');
+  const state = { gymSessionsByDate: { [TODAY]: { kcal: 400, fromWatch: false } } };
+  assert.equal(computeTreatBank({ state, dateStr: TODAY, wearableMetrics: { active_calories: 700, workouts: [{ label: 'Strength' }] } }).totalEarnedKcal, 700);
+  assert.equal(computeTreatBank({ state, dateStr: TODAY, wearableMetrics: {} }).totalEarnedKcal, 400);
+});
+
+// ── Several workouts a day, levels, and two devices staying level ──
+const movE = await load('src/utils/movementEngine.js');
+const arenaS = await load('src/utils/arenaState.js');
+const build = (o) => movE.buildGymSession({ effort: 7, ...o });
+
+test('chest, biceps and core on one day are one gym day that builds every muscle worked', () => {
+  const a = build({ keys: ['chest_bicep', 'core'], minutes: 50, kcal: 300 });
+  const b = build({ keys: ['cardio_hiit'], minutes: 15, kcal: 120 });
+  assert.equal(a.focus, 'Chest & Bicep + Core');
+  assert.notEqual(a.id, b.id);
+  const d = gymE.trainingDay({ date: TODAY, sessions: [a, b] });
+  assert.equal(d.minutes, 65);
+  assert.equal(d.kcal, 420);
+  assert.deepEqual([...d.muscles].sort(), ['biceps', 'chest', 'core', 'stamina']);
+  const s = gymE.gymSummary({ days: [d], today: TODAY });
+  assert.equal(s.total, 1);
+  assert.deepEqual(s.upgrades.map((u) => u.text), ['Chest, biceps, core and stamina are now iron']);
+});
+
+test('muscles turn to better metal, and the body is worth its least trained muscle', () => {
+  assert.deepEqual([0, 1, 2, 3, 6, 10, 16, 24, 90].map((n) => gymE.METALS[gymE.metalFromDays(n).tier].label), ['Stone', 'Iron', 'Iron', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Diamond']);
+  assert.equal(gymE.metalFromDays(2).toNext, 1);
+  assert.equal(gymE.metalFromDays(90).pct, 100);
+  const on = (n, key) => gday(`2026-12-${String(n).padStart(2, '0')}`, { focusKey: key });
+  const upper = [1, 3, 5, 7].flatMap((n) => [on(n, 'push'), on(n + 1, 'pull')]);
+  const skipped = gymE.gymSummary({ days: upper, today: TODAY });
+  assert.equal(skipped.body.tier, 0); // no legs, no core
+  assert.deepEqual(skipped.body.missing, ['core', 'legs']);
+  const all = gymE.gymSummary({ days: [...upper, on(20, 'full_body'), on(22, 'full_body'), on(31, 'full_body')], today: TODAY });
+  assert.equal(all.body.tier, 2);
+  assert.deepEqual(all.upgrades.map((u) => u.text), ['Your whole body is now bronze']);
+  const near = gymE.gymSummary({ days: [on(10, 'legs'), on(12, 'legs')], today: TODAY });
+  assert.deepEqual(near.nextWins, ['legs']);
+});
+
+test('metals start again each season, and nothing of the old one is lost', () => {
+  assert.deepEqual([['2026-12-31', 92, 0], ['2027-01-01', 1, 89], ['2028-02-29', 60, 31]].map(([d]) => { const s = gymE.seasonOf(d); return [d, s.day, s.left]; }), [['2026-12-31', 92, 0], ['2027-01-01', 1, 89], ['2028-02-29', 60, 31]]);
+  assert.equal(gymE.seasonOf('2027-01-01').label, 'Jan to Mar');
+  const days = ['2026-12-28', '2026-12-29', '2026-12-30'].map((d) => gday(d, { focusKey: 'full_body' }));
+  const eve = gymE.gymSummary({ days, today: '2026-12-31' });
+  assert.equal(eve.body.tier, 2);
+  const newYear = gymE.gymSummary({ days, today: '2027-01-01' });
+  assert.equal(newYear.body.tier, 0);
+  assert.equal(newYear.season.total, 0);
+  assert.deepEqual(newYear.upgrades, []);
+  assert.equal(newYear.lastSeason.tier, 2); // kept
+  assert.equal(newYear.muscles.chest.allDays, 3);
+  assert.equal(newYear.total, 3);
+  assert.equal(newYear.muscles.chest.ago, 2); // recovery does not care about seasons
+  const first = gymE.gymSummary({ days: [...days, gday('2027-01-02', { focusKey: 'legs' })], today: '2027-01-02' });
+  assert.deepEqual(first.upgrades.map((u) => u.text), ['Legs are now iron']);
+  assert.deepEqual(first.seasons.map((s) => [s.key, s.total, s.now]), [['2026-4', 3, false], ['2027-1', 1, true]]);
+  const film = gymE.seasonReplay(newYear.lastSeason);
+  assert.deepEqual(film.map((f) => f.tier), [0, 1, 1, 2]);
+  assert.equal(film.at(-1).lines[0].text, 'Your whole body is now bronze');
+});
+
+test('every 30 days reports what was built, and offers goals that can still be reached', () => {
+  const full = (d) => gday(d, { focusKey: 'full_body' });
+  const sum = (days, today) => gymE.gymSummary({ days, today });
+  const oct = ['2026-10-05', '2026-10-12', '2026-10-30'].map(full); // 30 October is the last day of the first part
+  const gym = sum([...oct, full('2026-10-31')], '2026-10-31');
+  const c = journey.chapterNow(gym, '2026-10-31');
+  assert.deepEqual([c.index, c.key, c.day, c.left], [1, '2026-10-31', 1, 29]);
+  assert.equal(c.last.total, 3);
+  assert.equal(c.last.lines[0].text, 'Your whole body is now bronze');
+  assert.equal(c.days.length, 1);
+  const goals = journey.goalOptions(gym, c, { days: [0, 1, 2, 3, 4, 5, 6] });
+  assert.equal(goals[0].target, 1 + 21); // five a week at most, whatever the plan says
+  assert.deepEqual(goals.map((g) => g.type), ['days', 'muscle', 'body']);
+  assert.equal(journey.goalProgress({ type: 'days', target: 2 }, c).pct, 50);
+  assert.ok(journey.goalProgress({ type: 'body', tier: 2, target: 7 }, c).done);
+  const end = sum(oct, '2026-12-31');
+  const late = journey.chapterNow(end, '2026-12-31');
+  assert.deepEqual([late.index, late.left, late.length], [2, 0, 32]);
+  assert.deepEqual(journey.goalOptions(end, late, null).map((g) => g.target), [1, 1]); // gold in a day is not offered
+  assert.equal(journey.chapterNow(sum(oct, '2027-01-01'), '2027-01-01').last, null);
+});
+
+test('lifetime moments are real days, and the next marks never reset with a season', () => {
+  assert.deepEqual(journey.moments(gymE.gymSummary({ days: [], today: TODAY })), []);
+  const days = Array.from({ length: 26 }, (_, i) => gday(new Date(Date.UTC(2026, 9, 1 + i * 3)).toISOString().slice(0, 10), { focusKey: 'full_body', durationMin: i === 7 ? 95 : 50 }));
+  const old = gymE.gymSummary({ days, today: '2026-12-31' });
+  const story = journey.moments(old);
+  const at = (k) => story.find((m) => m.key === k)?.date;
+  assert.equal(at('first'), '2026-10-01');
+  assert.equal(at('day25'), days[24].date);
+  assert.equal(at('metal2'), days[2].date);
+  assert.equal(at('longest'), days[7].date);
+  assert.ok(story.every((m) => days.some((d) => d.date === m.date)));
+  const after = gymE.gymSummary({ days, today: '2027-01-01' });
+  assert.deepEqual(journey.nextUp(after), journey.nextUp(old));
+  assert.ok(journey.nextUp(after).every((m) => m.left > 0));
+});
+
+test('only lifting the watch cannot name asks what was trained, and saving answers it', () => {
+  const lift = { label: 'Traditional Strength Training', start_time: '2026-12-31T19:00:00Z', duration_min: 57, active_kcal: 321, effort_score: 8 };
+  const wearableMetrics = { active_calories: 700, workouts: [lift, { label: 'Indoor Run', start_time: '2026-12-31T20:00:00Z', active_kcal: 121 }, { label: 'Outdoor Walk', active_kcal: 85 }] };
+  const log = (sessions) => movE.gymDayLog({ state: { gymSessionsByDate: { [TODAY]: sessions } }, dateStr: TODAY, wearableMetrics });
+  assert.equal(log([]).untagged[0], lift);
+  const s = build({ keys: ['legs_shoulders'], watch: lift });
+  assert.equal(s.kcal, 321);
+  assert.equal(log([s]).status, 'tagged');
+  assert.equal(log({ focus: 'Legs & Shoulders', focusKey: 'legs_shoulders' }).status, 'tagged'); // saved by an older version
+  assert.equal(movE.gymDayLog({ state: {}, dateStr: TODAY, wearableMetrics: { active_calories: 500, workouts: [] } }).status, 'empty');
+  const edited = build({ keys: ['legs'], editing: s });
+  assert.equal(edited.id, s.id);
+  assert.equal(edited.kcal, 321);
+});
+
+test('a logged workout follows the rating on the watch until the user picks their own', () => {
+  const lift = { label: 'Traditional Strength Training', start_time: '2026-12-31T19:00:00Z', duration_min: 57, active_kcal: 321, effort_score: 6 };
+  const rated = { ...lift, effort_score: 8 }; // rated on the watch after it was logged here
+  const shown = (s, w) => movE.sessionEffort(s, movE.watchWorkoutOf(s, [{ label: 'Indoor Run', active_kcal: 121 }, w]));
+  assert.equal(shown(build({ keys: ['legs'], effort: 6, watch: lift }), rated), 8);
+  assert.equal(shown(build({ keys: ['legs'], effort: 9, watch: lift }), rated), 9);
+  const old = { focus: 'Legs', fromWatch: true, kcal: 321, effortScore: 7 }; // saved by an older version, with no link
+  assert.equal(movE.watchWorkoutOf(old, [rated]), rated);
+  assert.equal(shown(old, rated), 7);
+  assert.equal(movE.watchWorkoutOf({ focus: 'Core', kcal: 321 }, [rated]), null);
+});
+
+test('a workout that ran past midnight counts on the day it started', () => {
+  const start = new Date(2026, 11, 30, 23, 30).toISOString();
+  const watch = [{ label: 'Traditional Strength Training', start_time: start, duration_min: 60, active_kcal: 300 }];
+  assert.ok(gymE.trainingDay({ date: '2026-12-30', watch }));
+  assert.equal(gymE.trainingDay({ date: '2026-12-31', watch }), null);
+});
+
+test('merging two devices keeps both workouts, the later edit, and removals, the same way round', () => {
+  const base = arenaS.stampChanges({}, { gymSessionsByDate: { [TODAY]: [{ id: 'a', focus: 'Push' }, { id: 'b', focus: 'Core' }] } }, 100);
+  const phone = arenaS.stampChanges(base, { ...base, gymSessionsByDate: { [TODAY]: [{ id: 'a', focus: 'Push' }] } }, 200); // removed b
+  const web = arenaS.stampChanges(base, { ...base, gymSessionsByDate: { [TODAY]: [{ id: 'a', focus: 'Pull' }, { id: 'b', focus: 'Core' }, { id: 'c', focus: 'Legs' }] }, gymPlan: { days: [1] } }, 300);
+  const m = arenaS.mergeArena(phone, web);
+  assert.deepEqual(m.gymSessionsByDate[TODAY].map((s) => s.focus).sort(), ['Legs', 'Pull']);
+  assert.deepEqual(m.gymPlan, { days: [1] });
+  assert.ok(arenaS.sameArena(m, arenaS.mergeArena(web, phone)));
+  assert.ok(arenaS.sameArena(m, arenaS.mergeArena(m, web)));
+});
+
+test('phone and laptop end up with the same gym history, workouts and plan', async () => {
+  const keep = globalThis.localStorage;
+  const device = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
+  const [phone, web] = [device(), device()];
+  const { syncArena } = await load('src/utils/arenaSync.js', { cloud: true });
+  const { addDays } = await load('src/utils/levelEngine.js');
+  const NOW = '2026-12-10'; // the day the test stand-ins call today
+  const old = { gymSessionsByDate: { '2026-12-01': { focus: 'Legs', focusKey: 'legs', kcal: 300 } } }; // from a version that kept it in the account
+  globalThis.__cloud = { user: { id: 'u1', user_metadata: { wellora_movement: old } }, arena: null, days: {} };
+  const trained = new Set([2, 3, 8, 20, 41].map((n) => addDays(NOW, -n)));
+  globalThis.__health = async (date) => ({ steps: 4000, active_calories: 300, workouts: trained.has(date) ? [{ label: 'Traditional Strength Training', start_time: `${date}T13:00:00`, duration_min: 50, active_kcal: 320, hr_series: [90, 100, 110, 120] }] : [] });
+  const on = async (d, isPhone, fn) => { globalThis.localStorage = d; globalThis.__phone = isPhone; return fn(); };
+  const log = (session) => { const st = movE.loadMovementState(); movE.saveMovementState({ ...st, gymSessionsByDate: { ...st.gymSessionsByDate, [NOW]: [...arenaS.gymSessionsOn(st, NOW), session] } }); };
+  const gymDays = () => gymE.loadTrainingDays(NOW).map((d) => [d.date, d.minutes, d.muscles.join()]);
+  try {
+    await on(phone, true, async () => { phone.setItem(`wellora_wearable_metrics_${NOW}`, '{"metrics":{"steps":1}}'); log(build({ keys: ['push'], minutes: 40 })); return syncArena(); });
+    await on(web, false, async () => { log(build({ keys: ['core'], minutes: 10 })); return syncArena(); });
+    await on(phone, true, () => syncArena());
+    const a = await on(phone, true, gymDays);
+    const b = await on(web, false, gymDays);
+    assert.equal(a.length, 7); // five from Health, the old account copy, and today
+    assert.deepEqual(a, b);
+    assert.match(a.at(-1)[2], /core/);
+    assert.equal(globalThis.__cloud.user.user_metadata.wellora_movement, null);
+
+    assert.deepEqual(globalThis.__cloud.days[addDays(NOW, -2)].payload.metrics?.workouts?.[0]?.hr_series, [90, 100, 110, 120]); // the whole curve
+
+    // nothing new: nothing is written again
+    const { saves } = globalThis.__cloud;
+    await on(web, false, () => syncArena());
+    await on(phone, true, () => syncArena());
+    assert.equal(globalThis.__cloud.saves, saves);
+
+    // the evening workout of a day already read at noon
+    trained.add(addDays(NOW, -1));
+    await on(phone, true, () => syncArena({ force: true }));
+    await on(web, false, () => syncArena());
+    assert.equal((await on(web, false, gymDays)).length, 8);
+
+    // a failed read must not replace the cloud copy
+    const before = JSON.stringify(globalThis.__cloud.arena);
+    globalThis.__cloud.down = true;
+    assert.equal((await on(device(), false, () => syncArena())).ok, false);
+    assert.equal(JSON.stringify(globalThis.__cloud.arena), before);
+    globalThis.__cloud.down = false;
+
+    // someone else signs in on the laptop: the first account's workouts stay out of theirs
+    globalThis.__cloud = { user: { id: 'u2', user_metadata: {} }, arena: null, days: {} };
+    await on(web, false, () => syncArena());
+    assert.equal(Object.keys(globalThis.__cloud.arena.gymSessionsByDate || {}).length, 0);
+    assert.deepEqual(await on(web, false, gymDays), []);
+  } finally { globalThis.localStorage = keep; globalThis.__phone = false; }
+});
+
+// ── Setup: water, pregnancy and weight limits ──
+const PERSON = { gender: 'male', age: 25, heightCm: 170, currentWeightKg: 60, targetWeightKg: 64, activityLevel: 'moderate', weeklyPaceKg: 0.25, goalType: 'build_muscle', dietPreference: 'veg' };
+
+test('water target: follows the published equation and changes with each thing that matters', async () => {
+  const { calculateWeightLossPlan: plan } = await load('src/utils/weightLossEngine.js');
+  const water = (p = {}) => plan({ ...PERSON, ...p }).waterTargetMl;
+  // by hand for this person: turnover 4,092 ml, 85% taken in, 70% of that as drinks
+  const turnover = 1076 * 1.65 + 14.34 * 60 + 374.9 + 5.823 * 65 + 104.6 - 0.3529 * 625 + 24.78 * 25 + 1.865 * 784 - 19.66 * 28 - 713.1;
+  assert.equal(water(), Math.round((turnover * 0.595) / 50) * 50);
+  assert.ok(water({ climate: 'cool' }) < water() && water() < water({ climate: 'hot' }), 'heat');
+  assert.ok(water({ activityLevel: 'sedentary' }) < water() && water() < water({ activityLevel: 'extra_active' }), 'activity');
+  assert.ok(water({ currentWeightKg: 90 }) > water(), 'weight');
+  assert.ok(water({ gender: 'female' }) < water(), 'sex');
+  assert.ok(water({ age: 75 }) < water(), 'age');
+  for (const currentWeightKg of [35, 60, 120, 250]) for (const climate of ['cool', 'warm', 'hot']) for (const activityLevel of ['sedentary', 'extra_active']) for (const age of [16, 50, 95]) for (const gender of ['male', 'female']) {
+    const ml = water({ currentWeightKg, climate, activityLevel, age, gender });
+    assert.ok(ml >= 1500 && ml <= 4500 && ml % 50 === 0, `${ml}`);
+  }
+});
+
+test('water target: your own goal wins, and the worked out one stays visible', async () => {
+  const { calculateWeightLossPlan: plan } = await load('src/utils/weightLossEngine.js');
+  const own = plan({ ...PERSON, waterGoalMl: 1200 });
+  assert.equal(own.waterTargetMl, 1200);
+  assert.equal(own.waterSuggestedMl, plan(PERSON).waterTargetMl);
+  assert.equal(plan({ ...PERSON, waterGoalMl: null }).waterTargetMl, own.waterSuggestedMl);
+});
+
+test('pregnant or breastfeeding: more food, protein and water, and never a deficit', async () => {
+  const { calculateWeightLossPlan: plan } = await load('src/utils/weightLossEngine.js');
+  const her = { ...PERSON, gender: 'female', goalType: 'lose_fat', currentWeightKg: 65, targetWeightKg: 58, weeklyPaceKg: 0.5, activityLevel: 'sedentary' };
+  const usual = plan({ ...her, goalType: 'maintain' });
+  for (const [lifeStage, kcal, ml] of [['pregnant', 350, 300], ['nursing_early', 600, 700], ['nursing_later', 520, 700]]) {
+    const p = plan({ ...her, lifeStage });
+    assert.equal(p.goalType, 'maintain');
+    assert.equal(p.dailyDeficit, 0);
+    assert.ok(Math.abs(p.dailyCalorieTarget - usual.dailyCalorieTarget - kcal) <= 1);
+    assert.equal(p.waterTargetMl - usual.waterTargetMl, ml);
+    assert.ok(p.macros.proteinG >= usual.macros.proteinG);
+    assert.equal(p.warnings.length, 1);
+  }
+  assert.equal(plan({ ...her, lifeStage: 'none' }).goalType, 'lose_fat');
+  assert.equal(plan({ ...PERSON, lifeStage: 'pregnant' }).lifeStage, null); // left over from switching the sex
+});
+
+test('lowest healthy weight sits at BMI 18.5, rounded up', async () => {
+  const { lowestHealthyWeight } = await load('src/utils/weightLossEngine.js');
+  assert.equal(lowestHealthyWeight(170), 53.5);
+  assert.ok(lowestHealthyWeight(160) / 1.6 ** 2 >= 18.5);
+});
+
+// ── Net energy, foods in grams, password reset ──
+test('net energy counts resting burn, and only as much of the day as has passed', async () => {
+  const { energyBalance } = await load('src/utils/weightLossEngine.js');
+  const at = (h, m = 0) => new Date(2027, 0, 2, h, m);
+  assert.deepEqual(energyBalance({ food: 1203, active: 1158, bmr: 1600 }), { food: 1203, rest: 1600, active: 1158, burned: 2758, net: -1555 });
+  assert.equal(energyBalance({ food: 800, active: 200, bmr: 1600, now: at(12) }).net, -200);
+  assert.equal(energyBalance({ food: 500, active: 0, bmr: 1440, now: at(0, 1) }).rest, 1);
+  assert.equal(energyBalance({ food: 500, active: null, bmr: undefined }).net, 500);
+});
+
+test('everyday dishes listed by the bowl, plate or piece can be logged by weight', () => {
+  const kcal = (q) => { const r = parse(q); assert.equal(r.items?.length, 1, `${q}: ${r.reply || ''}`); return r.items[0].calories; };
+  const near = (q, want, by = 0.2) => assert.ok(Math.abs(kcal(q) - want) <= want * by, `${q}: ${kcal(q)}, expected about ${want}`);
+  near('200 g prawn curry', 220); near('200 g mixed dal', 125); near('50 g soya chunks', 172, 0.02); near('150 g boiled soya chunks', 172, 0.02); near('150 g mixed vegetable', 128, 0.05);
+  near('100 g papad', 300); near('100 g boiled egg', 155, 0.05); near('300 ml mango milkshake', 171);
+  assert.equal(kcal('70 g maggi'), kcal('maggi')); // the dry packet
+  near('250 g maggi', kcal('maggi'), 0.05); // a cooked bowl of it
+  assert.equal(kcal('400 g mixed dal'), kcal('200 g mixed dal') * 2);
+});
+
+test('a serving weight is never lighter than the food in it, and Search offers it in grams', async () => {
+  const p = await load('src/utils/indianPortions.js');
+  const rows = everyFood().filter((f) => f.g);
+  assert.ok(rows.length > 1300, `${rows.length} foods`);
+  const unweighed = everyFood().filter((f) => !f.g && !f.per100 && !/\d\s*(g|ml)\b/.test(f.u));
+  assert.deepEqual(unweighed.map((f) => f.n), []);
+  for (const f of rows) assert.ok(f.p + f.c + f.f <= f.g * 1.1, `${f.n}: ${f.g} g holds ${f.p + f.c + f.f} g`);
+  const dal = asFood(everyFood().find((f) => f.n === 'Mixed dal'));
+  const grams = p.getAvailableUnitsForFood(dal.food_name, dal.serving_unit, dal).find((u) => u.perGram);
+  assert.ok(grams, 'no grams chip');
+  assert.ok(Math.abs(p.calculateIndianMealMacros(dal, dal.g, grams.key, 'home').calories - dal.cal) <= 2);
+});
+
+test('a password reset link is told apart from a sign-in link and an expired one', async () => {
+  const { readResetLink } = await load('src/utils/supabase.js');
+  const app = 'app.wellora.ios://auth-callback';
+  assert.equal(readResetLink(`${app}#access_token=a&refresh_token=b&type=recovery`), 'ready');
+  assert.equal(readResetLink(`${app}#access_token=a&refresh_token=b&type=signup`), null);
+  assert.equal(readResetLink(`${app}#error=access_denied&error_code=otp_expired`), 'expired');
+  for (const u of [`${app}?code=abc`, 'https://example.com/dashboard', '', null]) assert.equal(readResetLink(u), null);
+});
+
+test('restaurant food, soups, thalis and shakes can be logged by weight too', () => {
+  const near = (q, want) => { const r = parse(q); assert.equal(r.items?.length, 1, `${q}: ${r.reply || ''}`); const k = r.items[0].calories; assert.ok(Math.abs(k - want) <= want * 0.15, `${q}: ${r.items[0].name} ${k}, expected about ${want}`); };
+  near('200 g sushi', 330); near('300 g tonkotsu ramen', 345); near('250 g gujarati veg thali', 415); near('100 g takoyaki', 178); near('200 g chole bhature', 450); near('100 g curd', 65);
+});

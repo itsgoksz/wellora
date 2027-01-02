@@ -39,6 +39,8 @@ import java.util.List;
             "android.permission.health.READ_RESTING_HEART_RATE",
             "android.permission.health.READ_SLEEP",
             "android.permission.health.READ_WEIGHT",
+            "android.permission.health.READ_BODY_FAT",
+            "android.permission.health.READ_LEAN_BODY_MASS",
             "android.permission.health.READ_EXERCISE",
             "android.permission.health.READ_HEART_RATE"
         }),
@@ -272,10 +274,18 @@ public class WelloraPlugin extends Plugin {
         requestPermissionForAlias("health", call, "healthPermsCallback");
     }
 
+    /** Allowing only some of the data is an answer too: it must not bring the question back. */
+    private boolean anyHealthGranted() {
+        for (String p : new String[] { "STEPS", "ACTIVE_CALORIES_BURNED", "DISTANCE", "RESTING_HEART_RATE", "SLEEP", "WEIGHT", "BODY_FAT", "LEAN_BODY_MASS", "EXERCISE", "HEART_RATE" }) {
+            if (getContext().checkSelfPermission("android.permission.health.READ_" + p) == android.content.pm.PackageManager.PERMISSION_GRANTED) return true;
+        }
+        return false;
+    }
+
     @PermissionCallback
     private void healthPermsCallback(PluginCall call) {
         JSObject ret = new JSObject();
-        ret.put("granted", getPermissionState("health") == com.getcapacitor.PermissionState.GRANTED);
+        ret.put("granted", anyHealthGranted());
         call.resolve(ret);
     }
 

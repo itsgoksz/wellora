@@ -55,7 +55,8 @@ for (const item of foodsData) {
     portions: item.portions,
     baseKey: item.baseKey,
     bareKey: item.bareKey,
-    baseGrams: item.baseGrams
+    baseGrams: item.baseGrams,
+    servingG: item.g, // what one listed serving weighs, when its unit does not say
   });
   // an exact name always beats a shorter name that another entry was indexed under ("Dal Tadka" vs "Dal Tadka (Restaurant)")
   if (!nameIndex.has(lowerName) || prefixIndexed.has(lowerName)) {
@@ -178,6 +179,9 @@ const FOOD_ALIASES = {
   'moong dal cheela': 'Moong Dal Chilla',
   'besan cheela': 'Besan Chilla',
   'gram flour chilla': 'Besan Chilla',
+  'sushi': 'Sushi Platter / Combo (8 pieces mixed)',
+  'papad': 'Roasted Papad',
+  'papads': 'Roasted Papad',
   'vegetable pakora': 'Mixed Vegetable Pakora',
   'veg pakora': 'Mixed Vegetable Pakora',
   'pakora': 'Mixed Vegetable Pakora',
@@ -231,6 +235,9 @@ const FOOD_ALIASES = {
   'pizza slice': 'Margherita Pizza (Regular)',
   'slice of pizza': 'Margherita Pizza (Regular)',
   burger: 'Veg Burger',
+  'chicken burger': 'Chicken Burger',
+  'pani puri': 'Pani Puri',
+  'pani poori': 'Pani Puri',
   lassi: 'Sweet Lassi (250 ml)',
   toast: 'white bread toasted',
   sandwich: 'Veg Grilled Sandwich',
@@ -345,7 +352,27 @@ const FOOD_ALIASES = {
   'lays': "Lay's India's Magic Masala Chips (50g)",
   'lays chips': "Lay's India's Magic Masala Chips (50g)",
   'kurkure': 'Kurkure Masala Munch (35g pack)',
-  'maggi': 'Maggi 2-Minute Noodles (Single pack, prepared)'
+  'maggi': 'Maggi 2-Minute Noodles (Single pack, prepared)',
+  'aloo': 'Aloo Sabzi (Dry)',
+  'alu': 'Aloo Sabzi (Dry)',
+  'pootharekulu': 'Putharekulu',
+  'paper sweet': 'Putharekulu',
+  'jaljeera': 'Jal jeera',
+  'jaljira': 'Jal jeera',
+  'chocolate barfi': 'Chocolate burfi',
+  'choco barfi': 'Chocolate burfi',
+  'welcome drink': 'Fruit Punch (with fresh juices)',
+  'mirapakaya bajji': 'Mirchi Bajji',
+  'kollu dal': 'Horsegram dal (Kulthi dal)',
+  'kulthi dal': 'Horsegram dal (Kulthi dal)',
+  'gahat dal': 'Horsegram dal (Kulthi dal)',
+  'gahat ki dal': 'Horsegram dal (Kulthi dal)',
+  'daal dhokli': 'Dal dhokli',
+  'varanfal': 'Dal dhokli',
+  'machher jhol': 'Macher Jhol (Bengali Rohu Fish Curry)',
+  'kolkata biryani': 'Kolkata Chicken Biryani (with Potato & Egg)',
+  'calcutta biryani': 'Kolkata Chicken Biryani (with Potato & Egg)',
+  'kolkata biriyani': 'Kolkata Chicken Biryani (with Potato & Egg)'
 };
 
 // Names for whole foods (fruit, nuts, vegetables) come from referenceFoods.json. A reference name beats an older
@@ -363,6 +390,7 @@ for (const ref of extraFoods) {
  * Fast search helper for typeahead chips and modal search
  */
 const SEARCH_BOOST = {
+  momos: ['Chicken Momos (Steamed, 6 pcs)', 'Veg Momos (Steamed, 6 pcs)', 'Chicken Momos (Fried, 6 pcs)', 'Veg Momos (Fried, 6 pcs)'],
   topokki: ['Tteokbokki (Spicy Korean Rice Cakes)', 'Cheese Tteokbokki'],
   'korean rice cake': ['Tteokbokki (Spicy Korean Rice Cakes)', 'Cheese Tteokbokki'],
   sushi: ['Chicken Katsu Sushi Roll', 'Crab Mayo Sushi Roll', 'Chicken Teriyaki Sushi Roll', 'Salmon Avocado Sushi Roll'],
@@ -410,6 +438,18 @@ export function searchOfflineFoods(query, limit = 8) {
   }
 
   const qRaw = query.toLowerCase().trim();
+  // "gajar halwa 100 g": look for the dish; a pack of exactly that weight comes first
+  const { food, weight } = withoutWeight(qRaw);
+  if (weight && food && !nameIndex.has(qRaw)) {
+    const found = searchOfflineFoods(food, Math.max(limit, 30));
+    const pack = new RegExp(`(?<![\\d.])${weight.replace('.', '\\.')}\\b`);
+    const same = found.filter((f) => pack.test(f.lowerName.replace(/(\d)\s+(?=(?:g|ml)\b)/g, '$1')));
+    return [...same, ...found.filter((f) => !same.includes(f))].slice(0, limit);
+  }
+  // "death wings from social": the restaurant's own dishes come first
+  const from = qRaw.match(/^(.+?)\s+(?:from|at)\s+(.+)$/);
+  const place = from && BRAND_ITEMS.has(from[2].replace(/['’]/g, '').replace(/^socials$/, 'social')) ? from[2].replace(/['’]/g, '').replace(/^socials$/, 'social') : null;
+  if (place) return searchOfflineFoods(`${place} ${from[1]}`, limit);
   const qClean = qRaw.replace(/['’]/g, '');
   const tokens = qClean.split(/\s+/).filter(Boolean);
 
@@ -1125,6 +1165,9 @@ function omeletteByEggs(msg) {
 
 function cleanFoodMessage(msg) {
   return stripDatePhrases(omeletteByEggs(msg))
+    .replace(/\b(mac|macaroni|fish|ham)\s+(?:n|&)\s+(cheese|chips)\b/g, '$1 and $2')
+    .replace(/\bjuice\s+(?:without|with\s+no|no|minus)\s+(?:any\s+|added\s+)?sugar\b/g, 'juice')
+    .replace(/\bjuice\s+with\s+(?:added\s+|some\s+)?sugar\b/g, 'juice with 2 tsp sugar') // a juice is not sweet by default, so the sugar has to count
     .replace(/\b(?:for|at|during|as|from|in|on|fr|4)\s+(?:my\s+|the\s+)?(?:breakfast|brunch|lunch|dinner|supper|snacks?|tea\s*time|evening\s+snack|morning\s+snack)\b/g, ' ')
     .replace(/\b(?:for|as)\s+(?:my\s+|the\s+|a\s+)?(?:dessert|sweet|sweets|mithai)\b/g, ' ')
     .replace(/\b(?:after|post)\s+(?:my\s+|the\s+)?(?:breakfast|lunch|dinner|supper|meal|food)\b/g, ' ')
@@ -1160,6 +1203,49 @@ function normaliseQuantityText(raw) {
   // "bowl of rice" with no number
   t = t.replace(new RegExp('^(?:' + UNIT_WORDS + ')\\s+of\\s+'), '1 ');
   return t;
+}
+
+// ── Weights typed after the food: "gajar halwa 100 g", "rice (200g)", "jalebi 1/4 kg" ──
+const AMOUNT = '(\\d+\\s*\\/\\s*\\d+|\\d+(?:\\.\\d+)?)\\s*(g|gms?|grams?|ml|kgs?|kilos?)';
+const WEIGHT_AFTER_RE = new RegExp(`^(.*?[a-z].*?)[\\s:(=~-]+(?:(?:about|around|approx|approximately|roughly|nearly|almost)\\s+)?${AMOUNT}\\s*\\)?\\.?$`);
+const WEIGHT_FIRST_RE = new RegExp(`^${AMOUNT}\\s+(?:of\\s+)?(?=[a-z])`);
+const readAmount = (n, unit) => {
+  const [a, b] = n.split('/').map(Number);
+  return `${Math.round((b ? a / b : a) * (/^k/.test(unit) ? 1000 : 1) * 10) / 10} ${unit === 'ml' ? 'ml' : 'g'}`;
+};
+
+/** Puts the weight in front, where the rest of the parser reads it. Names that carry a weight ("Jalebi (100 g)") stay whole. */
+function weightFirst(segment) {
+  const t = segment.trim();
+  if (nameIndex.has(t)) return t;
+  const first = t.match(WEIGHT_FIRST_RE);
+  if (first) return `${readAmount(first[1], first[2])} ${t.slice(first[0].length)}`;
+  const m = t.match(WEIGHT_AFTER_RE);
+  if (!m) return t;
+  // "1 bowl rice 200 g", "rice 1 bowl 200 g": the weight says more than the bowl
+  const one = `(?:1|one|an?)\\s+(?:(?:${UNIT_WORDS})\\s+(?:of\\s+)?)?`;
+  const food = m[1].replace(new RegExp(`^${one}`), '').replace(new RegExp(`\\s+(?:1|one|a)\\s+(?:${UNIT_WORDS})$`), '');
+  // "parle g 65g", "lays 50g": a pack of exactly that weight beats another product scaled to it
+  const packs = [brandLookup(t)?.item, resolveFood(t)?.item, fuzzyResolve(t)?.item].filter(Boolean);
+  if (!resolveFood(food)?.item?.per100 && packs.some((x) => (x.n || x.name || '').toLowerCase().replace(/\s/g, '').includes(`${m[2]}${m[3][0]}`))) return t;
+  return `${readAmount(m[2], m[3])} ${food}`;
+}
+
+/** "rice 200g dal 150g", "200g rice 150g dal", "curd 100 g 2 idli": several foods with no comma between them. */
+function splitAtWeights(segment) {
+  if (nameIndex.has(segment)) return [segment];
+  const cut = /^[a-z]/.test(segment)
+    ? segment.replace(new RegExp(`(\\s\\(?${AMOUNT}\\)?)\\s+(?=.*\\d)`, 'g'), '$1\n')
+    : WEIGHT_FIRST_RE.test(segment) ? segment.replace(new RegExp(`\\s+(?=${AMOUNT}\\s+[a-z])`, 'g'), '\n') : segment;
+  return cut.split('\n');
+}
+
+/** What to search for when a weight was typed with the food. */
+export function withoutWeight(query) {
+  const t = String(query || '').toLowerCase().trim();
+  const moved = weightFirst(t);
+  const m = moved.match(WEIGHT_FIRST_RE);
+  return m ? { food: moved.slice(m[0].length).trim(), weight: `${m[1]}${m[2]}` } : { food: t, weight: null };
 }
 
 function parseQuantity(segment) {
@@ -1210,6 +1296,7 @@ const PORTION_NOUN = { slice: 'slice', floret: 'floret', segment: 'segment', han
 /** The portion the user named ("slices", "handful", "cup"), looked up in the food's own portions. Returns null if they named none, false if this food has no such portion. */
 function pickPortion(food, unitWord, foodText) {
   // "soya chunks", "potato wedges": a word that belongs to the food's own name is not a portion the user picked
+  if (!unitWord && food.aliases?.includes(String(foodText || '').toLowerCase().trim())) return null;
   const own = new Set(tokensOf(`${food.lowerName || food.name || food.n || ''}`).map(stemWord));
   const typed = String(foodText || '').toLowerCase().split(/\s+/).filter((w) => !own.has(stemWord(w))).join(' ');
   const said = `${unitWord || ''} ${typed}`.toLowerCase();
@@ -1249,7 +1336,7 @@ const nameTokens = (n) => tokensOf(n.replace(/\(.*?\)/g, ' ')).map(stemWord);
 function brandLookup(foodText) {
   const m = foodText.match(/^(.+?)\s+(?:from|at|by)\s+(?:the\s+)?(.+)$/);
   if (!m) return null;
-  const brandKey = m[2].replace(/['’]/g, '').replace(/\b(?:for|as)\s+(?:breakfast|lunch|dinner|brunch|snacks?)$/, '').trim();
+  const brandKey = m[2].replace(/['’]/g, '').replace(/\b(?:for|as)\s+(?:breakfast|lunch|dinner|brunch|snacks?)$/, '').replace(/^socials$/, 'social').trim();
   let items = BRAND_ITEMS.get(brandKey);
   if (!items) {
     // "thirdwave", "third-wave": ignore spaces and punctuation
@@ -1311,8 +1398,14 @@ function parseFoodMessage(msgClean, forced = {}) {
     .replace(/\b(?:two|2)\s+and\s+(?:a\s+)?half\b/g, '2.5');
 
   // The whole sentence may be one dish whose name contains "and"/"with" ("dal and rice" style combos in the database)
-  const whole = parseQuantity(cleaned);
-  const wholeHit = /\b(?:and|with)\b/.test(whole.text) ? (nameIndex.has(whole.text) ? { item: nameIndex.get(whole.text), approx: false } : null) : null;
+  const whole = parseQuantity(weightFirst(cleaned));
+  const byPlace = () => { const item = brandLookup(whole.text)?.item; return item ? { item, approx: false } : null; };
+  const byAlias = () => { const r = resolveFood(whole.text); return r && !r.approx && r.item?.aliases?.includes(whole.text) ? { item: r.item, approx: false } : null; }; // "social mac and cheese"
+  const wholeHit = /\b(?:and|with)\b/.test(whole.text) ? (nameIndex.has(whole.text) ? { item: nameIndex.get(whole.text), approx: false } : byPlace() || byAlias()) : null; // "mac and cheese from social" is one dish too
+
+  // only a restaurant's name: ask for the dish instead of guessing one
+  const onlyPlace = BRAND_ITEMS.get(whole.text.replace(/['’]/g, '').replace(/^socials$/, 'social').trim());
+  if (onlyPlace) return { type: 'unmatched', reply: `What did you have from ${onlyPlace[0].b}? Try "${onlyPlace.find((x) => x.recipe)?.aliases?.[0] || onlyPlace[0].n}".` };
 
   let drink = null; // the last drink named, which "2 tsp sugar" or "250 ml milk" after it belongs to
   const stir = (mix) => {
@@ -1323,7 +1416,7 @@ function parseFoodMessage(msgClean, forced = {}) {
     Object.assign(matchedItems[at], { calories: t.calories, protein: t.protein, carbs: t.carbs, fat: t.fats, fibre: t.fibre, shown: `${label}${words ? ` (${words})` : ''}` });
   };
 
-  const segments = wholeHit ? [cleaned] : cleaned.split(SPLIT_RE).map((p) => p.trim()).filter(Boolean);
+  const segments = wholeHit ? [weightFirst(cleaned)] : cleaned.split(SPLIT_RE).map((p) => p.trim()).filter(Boolean).flatMap(splitAtWeights).map(weightFirst);
 
   let ambiguity = null;
   let portionProblem = null;
@@ -1345,7 +1438,15 @@ function parseFoodMessage(msgClean, forced = {}) {
     const { quantity, grams, text, unit: unitWord, counted } = parseQuantity(poured ? poured[2] : segment);
     const foodText = text.trim();
     if (!foodText) return;
-    if (idx > 0 && MODIFIER_RE.test(foodText)) return; // "coffee with milk"
+    const several = grams && foodText.match(/^(\d+|two|three|four|five|six)\s+([a-z].*)$/);
+    if (several && !nameIndex.has(foodText)) { // "2 chicken breast 150 g": 150 g in all, or each? Ask instead of guessing
+      portionProblem = `Is ${grams} g the total, or the weight of each one? Type the total, for example "${grams} g ${several[2]}".`;
+      return;
+    }
+    const sweetened = spooned && /\bjuice$/.test(segments[idx - 1] || ''); // "beetroot juice with 2 tsp sugar": plain juice has none in it, so count it
+    // "oats 40 g with milk 200 ml": milk that was measured and is not for a drink is food of its own
+    const measured = (poured || grams) && /^(?:milk|cream|honey|sugar)$/.test(foodText) && !new RegExp(DRINK_WORD).test(segments[idx - 1] || '');
+    if (idx > 0 && MODIFIER_RE.test(foodText) && !sweetened && !measured) return; // "coffee with milk"
 
     let hit;
     // "full michel panini", "a half laura": the size word is not part of the dish's name
@@ -1436,18 +1537,23 @@ function parseFoodMessage(msgClean, forced = {}) {
         cups = count; ratio = p.grams / found.baseGrams;
         shown = `${count} ${found.n || found.name} (${PORTION_NOUN[p.key] || p.label.replace(/\s*\((?:about|\d).*$/, '').replace(/^1\s+/, '')}${count <= 1 || !PORTION_NOUN[p.key] || /^(?:whole|half|full|tbsp|tsp)$/.test(p.key) ? '' : 's'})`;
       }
-    } else if (pouredMl && mlOf(found.u || found.unit)) {
-      qty = pouredMl / mlOf(found.u || found.unit);
+    } else if (pouredMl && (mlOf(found.u || found.unit) || found.g || found.servingG)) {
+      // a drink weighs about as much as the same ml of water
+      qty = pouredMl / (mlOf(found.u || found.unit) || found.g || found.servingG);
       cups = 1; ratio = qty;
       shown = `${pouredMl} ml ${found.n || found.name}`;
     } else if (grams) {
+      // 70 g of Maggi is the dry packet; any other weight is taken as cooked noodles
+      const packets = grams % 70 === 0 && /^maggi 2-minute/i.test(found.n || found.name);
       const w = (found.u || found.unit || '').match(/(\d+(?:\.\d+)?)\s*(?:g|ml)\b/);
-      if (!w) {
+      const one = w ? parseFloat(w[1]) : packets ? 70 : (found.g ?? found.servingG);
+      if (!one) {
         const nm = found.n || found.name;
         portionProblem = `I don't know how much one serving of ${nm} weighs, so I can't convert ${grams} g. Log it as a number of servings (for example "2 ${nm.toLowerCase()}") or pick it in Search.`;
         return;
       }
-      qty = grams / parseFloat(w[1]);
+      qty = grams / one;
+      shown = `${grams} g ${found.n || found.name}`;
     }
     if (hit.approx) approximations.push(`${titleCase(hit.asked)} → ${found.n || found.name}`);
 

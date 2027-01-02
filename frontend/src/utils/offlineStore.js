@@ -408,6 +408,14 @@ export function setOfflineMealQuantity(mealId, newQty) {
   }
 }
 
+/** Meals and drinks on this device that have not reached the cloud yet. */
+export function waitingToSync() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY_QUEUE) || '[]')
+      .filter((i) => ['meal', 'water'].includes(i.type) && !i.cloudDone && !isDeleted(i.data?.id)).length;
+  } catch { return 0; }
+}
+
 /**
  * Flush sync queue to Supabase Cloud and local backend when network is available
  */

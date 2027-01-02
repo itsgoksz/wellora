@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Dumbbell, RefreshCw, Trophy } from 'lucide-react';
+import { RefreshCw, Trophy } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { triggerHaptic } from '../utils/haptics';
 import {
@@ -44,44 +44,36 @@ export function HevySettingsCard() {
   };
 
   return (
-    <div className="p-3.5 rounded-xl bg-white/[0.025] border border-white/[0.05] space-y-3">
-      <div className="flex items-center gap-3">
-        <div className="p-2 rounded-xl bg-sky-500/15 text-sky-400 border border-sky-500/25">
-          <Dumbbell size={18} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="text-xs font-semibold text-white">Hevy (Pro)</h3>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            {connected
-              ? `${workouts.length} workouts synced${user?.name ? ` for ${user.name}` : ''}${lastSync ? ` · ${new Date(lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}`
-              : 'Bring your exercises, sets, reps and weights into Arena'}
-          </p>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <p className="text-[13.5px] leading-relaxed text-zinc-400">
+        {connected
+          ? `${workouts.length} workouts synced${user?.name ? ` for ${user.name}` : ''}${lastSync ? `, last at ${new Date(lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}.`
+          : 'See your exercises, sets, reps and weights in Arena. You need Hevy Pro.'}
+      </p>
 
       {connected ? (
         <div className="flex gap-2">
           <button type="button" disabled={busy} onClick={() => run(() => syncHevy({ force: true }))}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 text-white text-xs font-semibold cursor-pointer disabled:opacity-50">
-            <RefreshCw size={12} className={busy ? 'animate-spin' : ''} /> Sync now
+            className="flex-1 h-12 flex items-center justify-center gap-2 rounded-2xl bg-white text-black text-[14px] font-semibold cursor-pointer disabled:opacity-50">
+            <RefreshCw size={15} className={busy ? 'animate-spin' : ''} /> Sync now
           </button>
           <button type="button" onClick={() => { triggerHaptic('light'); disconnectHevy(); }}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 cursor-pointer">
+            className="h-12 px-5 rounded-2xl text-[14px] font-semibold text-rose-300 bg-rose-500/10 cursor-pointer">
             Disconnect
           </button>
         </div>
       ) : (
-        <form onSubmit={connect} className="space-y-2">
-          <div className="flex gap-2">
+        <form onSubmit={connect} className="space-y-3">
+          <div className="space-y-3">
             <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Paste Hevy API key"
               autoComplete="off" autoCapitalize="off" spellCheck={false} aria-label="Hevy API key"
-              className="min-w-0 flex-1 rounded-xl bg-black/40 border border-white/10 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none" />
+              className="w-full h-12 px-4 rounded-2xl bg-white/[0.05] border border-white/[0.1] text-[15px] text-white placeholder-zinc-500 focus:outline-none focus:border-white/30" />
             <button type="submit" disabled={busy || !key.trim()}
-              className="px-3.5 py-2 rounded-xl bg-white text-black text-xs font-semibold cursor-pointer disabled:opacity-40">
+              className="w-full h-12 rounded-2xl bg-white text-black text-[14px] font-semibold cursor-pointer disabled:opacity-40">
               {busy ? 'Connecting…' : 'Connect'}
             </button>
           </div>
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-[12px] leading-relaxed text-zinc-500">
             In a browser, open hevy.com → Settings → Developer and copy your key. The key stays on this device.
           </p>
         </form>

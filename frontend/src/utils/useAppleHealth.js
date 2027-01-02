@@ -2,9 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { nativeWellora, localFetch } from './api';
 import { triggerHaptic } from './haptics';
-import { playClickSound, playCelebrationChime } from './audio';
 import { getSavedWeightProfile, saveWeightProfile, recordWeightSample } from './weightLossEngine';
-import { estimateFromSteps } from './phonePedometer';
+import { healthDay, wrapHealthDay } from './arenaSync';
 import { supabase, syncWearableDayToSupabase, fetchWearableDayFromSupabase } from './supabase';
 
 /**
@@ -166,7 +165,6 @@ export function useAppleHealth({ selectedDate, onSyncComplete } = {}) {
     setSyncError(null);
     if (!silent) {
       triggerHaptic('medium');
-      playClickSound();
     }
 
     try {
@@ -177,44 +175,16 @@ export function useAppleHealth({ selectedDate, onSyncComplete } = {}) {
         try {
           // Ask until it is granted (a denied or dismissed prompt used to be the only try, leaving steps at 0 for good),
           // but only once per app launch so the prompt does not nag.
-          if (Capacitor.getPlatform() === 'android' && localStorage.getItem('wellora_hc_granted') !== '1' && !androidPermAskedThisLaunch) {
+          if (Capacitor.getPlatform() === 'android' && (localStorage.getItem('wellora_hc_granted') !== '1' || localStorage.getItem('wellora_hc_body_asked') !== '1') && !androidPermAskedThisLaunch) {
             androidPermAskedThisLaunch = true;
             const res = await nativeWellora.requestHealthPermissions?.().catch(() => null);
             if (res?.granted) localStorage.setItem('wellora_hc_granted', '1');
+            // body fat and lean mass came later: phones that were already connected are asked for them once
+            if (res) localStorage.setItem('wellora_hc_body_asked', '1');
           }
           const hkData = await nativeWellora.getTodayWatchMetrics({ date: effectiveDate });
 
-          metricsPayload = {
-            user_id: 1,
-            date_str: effectiveDate,
-            device_name: hkData.device_name || 'Apple Health',
-            device_model: hkData.device_model || 'Apple Health',
-            is_apple_watch: Boolean(hkData.is_apple_watch),
-            is_watch: Boolean(hkData.is_watch),
-            source: hkData.source || 'apple_health',
-            origin_packages: Array.isArray(hkData.origin_packages) ? hkData.origin_packages : [],
-            steps: hkData.steps || 0,
-            active_calories: hkData.active_calories || 0,
-            resting_heart_rate: hkData.resting_heart_rate || null,
-            current_heart_rate: hkData.current_heart_rate || null,
-            peak_heart_rate: hkData.peak_heart_rate || null,
-            sleep_hours: hkData.sleep_hours || null,
-            hrv_ms: hkData.hrv_ms || null,
-            distance_km: hkData.distance_km || 0,
-            workouts: Array.isArray(hkData.workouts) ? hkData.workouts : [],
-            gym_detected: Boolean(hkData.gym_detected),
-            weight_kg: hkData.weight_kg || null,
-            body_fat_pct: hkData.body_fat_pct || null,
-            lean_mass_kg: hkData.lean_mass_kg || null,
-            weight_source: hkData.weight_source || null
-          };
-
-          // The phone's own counter reports steps only: work out distance and burn the same way the on-screen counter does
-          if (hkData.source === 'phone_pedometer') {
-            const est = estimateFromSteps(hkData.steps || 0);
-            metricsPayload.distance_km = hkData.distance_km || est.distanceKm;
-            metricsPayload.active_calories = hkData.active_calories || est.activeKcal;
-          }
+          metricsPayload = healthDay(hkData, effectiveDate);
 
           // Auto-personalize metabolic plan with Fitdays / Apple Health body composition
           if (hkData.weight_kg || hkData.body_fat_pct || hkData.lean_mass_kg) {
@@ -244,37 +214,19 @@ export function useAppleHealth({ selectedDate, onSyncComplete } = {}) {
 
       // 2. Reflect metrics in state and persist locally & remotely
       if (metricsPayload) {
-        const formattedLocal = {
-          is_connected: true,
-          device_name: metricsPayload.device_name,
-          device_model: metricsPayload.device_model,
-          is_apple_watch: metricsPayload.is_apple_watch,
-          is_watch: metricsPayload.is_watch,
-          source: metricsPayload.source,
-          last_synced: isToday ? new Date().toISOString() : null,
-          metrics: metricsPayload
-        };
+        const formattedLocal = wrapHealthDay(metricsPayload, isToday ? new Date().toISOString() : null);
         setWearable(formattedLocal);
         try {
           localStorage.setItem(cacheKey, JSON.stringify(formattedLocal));
         } catch { }
 
+        if (isNativeIos) window.dispatchEvent(new CustomEvent('wellora:healthRead'));
+
         // Upload to Supabase so Mac Safari / other devices can read it.
         // Primary: `wearable_days` table. Fallback (table not created yet): legacy user_metadata.
         if (isNativeIos && supabase) {
           (async () => {
-            const compactPayload = {
-              ...formattedLocal,
-              metrics: {
-                ...formattedLocal.metrics,
-                workouts: (formattedLocal.metrics?.workouts || []).map((w) => ({
-                  ...w,
-                  hr_series: Array.isArray(w.hr_series) ? w.hr_series.filter((_, idx) => idx % 2 === 0) : [],
-                })),
-              },
-            };
-
-            const res = await syncWearableDayToSupabase(effectiveDate, compactPayload);
+            const res = await syncWearableDayToSupabase(effectiveDate, formattedLocal);
             if (res.ok) {
               setCloudStatus({ ok: true, text: `Cloud synced ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` });
               // One-time: drop the old blob from user_metadata (it is copied into every auth token).
@@ -304,7 +256,7 @@ export function useAppleHealth({ selectedDate, onSyncComplete } = {}) {
               const user = data?.user;
               if (!user || user.is_anonymous) return;
               const existing = user.user_metadata?.wellora_wearables || {};
-              const merged = { ...existing, [effectiveDate]: compactPayload };
+              const merged = { ...existing, [effectiveDate]: formattedLocal };
               const trimmed = {};
               Object.keys(merged).sort().slice(-3).forEach((k) => { trimmed[k] = merged[k]; });
               const { error } = await supabase.auth.updateUser({ data: { wellora_wearables: trimmed } });
@@ -327,7 +279,6 @@ export function useAppleHealth({ selectedDate, onSyncComplete } = {}) {
             const synced = await res.json();
             if (!silent) {
               triggerHaptic('success');
-              playCelebrationChime();
             }
             onSyncCompleteRef.current?.(synced);
           }

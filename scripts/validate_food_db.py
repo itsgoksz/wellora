@@ -54,7 +54,7 @@ def check(entries, label):
         if x.get('cat') == 'chain_qsr' and cal > 80:
             if re.search(r'ghee rice|curd rice|\bfries\b(?<!chicken fries)', n, re.I) and 'chicken' not in n.lower() and p * 4 > cal * 0.135:
                 problems.append(f"{label}: '{n}' has too much protein for the dish ({p} g)")
-            if re.search(r'wings|kebab|kabab', n, re.I) and c * 4 > cal * 0.35:
+            if re.search(r'wings|kebab|kabab', n, re.I) and not re.search(r'hara bh?ara|veg|corn', n, re.I) and c * 4 > cal * 0.35:
                 problems.append(f"{label}: '{n}' has too many carbs for the dish ({c} g)")
         if cal > 1500:
             problems.append(f"{label}: '{n}' is {cal:.0f} kcal for one serving")

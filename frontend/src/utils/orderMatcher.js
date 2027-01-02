@@ -96,13 +96,26 @@ export function toWholePizza(c) {
   };
 }
 
+/** One ordered plate of momos is 6 pieces, though the food is listed by the piece. */
+export function toOrderedPlate(c) {
+  const plate = c?.bareKey && c.bareKey !== c.baseKey && c.baseGrams ? c.portions?.find((p) => p.key === c.bareKey) : null;
+  if (!plate) return c;
+  const k = plate.grams / c.baseGrams;
+  const r1 = (v) => Math.round((v || 0) * k * 10) / 10;
+  return { ...c, serving_unit: plate.label, baseKey: plate.key, baseGrams: plate.grams, calories: Math.round(c.per100 ? (c.per100.cal * plate.grams) / 100 : (c.calories || 0) * k), protein: r1(c.protein), carbs: r1(c.carbs), fats: r1(c.fats), fibre: r1(c.fibre) };
+}
+const asServed = (c) => toOrderedPlate(toWholePizza(c));
+// "[Full Portion]" is not part of the dish, and menus have their own spellings
+const dishName = (n) => (n || '').replace(/\[[^\]]*\]/g, ' ').replace(/\btennesee\b/i, 'Tennessee').replace(/\s+/g, ' ').trim();
+
 /** Matches one parsed item. Returns { item, status: 'matched'|'estimated', pick, alternatives }. */
 export async function matchOrderItem(item, restaurant) {
-  let results = [];
+  const name = dishName(item.name);
+  let results;
   try {
-    results = await searchFoodsUnified(item.name, 16, null, { isolated: true });
+    results = await searchFoodsUnified(name, 16, null, { isolated: true });
     if (restaurant) {
-      const more = await searchFoodsUnified(`${restaurant} ${item.name}`, 16, null, { isolated: true });
+      const more = await searchFoodsUnified(`${restaurant} ${name}`, 16, null, { isolated: true });
       results = [...results, ...more];
     }
   } catch {
@@ -110,14 +123,14 @@ export async function matchOrderItem(item, restaurant) {
   }
   const seen = new Set();
   // a size in the order ("Medium", "Personal") must be matched too, or we'd pick the wrong pizza
-  const query = /personal|medium|large|mini|small|regular/i.test(item.variant || '') ? `${item.name} ${item.variant}` : item.name;
+  const query = /personal|medium|large|mini|small|regular/i.test(item.variant || '') ? `${name} ${item.variant}` : name;
   const scored = results
     .filter((c) => c?.food_name && !seen.has(c.food_name.toLowerCase()) && seen.add(c.food_name.toLowerCase()))
     .map((c) => ({ c, s: scoreCandidate(query, restaurant, c), b: baseScore(query, c, restaurant) }))
     .sort((a, b) => b.s - a.s);
-  const alternatives = scored.filter((x) => x.s >= 0.3).slice(0, 5).map((x) => toWholePizza(x.c));
+  const alternatives = scored.filter((x) => x.s >= 0.3).slice(0, 5).map((x) => asServed(x.c));
   if (scored[0] && scored[0].s >= 0.7 && scored[0].b >= 0.88) {
-    return { item, status: 'matched', pick: toWholePizza(scored[0].c), alternatives };
+    return { item, status: 'matched', pick: asServed(scored[0].c), alternatives };
   }
   return { item, status: 'estimated', pick: estimateItem(item.name, restaurant), alternatives };
 }

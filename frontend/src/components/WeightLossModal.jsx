@@ -1,577 +1,240 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  X, Check, Flame, Target, Scale, Calendar, 
-  ShieldCheck, AlertCircle, Sparkles, ChevronRight,
-  TrendingDown, Activity, Info
-} from 'lucide-react';
-import { 
-  ACTIVITY_LEVELS, 
-  GOAL_TYPES,
-  getPacesForGoal,
-  defaultPaceForGoal,
-  DEFAULT_WEIGHT_PROFILE,
-  calculateWeightLossPlan,
-  getSavedWeightProfile,
-  saveWeightProfile
+import { useEffect, useMemo, useState } from 'react';
+import { Minus, Plus } from 'lucide-react';
+import {
+  ACTIVITY_LEVELS, CLIMATES, LIFE_STAGES, PACE_RANGE, calculateWeightLossPlan, defaultPaceForGoal, getPacesForGoal,
+  getSavedWeightProfile, lowestHealthyWeight, saveWeightProfile,
 } from '../utils/weightLossEngine';
-import PaceStepper from './PaceStepper';
 import { triggerHaptic } from '../utils/haptics';
-import { playClickSound, playCelebrationChime } from '../utils/audio';
 import { saveBodyWeightToHealthKit } from '../utils/useAppleHealth';
 import { localFetch } from '../utils/api';
 import { useStore } from '../store/useStore';
-import { useBackClose } from '../utils/backStack';
-const confetti = () => {}; // confetti disabled
+import Sheet from './Sheet';
+import { Label, Primary } from './arena/kit';
+import { Card, Choices, Fold, NumberRow, Step } from './settings/fields';
 
-const modalBackdropVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { duration: 0.24, ease: 'easeOut' } },
-  exit: { opacity: 0, transition: { duration: 0.22, ease: 'easeIn' } }
-};
+const GOALS = [
+  { key: 'lose_fat', label: 'Lose fat', desc: 'Eat a little less' },
+  { key: 'maintain', label: 'Maintain', desc: 'Stay as you are' },
+  { key: 'build_muscle', label: 'Build muscle', desc: 'Eat a little more' },
+  { key: 'gain_weight', label: 'Gain weight', desc: 'Eat a lot more' },
+];
 
-const modalSheetVariants = {
-  hidden: { y: '100%' },
-  visible: { y: 0, transition: { duration: 0.28, ease: [0.32, 0.72, 0, 1] } },
-  exit: { y: '100%', transition: { duration: 0.22, ease: [0.32, 0.72, 0, 1] } }
-};
+const fromProfile = (p) => ({
+  goalType: p.goalType || 'lose_fat', gender: p.gender || 'male', age: p.age || 28, heightCm: p.heightCm || 175,
+  currentWeightKg: p.currentWeightKg || 80, targetWeightKg: p.targetWeightKg || 72, activityLevel: p.activityLevel || 'moderate',
+  weeklyPaceKg: p.weeklyPaceKg || defaultPaceForGoal(p.goalType), climate: p.climate || 'warm', lifeStage: p.lifeStage || 'none',
+  waterGoalMl: p.waterGoalMl || null, bodyFatPct: p.bodyFatPct || null, targetBodyFatPct: p.targetBodyFatPct || null,
+});
 
+const Section = ({ title, children }) => <section><h3 className="px-1 mb-2.5 leading-none"><Label>{title}</Label></h3>{children}</section>;
+const Note = ({ children }) => <p className="mt-2.5 px-1 text-[13px] leading-snug text-amber-400">{children}</p>;
+const Fact = ({ label, value }) => <div className="flex justify-between gap-3 text-[13.5px]"><span className="text-zinc-400">{label}</span><span className="text-white tabular-nums">{value}</span></div>;
+
+/** The plan editor. The daily numbers stay in view at the bottom and change with every answer. */
 export default function WeightLossModal({ isOpen, onClose, onProfileSaved }) {
-  useBackClose(isOpen, onClose);
   const setModalOpen = useStore((s) => s.setModalOpen);
-
   useEffect(() => {
     setModalOpen('weight', isOpen);
-    return () => {
-      setModalOpen('weight', false);
-    };
+    return () => setModalOpen('weight', false);
   }, [isOpen, setModalOpen]);
 
-  const [profile, setProfile] = useState(() => getSavedWeightProfile());
-
-  const [gender, setGender] = useState('male');
-  const [age, setAge] = useState(28);
-  const [heightCm, setHeightCm] = useState(175);
-  const [currentWeightKg, setCurrentWeightKg] = useState(80.0);
-  const [targetWeightKg, setTargetWeightKg] = useState(72.0);
-  const [activityLevel, setActivityLevel] = useState('moderate');
-  const [weeklyPaceKg, setWeeklyPaceKg] = useState(0.5);
-  const [goalType, setGoalType] = useState('lose_fat');
-  const [bodyFat, setBodyFat] = useState('');
-  const [targetBodyFat, setTargetBodyFat] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
-
-  // Sync state whenever modal opens
-  useEffect(() => {
+  const [profile, setProfile] = useState(getSavedWeightProfile);
+  const [d, setD] = useState(() => fromProfile(profile));
+  const [fold, setFold] = useState(null);
+  // start from what is saved each time it opens
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
     if (isOpen) {
       const saved = getSavedWeightProfile();
       setProfile(saved);
-      setGender(saved.gender || 'male');
-      setAge(saved.age || 28);
-      setHeightCm(saved.heightCm || 175);
-      setCurrentWeightKg(saved.currentWeightKg || 80.0);
-      setTargetWeightKg(saved.targetWeightKg || 72.0);
-      setActivityLevel(saved.activityLevel || 'moderate');
-      setWeeklyPaceKg(saved.weeklyPaceKg || 0.5);
-      setGoalType(saved.goalType || 'lose_fat');
-      setBodyFat(saved.bodyFatPct ? String(saved.bodyFatPct) : '');
-      setTargetBodyFat(saved.targetBodyFatPct ? String(saved.targetBodyFatPct) : '');
+      setD(fromProfile(saved));
+      setFold(null);
     }
-  }, [isOpen]);
+  }
+  const set = (patch) => setD((v) => ({ ...v, ...patch }));
+  const toggle = (key) => setFold((f) => (f === key ? null : key));
 
-  const bodyFatEdited = (bodyFat ? Number(bodyFat) : null) !== (profile.bodyFatPct ?? null);
+  // a lean mass reading belongs to the body fat reading it came with
+  const bodyFatEdited = d.bodyFatPct !== (profile.bodyFatPct || null);
+  const answers = useMemo(() => ({ ...d, lifeStage: d.gender === 'female' ? d.lifeStage : null }), [d]);
+  const plan = useMemo(() => calculateWeightLossPlan({
+    ...answers, dietPreference: profile.dietPreference, leanMassKg: bodyFatEdited ? null : profile.leanMassKg, maintenanceOffsetKcal: profile.maintenanceOffsetKcal,
+  }), [answers, profile, bodyFatEdited]);
 
-  // Live calculation preview as user tweaks inputs (100% offline, 0ms latency)
-  const livePlan = useMemo(() => {
-    return calculateWeightLossPlan({
-      gender,
-      age: Number(age),
-      heightCm: Number(heightCm),
-      currentWeightKg: Number(currentWeightKg),
-      targetWeightKg: Number(targetWeightKg),
-      activityLevel,
-      weeklyPaceKg: Number(weeklyPaceKg),
-      goalType,
-      dietPreference: profile.dietPreference,
-      bodyFatPct: bodyFat ? Number(bodyFat) : null,
-      leanMassKg: bodyFatEdited ? null : profile.leanMassKg,
-      maintenanceOffsetKcal: profile.maintenanceOffsetKcal,
-      targetBodyFatPct: targetBodyFat ? Number(targetBodyFat) : null,
-    });
-  }, [gender, age, heightCm, currentWeightKg, targetWeightKg, activityLevel, weeklyPaceKg, goalType, profile, bodyFat, bodyFatEdited, targetBodyFat]);
+  const losing = d.goalType === 'lose_fat';
+  const holding = plan.goalType === 'maintain'; // chosen, or kept steady for someone pregnant, breastfeeding or underweight
+  const wrongWay = (goal, now, target) => (goal === 'lose_fat' ? target >= now : goal !== 'maintain' && target <= now);
+  const lowest = lowestHealthyWeight(d.heightCm);
+  // someone who reached a saved target can still log a new weight without picking another one
+  const sameTarget = profile.isInitialized && d.goalType === profile.goalType && d.targetWeightKg === profile.targetWeightKg;
+  const reached = sameTarget && !holding && wrongWay(d.goalType, d.currentWeightKg, d.targetWeightKg);
+  const problem = holding || reached ? '' : wrongWay(d.goalType, d.currentWeightKg, d.targetWeightKg)
+    ? `Set a target ${losing ? 'below' : 'above'} your weight now.`
+    : losing && d.targetWeightKg < lowest ? `The healthy range for your height starts at ${lowest} kg.` : '';
 
-  const handleSave = async () => {
-    setIsSaving(true);
-    triggerHaptic('medium');
-    playClickSound();
+  const pickGoal = (goalType) => {
+    triggerHaptic('light');
+    const now = d.currentWeightKg;
+    const next = { goalType, weeklyPaceKg: defaultPaceForGoal(goalType) };
+    if (wrongWay(goalType, now, d.targetWeightKg)) next.targetWeightKg = goalType === 'lose_fat' ? Math.max(Math.min(lowest, now - 0.5), now - 5) : now + 5;
+    set(next);
+  };
+  const [slowest, fastest] = PACE_RANGE[d.goalType] || [0.1, 1];
+  const pace = (by) => set({ weeklyPaceKg: Math.round(Math.min(fastest, Math.max(slowest, d.weeklyPaceKg + by)) * 100) / 100 });
+  const date = new Date(plan.progress.targetDateIso);
+  const when = date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
+  const warnings = plan.warnings.filter((w) => !w.startsWith('Heads-up') && !w.startsWith('Your target weight'));
+  const body = plan.bodyComp;
 
-    const updates = {
-      gender,
-      age: Number(age),
-      heightCm: Number(heightCm),
-      currentWeightKg: Number(currentWeightKg),
-      targetWeightKg: Number(targetWeightKg),
-      activityLevel,
-      weeklyPaceKg: Number(weeklyPaceKg),
-      goalType,
-      bodyFatPct: bodyFat ? Number(bodyFat) : null,
-      targetBodyFatPct: targetBodyFat ? Number(targetBodyFat) : null,
+  const save = () => {
+    const saved = saveWeightProfile({
+      ...answers,
       ...(bodyFatEdited ? { leanMassKg: null } : {}),
-    };
-
-    // 1. Save locally (100% offline guaranteed)
-    const saved = saveWeightProfile(updates);
-
-    // 2. Write current weight to native Apple HealthKit
-    try {
-      await saveBodyWeightToHealthKit(Number(currentWeightKg));
-    } catch (hkErr) {
-      console.warn('[WeightLossModal] HealthKit weight write error:', hkErr);
-    }
-
-    // 3. Sync to backend if online
-    try {
-      await localFetch(`/api/users/1/profile`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          gender,
-          age: Number(age),
-          height_cm: Number(heightCm),
-          current_weight_kg: Number(currentWeightKg),
-          target_weight_kg: Number(targetWeightKg),
-          activity_level: activityLevel,
-          weekly_pace_kg: Number(weeklyPaceKg),
-          goal_type: goalType
-        }),
-        signal: AbortSignal.timeout(2500)
-      });
-    } catch {
-      // Offline: changes safely stored locally in localStorage and sync queue
-    }
-
-    triggerHaptic('success');
-    playCelebrationChime();
-    confetti({
-      particleCount: 40,
-      spread: 60,
-      origin: { y: 0.7 },
-      colors: ['#a78bfa', '#34d399', '#38bdf8']
+      // a new goal starts from today's weight, so progress is not measured from an old one
+      ...(!profile.isInitialized || profile.goalType !== d.goalType ? { startingWeightKg: d.currentWeightKg } : {}),
     });
-
-    if (onProfileSaved) onProfileSaved(saved);
-    setIsSaving(false);
+    if (d.currentWeightKg !== profile.currentWeightKg) Promise.resolve(saveBodyWeightToHealthKit(d.currentWeightKg)).catch(() => {});
+    // developer server, when there is one
+    localFetch('/api/users/1/profile', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(2500),
+      body: JSON.stringify({ gender: d.gender, age: d.age, height_cm: d.heightCm, current_weight_kg: d.currentWeightKg, target_weight_kg: d.targetWeightKg, activity_level: d.activityLevel, weekly_pace_kg: d.weeklyPaceKg, goal_type: d.goalType }),
+    }).catch(() => {});
+    triggerHaptic('success');
+    onProfileSaved?.(saved);
     onClose();
   };
 
+  const daily = [
+    ['Calories', plan.dailyCalorieTarget.toLocaleString('en-US'), '', '#f59e0b'],
+    ['Protein', plan.macros.proteinG, 'g', '#9b6bff'],
+    ['Carbs', plan.macros.carbsG, 'g', '#f08a4b'],
+    ['Fat', plan.macros.fatsG, 'g', '#e0567a'],
+    ['Water', (plan.waterTargetMl / 1000).toFixed(2).replace(/0$/, ''), 'L', '#22b8d6'],
+  ];
+  const footer = (
+    <>
+      <div className="mb-3.5 flex justify-between" aria-live="polite">
+        {daily.map(([label, value, unit, color]) => (
+          <div key={label}>
+            <p className="flex items-center gap-1 text-[11px] text-zinc-500"><span className="w-1.5 h-1.5 rounded-full" style={{ background: color }} />{label}</p>
+            <p className="mt-0.5 font-display text-[16px] font-semibold text-white tabular-nums">{value}<span className="ml-0.5 text-[11px] font-medium text-zinc-500">{unit}</span></p>
+          </div>
+        ))}
+      </div>
+      <Primary className="w-full" disabled={Boolean(problem) && !sameTarget} onClick={save}>{problem && !sameTarget ? 'Check your target weight' : 'Save plan'}</Primary>
+    </>
+  );
+
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div 
-          key="weight-loss-overlay"
-          variants={modalBackdropVariants}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 overscroll-contain select-none"
-          style={{ touchAction: 'none' }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              triggerHaptic('light');
-              onClose();
-            }
-          }}
-        >
-          {/* iOS Bottom Sheet with hardware-accelerated pure translate3d */}
-          <motion.div
-            key="weight-loss-sheet"
-            variants={modalSheetVariants}
-            style={{ willChange: 'transform', transform: 'translateZ(0)' }}
-            onClick={(e) => e.stopPropagation()}
-            className="glass-sheet glass-sheet-neutral relative w-full max-w-lg rounded-t-[32px] sm:rounded-[28px] p-5 md:p-6 border-t sm:border border-white/12 shadow-[0_-12px_40px_rgba(0,0,0,0.85)] text-white h-[90dvh] sm:h-auto sm:max-h-[90vh] flex flex-col z-10 overflow-hidden bg-zinc-950"
-          >
-            {/* Mobile Grab Handle */}
-            <div className="w-10 h-1 rounded-full bg-white/25 mx-auto -mt-2 mb-3 sm:hidden shrink-0" />
+    <Sheet open={isOpen} title="Your plan" onClose={onClose} footer={footer}>
+      <div className="space-y-6">
+        <div role="radiogroup" aria-label="Goal" className="grid grid-cols-2 gap-2">
+          {GOALS.map((g) => {
+            const on = d.goalType === g.key;
+            return (
+              <button key={g.key} type="button" role="radio" aria-checked={on} onClick={() => pickGoal(g.key)}
+                className={`px-4 py-3 rounded-[20px] text-left cursor-pointer active:scale-[0.98] transition-transform ${on ? 'bg-violet-500/20' : 'sheet-card bg-white/[0.05]'}`} style={on ? { boxShadow: 'inset 0 0 0 1.5px #8b5cf6' } : undefined}>
+                <span className="block text-[15px] font-semibold text-white">{g.label}</span>
+                <span className="block mt-0.5 text-[12.5px] text-zinc-400">{g.desc}</span>
+              </button>
+            );
+          })}
+        </div>
+        {warnings.length > 0 && <div className="!mt-3">{warnings.map((w) => <Note key={w}>{w}</Note>)}</div>}
 
-          {/* Header */}
-          <div className="flex items-center justify-between pb-3.5 border-b border-white/10 shrink-0">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-zinc-300">
-                <Target size={17} />
-              </div>
-              <div>
-                <h2 className="font-display font-semibold text-base leading-tight">Weight Loss & Metabolic Plan</h2>
-                <p className="text-[11px] text-zinc-400">Personalised to your body & goal • 100% On-Device</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/15 text-zinc-300 hover:text-white flex items-center justify-center transition-all cursor-pointer active:scale-90"
-            >
-              <X size={14} strokeWidth={2.4} />
-            </button>
-          </div>
-
-          {/* Scrollable Content */}
-          <div 
-            data-modal-scroll="true"
-            className="overflow-y-auto py-3.5 space-y-4 pr-1 scrollbar-thin flex-1"
-            style={{ WebkitOverflowScrolling: 'touch', overscrollBehaviorY: 'contain' }}
-          >
-
-            {/* 1. Biological Gender */}
-            <div>
-              <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block mb-1.5">
-                Biological Sex (for metabolic BMR formula)
-              </label>
-              <div className="grid grid-cols-2 p-1 rounded-2xl bg-white/[0.04] border border-white/[0.06] gap-1">
-                {['male', 'female'].map((g) => {
-                  const isSel = gender === g;
-                  return (
-                    <button
-                      key={g}
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic('light');
-                        setGender(g);
-                      }}
-                      className={`py-2 px-3 rounded-xl text-xs font-semibold capitalize transition-all cursor-pointer ${
-                        isSel
-                          ? 'bg-white text-zinc-950 font-semibold shadow-sm'
-                          : 'text-zinc-400 hover:text-white'
-                      }`}
-                    >
-                      {g === 'male' ? 'Male' : 'Female'}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 2. Age & Height Grid */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block mb-1">
-                  Age (years)
-                </label>
-                <input
-                  type="number"
-                  min="16"
-                  max="95"
-                  value={age}
-                  onChange={(e) => setAge(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm font-semibold tabular-nums text-white focus:outline-none focus:border-white/20 focus:bg-white/[0.07]"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block mb-1">
-                  Height (cm)
-                </label>
-                <input
-                  type="number"
-                  min="120"
-                  max="230"
-                  value={heightCm}
-                  onChange={(e) => setHeightCm(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm font-semibold tabular-nums text-white focus:outline-none focus:border-white/20 focus:bg-white/[0.07]"
-                />
-              </div>
-            </div>
-
-            {/* 3. Current Weight & Target Weight */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block mb-1">
-                  Current Weight (kg)
-                </label>
-                <input
-                  type="number"
-                  step="0.1"
-                  min="35"
-                  max="250"
-                  value={currentWeightKg}
-                  onChange={(e) => setCurrentWeightKg(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm font-semibold tabular-nums text-white focus:outline-none focus:border-white/20 focus:bg-white/[0.07]"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block mb-1">
-                  Target Goal (kg)
-                </label>
-                <input
-                  type="number"
-                  step="0.1"
-                  min="35"
-                  max="250"
-                  value={targetWeightKg}
-                  onChange={(e) => setTargetWeightKg(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm font-semibold tabular-nums text-white focus:outline-none focus:border-white/20 focus:bg-white/[0.07]"
-                />
-              </div>
-            </div>
-
-            {/* 3a. Body fat (optional) */}
-            <div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block mb-1">Body fat %</label>
-                  <input type="number" step="0.1" min="4" max="60" placeholder="Optional" value={bodyFat} onChange={(e) => setBodyFat(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm font-semibold tabular-nums text-white placeholder:text-zinc-600 placeholder:font-normal focus:outline-none focus:border-white/20 focus:bg-white/[0.07]" />
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block mb-1">Target body fat %</label>
-                  <input type="number" step="0.1" min="4" max="60" placeholder="Optional" value={targetBodyFat} onChange={(e) => setTargetBodyFat(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm font-semibold tabular-nums text-white placeholder:text-zinc-600 placeholder:font-normal focus:outline-none focus:border-white/20 focus:bg-white/[0.07]" />
-                </div>
-              </div>
-              {profile.bodyFatPct && profile.weightSource && !bodyFatEdited && (
-                <p className="mt-1 text-[10px] text-emerald-300/90">Body fat synced from {profile.weightSource}</p>
-              )}
-              {livePlan.bodyComp?.targetWeightFromBf ? (
-                <div className="mt-2 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.07]">
-                  <p className="text-[10.5px] leading-snug text-zinc-400">
-                    Lean mass <span className="text-zinc-200 font-semibold">{livePlan.bodyComp.leanMassKg} kg</span>. At {livePlan.bodyComp.targetBodyFatPct}% you'd weigh about <span className="text-white font-semibold">{livePlan.bodyComp.targetWeightFromBf} kg</span>, about {livePlan.bodyComp.fatToLoseKg} kg of fat to lose if you keep your muscle.
-                  </p>
-                  {Math.abs(Number(targetWeightKg) - livePlan.bodyComp.targetWeightFromBf) >= 0.1 && (
-                    <button type="button" onClick={() => { triggerHaptic('light'); setTargetWeightKg(livePlan.bodyComp.targetWeightFromBf); }}
-                      className="shrink-0 px-2.5 py-1 rounded-lg bg-white/[0.08] border border-white/[0.12] text-[10.5px] font-semibold text-white cursor-pointer active:scale-95">Use</button>
-                  )}
-                </div>
-              ) : (
-                <p className="mt-1 text-[10px] leading-snug text-zinc-500">Both are optional. A smart scale synced to Apple Health fills in body fat automatically. Without it we calculate from your age, sex, height and weight.</p>
-              )}
-            </div>
-
-            {/* 3b. Goal */}
-            <div>
-              <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block mb-1.5">Your goal</label>
-              <div className="grid grid-cols-2 gap-2">
-                {GOAL_TYPES.map((g) => {
-                  const isSel = goalType === g.key;
-                  return (
-                    <button key={g.key} type="button"
-                      onClick={() => { triggerHaptic('light'); setGoalType(g.key); setWeeklyPaceKg(defaultPaceForGoal(g.key)); }}
-                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${isSel ? 'bg-white text-zinc-950 border-white' : 'bg-white/[0.03] border-white/[0.07] text-zinc-300 hover:bg-white/[0.06]'}`}>
-                      <div className="font-bold text-xs">{g.label}</div>
-                      <p className={`text-[9px] leading-tight mt-0.5 ${isSel ? 'text-zinc-600' : 'text-zinc-400'}`}>{g.sub}</p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 4. Pace Picker (hidden when maintaining) */}
-            {goalType !== 'maintain' && (
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
-                  {goalType === 'lose_fat' ? 'Weight Loss Pace' : goalType === 'build_muscle' ? 'Muscle Gain Pace' : 'Weight Gain Pace'}
-                </label>
-                <span className="text-[10px] text-zinc-300 font-semibold bg-white/[0.06] border border-white/[0.08] px-2 py-0.5 rounded-full">
-                  {goalType === 'lose_fat' ? `-${livePlan.dailyDeficit} kcal/day deficit` : `+${livePlan.dailySurplus} kcal/day surplus`}
-                </span>
-              </div>
-              {goalType === 'lose_fat' && livePlan.safeMaxPaceKg != null && Math.abs(Number(weeklyPaceKg) - livePlan.safeMaxPaceKg) > 0.001 && (
-                <button type="button" onClick={() => { triggerHaptic('light'); setWeeklyPaceKg(livePlan.safeMaxPaceKg); }}
-                  className="w-full mb-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-left cursor-pointer active:scale-[0.99]">
-                  <span className="text-[11px] font-semibold text-emerald-300">Best for keeping muscle: {livePlan.safeMaxPaceKg} kg/week</span>
-                  <span className="block text-[10px] text-zinc-400 leading-snug">The fastest pace that should still take mostly fat at your body fat level. Tap to use it.</span>
-                </button>
-              )}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {getPacesForGoal(goalType).map((p) => {
-                  const isSel = Number(weeklyPaceKg) === p.rateKg;
-                  return (
-                    <button
-                      key={p.key}
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic('light');
-                        setWeeklyPaceKg(p.rateKg);
-                      }}
-                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                        isSel
-                          ? 'bg-white text-zinc-950 border-white font-semibold shadow-sm'
-                          : 'bg-white/[0.03] border-white/[0.07] text-zinc-300 hover:bg-white/[0.06]'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-0.5">
-                        <span className="font-bold text-xs">{p.label}</span>
-                        {goalType === 'lose_fat' && livePlan.safeMaxPaceKg != null ? (
-                          p.rateKg <= livePlan.safeMaxPaceKg + 0.001 ? (
-                            <span className={`text-[7px] font-bold px-1 py-0.5 rounded ${isSel ? 'bg-emerald-600 text-white' : 'bg-emerald-500/20 text-emerald-300'}`}>Keeps muscle</span>
-                          ) : (
-                            <span className={`text-[7px] font-bold px-1 py-0.5 rounded ${isSel ? 'bg-amber-500 text-zinc-950' : 'bg-amber-500/20 text-amber-300'}`}>May cost muscle</span>
-                          )
-                        ) : p.tag === 'Recommended' && (
-                          <span className={`text-[7px] font-bold px-1 py-0.5 rounded ${
-                            isSel ? 'bg-zinc-800 text-zinc-200' : 'bg-emerald-500/20 text-emerald-300'
-                          }`}>
-                            Gold
-                          </span>
-                        )}
-                      </div>
-                      <p className={`text-[9px] leading-tight ${isSel ? 'text-zinc-600' : 'text-zinc-400'}`}>{p.desc}</p>
-                    </button>
-                  );
-                })}
-              </div>
-              <PaceStepper goalType={goalType} value={weeklyPaceKg} onChange={setWeeklyPaceKg} presets={getPacesForGoal(goalType)} />
-            </div>
-            )}
-
-            {/* 5. Physical Activity Level */}
-            <div>
-              <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block mb-1.5">
-                Physical Activity Level
-              </label>
-              <div className="space-y-1.5">
-                {ACTIVITY_LEVELS.map((act) => {
-                  const isSel = activityLevel === act.key;
-                  return (
-                    <button
-                      key={act.key}
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic('light');
-                        setActivityLevel(act.key);
-                      }}
-                      className={`w-full p-2.5 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
-                        isSel
-                          ? 'bg-white text-zinc-950 border-white font-semibold shadow-sm'
-                          : 'bg-white/[0.03] border-white/[0.06] text-zinc-300 hover:bg-white/[0.06]'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className={`font-semibold text-xs ${isSel ? 'text-zinc-950 font-bold' : 'text-white'}`}>{act.label}</span>
-                          <span className={`text-[10px] font-normal ${isSel ? 'text-zinc-600' : 'text-zinc-400'}`}>×{act.multiplier} TDEE</span>
-                        </div>
-                        <p className={`text-[10px] mt-0.5 ${isSel ? 'text-zinc-600' : 'text-zinc-400'}`}>{act.desc}</p>
-                      </div>
-                      {isSel && <Check size={14} strokeWidth={2.6} className="text-zinc-950 shrink-0" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* ═══ LIVE METABOLIC CALCULATION PREVIEW ═══ */}
-            <div className="rounded-2xl p-4 bg-white/[0.03] border border-white/[0.08] space-y-3">
+        {!holding && (
+          <Section title="Pace">
+            <div className="sheet-card rounded-[22px] bg-white/[0.05] p-4">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase font-bold tracking-widest text-zinc-300 flex items-center gap-1.5">
-                  <Sparkles size={11} className="text-amber-400" /> Recommended Caloric Budget
-                </span>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/[0.06] text-zinc-200 border border-white/[0.08]">
-                  {livePlan.dailyCalorieTarget} kcal / day
-                </span>
+                <Step label="Slower" onClick={() => pace(-0.05)}><Minus size={15} /></Step>
+                <p className="font-display text-[26px] leading-none font-semibold text-white tabular-nums">{d.weeklyPaceKg}<span className="ml-1 text-[13px] font-medium text-zinc-500">kg a week</span></p>
+                <Step label="Faster" onClick={() => pace(0.05)}><Plus size={15} /></Step>
               </div>
-
-              {/* Hero Numbers */}
-              <div className="grid grid-cols-3 gap-2 text-center pt-1 border-t border-white/[0.06]">
-                <div className="p-2 rounded-xl bg-white/[0.02] border border-white/[0.06]">
-                  <p className="text-[9px] uppercase tracking-wider text-zinc-400">BMR</p>
-                  <p className="font-display font-bold text-base tabular-nums text-white mt-0.5">
-                    {livePlan.bmr}
-                  </p>
-                  <span className="text-[8px] text-zinc-500">at rest</span>
-                </div>
-                <div className="p-2 rounded-xl bg-white/[0.02] border border-white/[0.06]">
-                  <p className="text-[9px] uppercase tracking-wider text-zinc-400">TDEE</p>
-                  <p className="font-display font-bold text-base tabular-nums text-amber-300 mt-0.5">
-                    {livePlan.tdee}
-                  </p>
-                  <span className="text-[8px] text-zinc-500">burn rate</span>
-                </div>
-                <div className="p-2 rounded-xl bg-white/[0.04] border border-white/[0.08]">
-                  <p className="text-[9px] uppercase tracking-wider text-zinc-300 font-semibold">Budget</p>
-                  <p className="font-display font-bold text-base tabular-nums text-emerald-400 mt-0.5">
-                    {livePlan.dailyCalorieTarget}
-                  </p>
-                  <span className="text-[8px] text-emerald-300 font-medium">{goalType === 'lose_fat' ? `-${livePlan.dailyDeficit} deficit` : goalType === 'maintain' ? 'maintenance' : `+${livePlan.dailySurplus} surplus`}</span>
-                </div>
+              <div className="mt-4 flex gap-1.5">
+                {getPacesForGoal(d.goalType).map((p) => {
+                  const on = p.rateKg === d.weeklyPaceKg;
+                  return <button key={p.key} type="button" aria-pressed={on} onClick={() => { triggerHaptic('light'); set({ weeklyPaceKg: p.rateKg }); }} className={`flex-1 h-9 rounded-full text-[13px] font-medium tabular-nums cursor-pointer active:scale-95 transition-transform ${on ? 'bg-white text-black' : 'bg-white/[0.07] text-zinc-300'}`}>{p.rateKg}</button>;
+                })}
               </div>
-
-              {/* Projected Timeline */}
-              <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.02] border border-white/[0.06] text-xs">
-                <div className="flex items-center gap-2">
-                  <Calendar size={13} className="text-zinc-400" />
-                  <span className="text-zinc-300 text-[11px]">
-                    {goalType === 'maintain'
-                      ? <>Hold steady at <strong className="text-white">{livePlan.progress.currentWeightKg} kg</strong></>
-                      : <>{goalType === 'lose_fat' ? 'Lose' : 'Gain'} <strong className="text-white">{goalType === 'lose_fat' ? livePlan.progress.kgToLose : livePlan.progress.kgToGain} kg</strong> in ~<strong className="text-white">{livePlan.progress.weeksToGoal} weeks</strong></>}
-                  </span>
-                </div>
-                <span className="text-[10px] text-zinc-400 font-medium">
-                  by {livePlan.progress.targetDateFormatted}
-                </span>
-              </div>
-
-              {/* Muscle Sparing Macros */}
-              <div className="grid grid-cols-4 gap-1.5 text-center text-[10px]">
-                <div className="p-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                  <p className="text-[#8750f2] font-bold">{livePlan.macros.proteinG}g</p>
-                  <span className="text-[8px] text-zinc-400">Protein ({livePlan.rationale.proteinPerKg} g/kg)</span>
-                </div>
-                <div className="p-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/20">
-                  <p className="text-[#e8783a] font-bold">{livePlan.macros.carbsG}g</p>
-                  <span className="text-[8px] text-zinc-400">Carbs</span>
-                </div>
-                <div className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20">
-                  <p className="text-[#b41f45] font-bold">{livePlan.macros.fatsG}g</p>
-                  <span className="text-[8px] text-zinc-400">Fats ({livePlan.rationale.fatsPct}%)</span>
-                </div>
-                <div className="p-1.5 rounded-lg bg-cyan-500/10 border border-cyan-500/20">
-                  <p className="text-cyan-400 font-bold">{livePlan.waterTargetMl}ml</p>
-                  <span className="text-[8px] text-zinc-400">Water</span>
-                </div>
-              </div>
-
-              {livePlan.warnings.map((w) => (
-                <div key={w} className="flex items-start gap-1.5 p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-[10px] leading-relaxed">
-                  <Info size={12} className="shrink-0 mt-0.5" /><span>{w}</span>
-                </div>
-              ))}
-              <p className="text-[9px] leading-relaxed text-zinc-500">
-                Protein is set from your {livePlan.rationale.proteinBasis} ({livePlan.rationale.proteinBasisKg} kg). {livePlan.rationale.calibrationKcal ? `Calories include a ${livePlan.rationale.calibrationKcal > 0 ? '+' : ''}${livePlan.rationale.calibrationKcal} kcal adjustment learned from your own weight and food logs. ` : ''}General guidance, not medical advice.
-              </p>
-
-              {livePlan.isFloorEnforced && (
-                <div className="flex items-start gap-1.5 p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-[10px] leading-relaxed">
-                  <Info size={12} className="shrink-0 mt-0.5" />
-                  <span>
-                    Clinical safety floor clamped at {livePlan.safetyFloor} kcal to prevent metabolic slowdown.
-                  </span>
-                </div>
-              )}
+              {!problem && !reached && <p className="mt-3.5 text-center text-[13px] text-zinc-400">You reach {d.targetWeightKg} kg around {when}</p>}
             </div>
+            {plan.paceExceedsSafe && (
+              <Note>This may cost you some muscle. <button type="button" onClick={() => { triggerHaptic('light'); set({ weeklyPaceKg: plan.safeMaxPaceKg }); }} className="font-semibold underline underline-offset-2 cursor-pointer">Use {plan.safeMaxPaceKg} kg a week</button></Note>
+            )}
+            {plan.isFloorEnforced && <Note>Your calories stay at {plan.safetyFloor.toLocaleString('en-US')}, the lowest we go, so this will take a little longer.</Note>}
+          </Section>
+        )}
 
-          </div>
+        <Section title="About you">
+          <Card>
+            <NumberRow label="Weight now" unit="kg" value={d.currentWeightKg} min={35} max={250} step={0.5} onChange={(currentWeightKg) => set({ currentWeightKg })} />
+            {!holding && <NumberRow label="Target weight" unit="kg" value={d.targetWeightKg} min={35} max={250} step={0.5} onChange={(targetWeightKg) => set({ targetWeightKg })} />}
+            <NumberRow label="Height" unit="cm" value={d.heightCm} min={120} max={230} onChange={(heightCm) => set({ heightCm })} />
+            <NumberRow label="Age" unit="yrs" value={d.age} min={16} max={95} onChange={(age) => set({ age })} />
+            <div className="h-[58px] pl-4 pr-3 flex items-center justify-between">
+              <span className="text-[15px] text-white">Sex</span>
+              <div role="radiogroup" aria-label="Sex" className="flex p-1 rounded-full bg-white/[0.07]">
+                {[['male', 'Male'], ['female', 'Female']].map(([key, label]) => (
+                  <button key={key} type="button" role="radio" aria-checked={d.gender === key} onClick={() => { triggerHaptic('light'); set({ gender: key }); }} className={`h-8 px-4 rounded-full text-[13px] font-medium cursor-pointer ${d.gender === key ? 'bg-white text-black' : 'text-zinc-400'}`}>{label}</button>
+                ))}
+              </div>
+            </div>
+            {d.gender === 'female' && (
+              <Fold label="Pregnant or nursing" value={LIFE_STAGES.find((s) => s.key === d.lifeStage)?.label} open={fold === 'stage'} onToggle={() => toggle('stage')}>
+                <Choices label="Pregnant or nursing" options={LIFE_STAGES} value={d.lifeStage} onChange={(lifeStage) => { set({ lifeStage }); setFold(null); }} />
+              </Fold>
+            )}
+          </Card>
+          {reached && <p className="mt-2.5 px-1 text-[13px] leading-snug text-emerald-400">You have reached your target. Choose Maintain to hold it, or set a new one.</p>}
+          {problem && <Note>{problem}</Note>}
+        </Section>
 
-          {/* Footer Actions */}
-          <div className="flex items-center justify-end gap-2.5 pt-3.5 border-t border-white/10 shrink-0">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={isSaving}
-              className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/10 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
-            >
-              <Check size={14} strokeWidth={2.5} />
-              <span>{isSaving ? 'Saving...' : 'Save & Apply Plan'}</span>
-            </button>
-          </div>
-        </motion.div>
-      </motion.div>
-      )}
-    </AnimatePresence>
+        <Section title="Your days">
+          <Card>
+            <Fold label="Activity" value={ACTIVITY_LEVELS.find((a) => a.key === d.activityLevel)?.label} open={fold === 'activity'} onToggle={() => toggle('activity')}>
+              <Choices label="Activity" options={ACTIVITY_LEVELS} value={d.activityLevel} onChange={(activityLevel) => { set({ activityLevel }); setFold(null); }} />
+            </Fold>
+            <Fold label="Weather" value={CLIMATES.find((c) => c.key === d.climate)?.label} open={fold === 'climate'} onToggle={() => toggle('climate')}>
+              <Choices label="Weather" options={CLIMATES} value={d.climate} onChange={(climate) => { set({ climate }); setFold(null); }} />
+            </Fold>
+            <NumberRow label="Own water goal" unit="ml" optional value={d.waterGoalMl} placeholder={plan.waterSuggestedMl.toLocaleString('en-US')} min={500} max={6000} onChange={(waterGoalMl) => set({ waterGoalMl })} />
+          </Card>
+          <p className="mt-2.5 px-1 text-[12.5px] leading-snug text-zinc-500">Leave the water goal empty to use the one worked out for you. Fill it in if a doctor has given you a limit.</p>
+        </Section>
+
+        <Section title="More detail">
+          <Card>
+            <Fold label="Body fat" value={d.bodyFatPct ? `${d.bodyFatPct}%` : 'Optional'} open={fold === 'fat'} onToggle={() => toggle('fat')}>
+              <div className="divide-y divide-white/[0.07] border-t border-white/[0.07]">
+                <NumberRow label="Body fat now" unit="%" optional value={d.bodyFatPct} min={4} max={60} onChange={(bodyFatPct) => set({ bodyFatPct })} />
+                <NumberRow label="Target" unit="%" optional value={d.targetBodyFatPct} min={4} max={60} onChange={(targetBodyFatPct) => set({ targetBodyFatPct })} />
+              </div>
+              <div className="px-4 pb-4 pt-1 text-[12.5px] leading-snug text-zinc-400">
+                {body?.targetWeightFromBf ? (
+                  <>
+                    At {body.targetBodyFatPct}% you would weigh about {body.targetWeightFromBf} kg if you keep your muscle.
+                    {losing && body.targetWeightFromBf < d.currentWeightKg && body.targetWeightFromBf >= lowest && body.targetWeightFromBf !== d.targetWeightKg && (
+                      <button type="button" onClick={() => { triggerHaptic('light'); set({ targetWeightKg: body.targetWeightFromBf }); }} className="ml-1 font-semibold text-violet-300 cursor-pointer">Make it my target</button>
+                    )}
+                  </>
+                ) : profile.bodyFatPct && profile.weightSource && !bodyFatEdited ? `Read from ${profile.weightSource}.` : 'This makes calories and protein more exact. A smart scale can fill it in through your health app.'}
+              </div>
+            </Fold>
+            <Fold label="How it is worked out" open={fold === 'why'} onToggle={() => toggle('why')}>
+              <div className="px-4 pb-4 space-y-2">
+                <Fact label="Your body at rest" value={`${plan.bmr.toLocaleString('en-US')} kcal`} />
+                <Fact label="With your activity" value={`${plan.tdee.toLocaleString('en-US')} kcal`} />
+                {!holding && <Fact label={plan.goalType === 'lose_fat' ? 'Less, to lose' : 'More, to gain'} value={`${(plan.dailyDeficit || plan.dailySurplus).toLocaleString('en-US')} kcal`} />}
+                <Fact label={`Protein for each kg of ${plan.rationale.proteinBasis}`} value={`${plan.rationale.proteinPerKg} g`} />
+                <Fact label="Fibre" value={`${plan.macros.fibreG} g`} />
+                {plan.rationale.calibrationKcal !== 0 && <Fact label="Learned from your own logs" value={`${plan.rationale.calibrationKcal > 0 ? '+' : ''}${plan.rationale.calibrationKcal} kcal`} />}
+                <p className="pt-1 text-[12px] leading-snug text-zinc-500">A general guide, not medical advice.</p>
+              </div>
+            </Fold>
+          </Card>
+        </Section>
+      </div>
+    </Sheet>
   );
 }
-

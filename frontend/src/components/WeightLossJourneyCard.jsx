@@ -10,7 +10,6 @@ import {
 } from '../utils/weightLossEngine';
 import { triggerHaptic } from '../utils/haptics';
 import { useStore } from '../store/useStore';
-import { playClickSound, playCelebrationChime } from '../utils/audio';
 import { saveBodyWeightToHealthKit } from '../utils/useAppleHealth';
 import { localFetch } from '../utils/api';
 const confetti = () => {}; // confetti disabled
@@ -53,7 +52,6 @@ export default function WeightLossJourneyCard({ onOpenPlanModal }) {
 
     setIsLogging(true);
     triggerHaptic('medium');
-    playClickSound();
 
     // 1. Log locally (offline-first)
     logWeightEntry(w);
@@ -74,7 +72,6 @@ export default function WeightLossJourneyCard({ onOpenPlanModal }) {
     } catch {}
 
     triggerHaptic('success');
-    playCelebrationChime();
     confetti({
       particleCount: 30,
       spread: 50,

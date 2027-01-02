@@ -7,6 +7,7 @@ import { localMealsAlreadyOnServer } from '../utils/mealMatch';
 import { isDeleted } from '../utils/tombstones';
 import { getSavedWeightProfile } from '../utils/weightLossEngine';
 import { triggerHaptic } from '../utils/haptics';
+import { syncArena } from '../utils/arenaSync';
 import MovementArenaCard from '../components/MovementArenaCard';
 
 export default function Arena() {
@@ -21,6 +22,18 @@ export default function Arena() {
   const { wearable, isSyncing, syncNow, cloudStatus, syncError, accountLabel } = useAppleHealth({
     selectedDate: activeDate,
   });
+
+  const [syncingAll, setSyncingAll] = useState(false);
+  const [arenaError, setArenaError] = useState(null);
+  const busy = isSyncing || syncingAll;
+  // the day on screen, then every other day, the workouts logged by hand and the plan
+  const syncEverything = async () => {
+    setSyncingAll(true);
+    await syncNow(false);
+    const res = await syncArena({ force: true });
+    setArenaError(res.ok || res.error === 'not_signed_in' ? null : 'Some workouts could not be synced. Try again in a moment.');
+    setSyncingAll(false);
+  };
 
   // Meals can be logged or removed while the stored summary is still the old one: recount when that happens
   const [mealsVersion, setMealsVersion] = useState(0);
@@ -92,24 +105,24 @@ export default function Arena() {
           )}
           <button
             type="button"
-            onClick={() => { triggerHaptic('light'); syncNow(false); }}
-            disabled={isSyncing}
+            onClick={() => { triggerHaptic('light'); syncEverything(); }}
+            disabled={busy}
             title={[cloudStatus?.text, accountLabel && `Account: ${accountLabel}`].filter(Boolean).join(' · ') || 'Sync watch'}
             className="relative h-9 pl-3 pr-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.1] text-zinc-200 text-[12px] font-medium flex items-center gap-2 transition-all cursor-pointer active:scale-95 disabled:opacity-60"
           >
-            <RefreshCw size={13} className={isSyncing ? 'animate-spin text-zinc-300' : 'text-zinc-400'} />
-            {isSyncing ? 'Syncing' : 'Sync'}
-            <span className={`w-1.5 h-1.5 rounded-full ${syncError ? 'bg-amber-400' : cloudStatus?.ok ? 'bg-emerald-400' : 'bg-zinc-600'}`} />
+            <RefreshCw size={13} className={busy ? 'animate-spin text-zinc-300' : 'text-zinc-400'} />
+            {busy ? 'Syncing' : 'Sync'}
+            <span className={`w-1.5 h-1.5 rounded-full ${syncError || arenaError ? 'bg-amber-400' : cloudStatus?.ok ? 'bg-emerald-400' : 'bg-zinc-600'}`} />
           </button>
         </div>
       </div>
-      {syncError && <p className="text-[11.5px] text-amber-400/90 -mt-1">{syncError}</p>}
+      {(arenaError || syncError) && <p className="text-[11.5px] text-amber-400/90 -mt-1">{arenaError || syncError}</p>}
 
       <MovementArenaCard
         dashboardData={effectiveDashboardData}
         selectedDate={activeDate}
-        onSyncWatch={() => syncNow(false)}
-        isSyncingWatch={isSyncing}
+        onSyncWatch={syncEverything}
+        isSyncingWatch={busy}
       />
     </div>
   );

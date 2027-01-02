@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useStore } from '../store/useStore';
-import { deleteOfflineMeal, getOfflineMeals } from '../utils/offlineStore';
-import { mealGain } from '../utils/levelEngine';
+import { deleteOfflineMeal } from '../utils/offlineStore';
 import { slotLabel } from '../utils/mealSlots';
 import { triggerHaptic } from '../utils/haptics';
 
@@ -17,12 +16,9 @@ export default function LogToast() {
   useEffect(() => {
     const onLogged = (e) => {
       const d = e.detail || {};
-      // compare against the day without what was just logged (a single meal is announced before it is stored, a one-tap meal after)
-      const own = new Set(d.undoIds || [d.meal?.id]);
-      const gain = d.meal ? mealGain(getOfflineMeals(d.meal.date).filter((m) => !own.has(m.id)), d.meal) : null;
-      setToast({ id: Date.now(), name: d.name, kcal: d.calories, slot: LABELS[String(d.mealType || '').toLowerCase()] || (slotLabel(d.mealType) === 'Meal' ? 'your day' : slotLabel(d.mealType)), gain, undoIds: d.undoIds });
+      setToast({ id: Date.now(), name: d.name, kcal: d.calories, slot: LABELS[String(d.mealType || '').toLowerCase()] || (slotLabel(d.mealType) === 'Meal' ? 'your day' : slotLabel(d.mealType)), undoIds: d.undoIds });
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => setToast(null), d.undoIds ? 6000 : gain?.thali ? 3200 : 2200);
+      timer.current = setTimeout(() => setToast(null), d.undoIds ? 6000 : 2200);
     };
     window.addEventListener('wellora:mealLogged', onLogged);
     return () => { window.removeEventListener('wellora:mealLogged', onLogged); clearTimeout(timer.current); };
@@ -63,9 +59,8 @@ export default function LogToast() {
             <span className="flex items-center justify-center w-6 h-6 rounded-full shrink-0" style={{ background: 'linear-gradient(160deg,#6ee7b7,#10b981)' }}>
               <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="#06281d" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.4 6.3l2.4 2.4 4.8-5.2" /></svg>
             </span>
-            <span className="text-[13px] font-medium truncate">{toast.gain?.thali ? 'Full Thali complete' : `Added to ${toast.slot}`}</span>
+            <span className="text-[13px] font-medium truncate">Added to {toast.slot}</span>
             {Number.isFinite(toast.kcal) && <span className="text-[12px] tabular-nums opacity-60 shrink-0">{Math.round(toast.kcal)} kcal</span>}
-            {toast.gain?.xp > 0 && !toast.undoIds && <span className="text-[12px] font-semibold tabular-nums shrink-0" style={{ color: light ? '#047857' : '#6ee7b7' }}>+{toast.gain.xp} XP</span>}
             {toast.undoIds && <button type="button" onClick={undo} className="pointer-events-auto shrink-0 -my-2 -mr-4 pl-1 pr-4 py-3 text-[13px] font-semibold cursor-pointer" style={{ color: light ? '#6d28d9' : '#c4b5fd' }}>Undo</button>}
           </motion.div>
         )}

@@ -30,7 +30,6 @@ import { scale100 } from '../utils/packMath';
 import PortionPicker, { LabelFacts } from './PortionPicker';
 import { logMealOffline } from '../utils/offlineStore';
 import { triggerHaptic } from '../utils/haptics';
-import { playClickSound, playCelebrationChime } from '../utils/audio';
 import { useBackClose } from '../utils/backStack';
 const confetti = () => {}; // celebration confetti disabled
 import { Capacitor } from '@capacitor/core';
@@ -283,7 +282,6 @@ export default function BarcodeScannerModal({ isOpen, onClose, onMealLogged }) {
           const code = String(barcodes?.[0]?.rawValue || '').trim();
           if (code) {
             triggerHaptic('success');
-            playClickSound();
             const fuzzy = repairedMatch(code);
             if (!fuzzy && !isProductBarcode(code)) {
               setErrorMessage('That code did not read cleanly. Hold the barcode steady and try again.');
@@ -316,7 +314,6 @@ export default function BarcodeScannerModal({ isOpen, onClose, onMealLogged }) {
           }
           if (res && res.barcode && !res.cancelled) {
             triggerHaptic('success');
-            playClickSound();
             const fuzzy = repairedMatch(res.barcode);
             if (!fuzzy && !isProductBarcode(String(res.barcode).trim())) {
               // Not a valid product barcode (misread or a QR code): tell the user and open the scanner again
@@ -464,7 +461,6 @@ export default function BarcodeScannerModal({ isOpen, onClose, onMealLogged }) {
     history.matchCount = 0;
 
     triggerHaptic('success');
-    playClickSound();
     await stopScanner();
 
     const targetCode = (fuzzy && fuzzy.originalBarcode) ? fuzzy.originalBarcode : clean;
@@ -540,7 +536,6 @@ export default function BarcodeScannerModal({ isOpen, onClose, onMealLogged }) {
 
       if (decodedText) {
         triggerHaptic('success');
-        playClickSound();
         const fuzzy = repairedMatch(decodedText);
         const targetCode = (fuzzy && fuzzy.originalBarcode) ? fuzzy.originalBarcode : decodedText;
         handleLookupCode(targetCode);
@@ -663,7 +658,6 @@ export default function BarcodeScannerModal({ isOpen, onClose, onMealLogged }) {
     });
 
     triggerHaptic('success');
-    playCelebrationChime();
     confetti({
       particleCount: 45,
       spread: 75,

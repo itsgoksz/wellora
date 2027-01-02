@@ -77,6 +77,9 @@ export const GOAL_TYPES = [
   { key: 'gain_weight', label: 'Gain Weight', sub: 'Bigger surplus to add healthy weight' },
 ];
 
+/** Slowest and fastest weekly change (kg) someone can choose by hand. */
+export const PACE_RANGE = { lose_fat: [0.1, 1.5], build_muscle: [0.05, 0.4], gain_weight: [0.1, 1.0] };
+
 export function getPacesForGoal(goalType) {
   if (goalType === 'lose_fat') return WEIGHT_LOSS_PACES;
   if (goalType === 'build_muscle') return MUSCLE_GAIN_PACES;
@@ -100,8 +103,48 @@ export const DEFAULT_WEIGHT_PROFILE = {
   goalType: 'lose_fat', // 'lose_fat' | 'maintain' | 'build_muscle' | 'gain_weight'
   dietPreference: 'veg', // 'veg' | 'eggetarian' | 'non_veg' | 'vegan' | 'jain'
   maintenanceOffsetKcal: 0,
+  climate: 'warm', // 'cool' | 'warm' | 'hot'
+  lifeStage: null, // see LIFE_STAGES
+  waterGoalMl: null, // the user's own goal; null follows the calculated one
   isInitialized: false,
 };
+
+/** How warm a normal day is, air conditioning included. tempC and humidity feed the water estimate. */
+export const CLIMATES = [
+  { key: 'cool', label: 'Cool', desc: 'Hill weather, winter, or air conditioned most of the day', tempC: 20, humidity: 50 },
+  { key: 'warm', label: 'Warm', desc: 'Most Indian cities, with a fan and some time outside', tempC: 28, humidity: 65 },
+  { key: 'hot', label: 'Hot or very humid', desc: 'Summer heat, the coast, or work outdoors', tempC: 34, humidity: 70 },
+];
+
+/** Extra needs from ICMR-NIN 2020: energy (kcal) and protein (g) a day. Water: EFSA 2010 (ml a day). */
+export const LIFE_STAGES = [
+  { key: 'none', label: 'No', desc: 'Neither right now' },
+  { key: 'pregnant', label: 'Pregnant', desc: 'More food, protein and water', kcal: 350, proteinG: 22, waterMl: 300 },
+  { key: 'nursing_early', label: 'Breastfeeding, first 6 months', desc: 'Making milk takes the most energy and water', kcal: 600, proteinG: 17, waterMl: 700 },
+  { key: 'nursing_later', label: 'Breastfeeding, after 6 months', desc: 'A little less than the early months', kcal: 520, proteinG: 13, waterMl: 700 },
+];
+
+export const MIN_HEALTHY_BMI = 18.5;
+/** The lowest weight (kg, rounded up to 0.5) in the healthy range for a height. */
+export const lowestHealthyWeight = (heightCm) => Math.ceil(MIN_HEALTHY_BMI * (Number(heightCm) / 100) ** 2 * 2) / 2;
+
+const WATER_PAL = { sedentary: 1.4, light: 1.5, moderate: 1.65, active: 1.8, extra_active: 2.0 };
+
+/**
+ * Water to drink in a day, in ml.
+ * Water turnover comes from the equation in Yamada et al., Science 2022 (5,604 people, measured with isotopes):
+ * activity, weight, sex, age, humidity and temperature, for a middle-income country at sea level.
+ * About 85% of turnover is taken in, and roughly 30% of that is already in food (surveys say 20-50%), so the rest is
+ * for drinking. People differ by more than any formula can see, so this is a starting point, kept within 1.5-4.5 litres.
+ */
+export function dailyWaterMl({ isMale, age, weightKg, activityLevel, climate, lifeStage }) {
+  const c = CLIMATES.find((x) => x.key === climate) || CLIMATES[1];
+  const turnover = 1076 * (WATER_PAL[activityLevel] || WATER_PAL.moderate) + 14.34 * weightKg + (isMale ? 374.9 : 0)
+    + 5.823 * c.humidity + (activityLevel === 'extra_active' ? 1070 : 0) + 104.6
+    - 0.3529 * age * age + 24.78 * age + 1.865 * c.tempC * c.tempC - 19.66 * c.tempC - 713.1;
+  const extra = LIFE_STAGES.find((x) => x.key === lifeStage)?.waterMl || 0;
+  return clamp(Math.round((turnover * 0.85 * 0.7 + extra) / 50) * 50, 1500, 4500);
+}
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const KCAL_PER_KG = 7700;
@@ -131,6 +174,9 @@ export function calculateWeightLossPlan({
   leanMassKg = null,
   maintenanceOffsetKcal = 0,
   targetBodyFatPct = null,
+  climate = 'warm',
+  lifeStage = null,
+  waterGoalMl = null,
 }) {
   const isMale = String(gender).toLowerCase() === 'male';
   const ageVal = clamp(Number(age) || 28, 16, 100);
@@ -145,9 +191,14 @@ export function calculateWeightLossPlan({
   // ── Goal, validated against the person's own numbers ──
   const requestedGoal = ['lose_fat', 'maintain', 'build_muscle', 'gain_weight'].includes(goalType) ? goalType : 'lose_fat';
   let goal = requestedGoal;
-  if (goal === 'lose_fat' && bmi < 18.5) {
+  if (goal === 'lose_fat' && bmi < MIN_HEALTHY_BMI) {
     goal = 'maintain';
     warnings.push('Your BMI is already in the underweight range, so we set a maintenance plan instead of fat loss.');
+  }
+  const stage = isMale ? null : LIFE_STAGES.find((x) => x.key === lifeStage && x.kcal) || null;
+  if (stage) {
+    if (goal === 'lose_fat') warnings.push(`Your plan holds your weight for now and adds the extra food you need while ${stage.key === 'pregnant' ? 'pregnant' : 'breastfeeding'}. Please check it with your doctor.`);
+    goal = 'maintain';
   }
   if (ageVal < 18 && goal !== 'maintain') warnings.push('You are still growing, so these targets are only a rough guide. Please check any weight change plan with a doctor or dietitian.');
   if (goal === 'lose_fat' && targetVal >= weightVal - 0.2) warnings.push('Your target weight is not below your current weight. Check your target or pick a different goal.');
@@ -170,7 +221,7 @@ export function calculateWeightLossPlan({
     : isMale ? 10 * weightVal + 6.25 * heightVal - 5 * ageVal + 5 : 10 * weightVal + 6.25 * heightVal - 5 * ageVal - 161;
   const actObj = ACTIVITY_LEVELS.find((a) => a.key === activityLevel) || ACTIVITY_LEVELS[2];
   const offset = clamp(Math.round(Number(maintenanceOffsetKcal) || 0), -150, 250);
-  const tdee = bmr * actObj.multiplier + offset;
+  const tdee = bmr * actObj.multiplier + offset + (stage?.kcal || 0);
 
   // ── 2. Daily calorie target for the goal ──
   let pace = goal === 'maintain' ? 0 : clamp(Number(weeklyPaceKg) || defaultPaceForGoal(goal), 0.1, 1.5);
@@ -232,6 +283,7 @@ export function calculateWeightLossPlan({
   if (ageVal >= 60) perKg += 0.2;            // older adults need more to hold muscle
   if (dietPreference === 'vegan') perKg *= 1.1; // plant protein is slightly less digestible
   let proteinG = Math.round(perKg * proteinBasisKg);
+  if (stage) proteinG = Math.max(proteinG, Math.round(0.83 * weightVal + stage.proteinG)); // ICMR-NIN 2020
   const proteinCap = Math.floor((dailyCalorieTarget * 0.35) / 4);
   const proteinMin = Math.round(Math.min(0.8 * weightVal, proteinCap));
   proteinG = clamp(proteinG, proteinMin, proteinCap);
@@ -264,7 +316,9 @@ export function calculateWeightLossPlan({
   const fibreG = clamp(Math.round((dailyCalorieTarget / 1000) * 14), isMale ? 30 : 25, 45);
 
   // ── 7. Hydration ──
-  const waterTargetMl = Math.round((weightVal * 35) / 50) * 50;
+  const waterSuggestedMl = dailyWaterMl({ isMale, age: ageVal, weightKg: weightVal, activityLevel: actObj.key, climate, lifeStage: stage?.key });
+  const ownWater = Number(waterGoalMl) || 0; // someone's own goal, for example a limit from their doctor
+  const waterTargetMl = ownWater >= 500 ? clamp(Math.round(ownWater), 500, 6000) : waterSuggestedMl;
 
   // ── 8. Timeline ──
   const kgToLose = Math.max(0, Math.round((weightVal - targetVal) * 10) / 10);
@@ -331,6 +385,8 @@ export function calculateWeightLossPlan({
       calibrationKcal: offset,
     },
     waterTargetMl,
+    waterSuggestedMl,
+    lifeStage: stage?.key || null,
     progress: {
       currentWeightKg: weightVal,
       targetWeightKg: targetVal,
@@ -358,6 +414,19 @@ export function activeBurnCredit(plan, activeKcal) {
 }
 
 /**
+ * Food against everything the body has burned: keeping itself running plus moving about.
+ * Resting burn builds up through the day, so at noon only half of it counts. `now` is null for a day that is over.
+ * `bmr` comes from the plan, which uses the lean mass a smart scale measured when there is one.
+ */
+export function energyBalance({ food, active, bmr, now = null }) {
+  const gone = now ? (now.getHours() * 60 + now.getMinutes()) / 1440 : 1;
+  const rest = Math.round((Number(bmr) || 0) * gone);
+  const moved = Math.round(Math.max(0, Number(active) || 0));
+  const eaten = Math.round(Number(food) || 0);
+  return { food: eaten, rest, active: moved, burned: rest + moved, net: eaten - rest - moved };
+}
+
+/**
  * Load user's saved weight loss profile from local storage (100% offline)
  */
 export function getSavedWeightProfile() {
@@ -376,6 +445,15 @@ export function getSavedWeightProfile() {
   return { ...DEFAULT_WEIGHT_PROFILE, plan: defaultPlan, isInitialized: false };
 }
 
+// Parts of the profile that have no column in the cloud table and travel together instead
+const BODY_FIELDS = ['bodyFatPct', 'leanMassKg', 'maintenanceOffsetKcal', 'climate', 'lifeStage', 'waterGoalMl'];
+export const bodyMetricsOf = (p, at = p.bodyMetricsAt) => ({
+  bodyFatPct: p.bodyFatPct ?? null, leanMassKg: p.leanMassKg ?? null, maintenanceOffsetKcal: p.maintenanceOffsetKcal ?? 0,
+  climate: p.climate || 'warm', lifeStage: p.lifeStage ?? null, waterGoalMl: p.waterGoalMl ?? null,
+  calibratedAt: p.calibratedAt || null, at,
+});
+export const hasBodyMetrics = (p) => Boolean(p.bodyFatPct || p.leanMassKg || p.maintenanceOffsetKcal || p.lifeStage || p.waterGoalMl || (p.climate && p.climate !== 'warm'));
+
 /**
  * Save user's weight loss profile locally & queue for server sync
  */
@@ -391,8 +469,7 @@ export function saveWeightProfile(profileUpdates) {
 
     // Body fat, lean mass and the calibrated maintenance offset change the calorie budget but are not columns in the
     // cloud profile table, so they travel separately (stamped, so the newest device wins).
-    const BODY = ['bodyFatPct', 'leanMassKg', 'maintenanceOffsetKcal'];
-    const bodyChanged = BODY.some((k) => (updated[k] ?? null) !== (current[k] ?? null));
+    const bodyChanged = BODY_FIELDS.some((k) => (updated[k] ?? null) !== (current[k] ?? null));
     if (bodyChanged && !profileUpdates.bodyMetricsAt) updated.bodyMetricsAt = new Date().toISOString();
 
     const plan = calculateWeightLossPlan(updated);
@@ -400,7 +477,7 @@ export function saveWeightProfile(profileUpdates) {
 
     localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(updated));
     if (bodyChanged && !profileUpdates.bodyMetricsAt) {
-      syncBodyMetricsToSupabase({ bodyFatPct: updated.bodyFatPct ?? null, leanMassKg: updated.leanMassKg ?? null, maintenanceOffsetKcal: updated.maintenanceOffsetKcal ?? 0, calibratedAt: updated.calibratedAt || null, at: updated.bodyMetricsAt }).catch(() => {});
+      syncBodyMetricsToSupabase(bodyMetricsOf(updated)).catch(() => {});
     }
 
     // Cloud sync to Supabase

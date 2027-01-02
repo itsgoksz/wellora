@@ -11,7 +11,6 @@ import WeightLossJourneyCard from '../components/WeightLossJourneyCard';
 import WeightLossModal from '../components/WeightLossModal';
 import { getSavedWeightProfile, activeBurnCredit } from '../utils/weightLossEngine';
 import { triggerHaptic } from '../utils/haptics';
-import { playClickSound } from '../utils/audio';
 import { scaleMealQuantity, mealQuantity } from '../utils/mealEdit';
 import { isDeleted } from '../utils/tombstones';
 import { getOfflineMeals, getOfflineWater, deleteOfflineMeal, setOfflineMealQuantity, logMealOffline, mergeRemoteMeals, mergeRemoteWater } from '../utils/offlineStore';
@@ -97,7 +96,7 @@ function SegmentPicker() {
             <button
               key={seg.key}
               type="button"
-              onClick={() => { triggerHaptic('light'); playClickSound(); setSegment(seg.key); }}
+              onClick={() => { triggerHaptic('light'); setSegment(seg.key); }}
               className={`relative h-10 text-[13.5px] tracking-[0.01em] transition-colors cursor-pointer flex items-center justify-center rounded-2xl active:scale-95 ${isCurrent ? (light ? 'text-[#1b1630] font-semibold' : 'text-white font-semibold') : (light ? 'text-[#6b6578] font-medium' : 'text-zinc-500 hover:text-zinc-300 font-medium')}`}
             >
               {isCurrent && (
@@ -590,7 +589,7 @@ export default function Dashboard() {
                       <UtensilsCrossed className="text-violet-200/80" size={19} strokeWidth={1.7} />
                     </div>
                   </div>
-                  <h3 className="font-display text-lg font-medium mb-1.5 tracking-tight" style={{ background: 'linear-gradient(180deg,#fff,#cfc8e6)', WebkitBackgroundClip: 'text', color: 'transparent' }}>
+                  <h3 className="font-display text-lg font-medium mb-1.5 tracking-tight text-white">
                     {isSelectedToday ? "No meals logged yet today" : "No entries on this day"}
                   </h3>
                   <p className="text-zinc-400 text-xs max-w-[17rem] mx-auto font-light leading-relaxed">

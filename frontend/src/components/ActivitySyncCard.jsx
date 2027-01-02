@@ -5,6 +5,7 @@ import { useAppleHealth } from '../utils/useAppleHealth';
 import { resolveDevice, SUPPORTED_LABELS } from '../utils/wearableBrands';
 import { usePhonePedometer } from '../utils/phonePedometer';
 import { localFetch, nativeWellora } from '../utils/api';
+import { energyBalance, getSavedWeightProfile } from '../utils/weightLossEngine';
 
 const GENERIC_NAMES = /^(apple health|health connect|health|this phone)$/i;
 
@@ -180,9 +181,9 @@ export default function ActivitySyncCard({ dashboardData, onSyncUpdate, selected
         </button>
       )}
 
-      <div className={`mt-5 grid gap-3 ${phoneMode ? 'grid-cols-2' : 'grid-cols-1'}`}>
+      <div className="mt-5 grid gap-3">
+        <BalanceTile food={dashboardData?.total_calories || 0} active={activeKcal} isToday={isToday} />
         {phoneMode && <DistanceTile km={metrics.distance_km || 0} />}
-        <BalanceTile food={dashboardData?.total_calories || 0} burn={activeKcal} distance={phoneMode ? 0 : metrics.distance_km} wide={!phoneMode} />
       </div>
 
       {phoneMode && (
@@ -334,33 +335,45 @@ function DistanceTile({ km }) {
   );
 }
 
-function BalanceTile({ food, burn, distance, wide = true }) {
-  const has = food > 0 && burn > 0;
-  const net = Math.max(0, food - burn);
-  const tot = Math.max(food, burn, 1);
-  const row = (label, v, grad) => (
-    <div className="flex items-center gap-2"><span className="w-8 text-[9.5px] text-zinc-500">{label}</span><div className="flex-1 h-[4px] rounded-full bg-white/[0.07]"><div className="h-full rounded-full" style={{ width: `${(v / tot) * 100}%`, background: grad }} /></div><span className="w-8 text-right text-[10px] tabular-nums text-zinc-400">{Math.round(v)}</span></div>
+/** Food against resting burn and movement, for the day so far. */
+function BalanceTile({ food, active, isToday }) {
+  const [profile, setProfile] = useState(getSavedWeightProfile);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const again = () => { setProfile(getSavedWeightProfile()); setNow(new Date()); };
+    window.addEventListener('wellora:profileUpdated', again);
+    const timer = setInterval(() => setNow(new Date()), 5 * 60 * 1000);
+    return () => { window.removeEventListener('wellora:profileUpdated', again); clearInterval(timer); };
+  }, []);
+  const ready = profile.isInitialized && profile.plan?.bmr > 0;
+  const b = energyBalance({ food, active, bmr: profile.plan?.bmr, now: isToday ? now : null });
+  const most = Math.max(b.food, b.burned, 1);
+  const n = (v) => v.toLocaleString('en-US');
+  const row = (label, value, parts) => (
+    <div>
+      <p className="flex items-baseline justify-between text-[11.5px]"><span className="text-zinc-400">{label}</span><span className="tabular-nums text-zinc-200">{n(value)}</span></p>
+      <div className="mt-1 h-[5px] flex gap-[2px] rounded-full bg-white/[0.07] overflow-hidden">{parts.map(([v, c]) => v > 0 && <span key={c} className="h-full" style={{ width: `${(v / most) * 100}%`, background: c }} />)}</div>
+    </div>
   );
-  const plus = <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h16M12 4v16" /></svg>;
-  if (has) {
-    return (
-      <div className={`rounded-[18px] px-3.5 py-2.5 ${wide ? 'flex items-center gap-4' : ''}`} style={TILE}>
-        <div className="shrink-0">
-          <span className="flex items-center gap-1 text-[10.5px] font-medium text-zinc-400">{plus}Net energy</span>
-          <p className="mt-1 font-display text-[22px] font-semibold text-white tabular-nums leading-none">{net.toLocaleString('en-US')}<span className="ml-1 text-[10.5px] font-normal text-zinc-500">kcal</span></p>
-        </div>
-        <div className={`flex-1 min-w-0 space-y-1.5 ${wide ? '' : 'mt-2.5'}`}>
-          {row('Food', food, 'linear-gradient(90deg,#6ee7b7,#10b981)')}
-          {row('Burn', burn, 'linear-gradient(90deg,rgba(255,255,255,0.35),rgba(255,255,255,0.6))')}
-        </div>
-      </div>
-    );
-  }
+  const dot = (c, label, v) => <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full" style={{ background: c }} />{label} <span className="tabular-nums text-zinc-300">{n(v)}</span></span>;
   return (
-    <div className="rounded-[18px] px-3.5 py-3" style={TILE}>
-      <span className="flex items-center gap-1 text-[10.5px] font-medium text-zinc-400">{plus}{distance ? 'Distance' : 'Net energy'}</span>
-      <p className="mt-1.5 font-display text-[22px] font-semibold text-white tabular-nums leading-none">{distance || '--'}<span className="ml-1 text-[10.5px] font-normal text-zinc-500">{distance ? 'km' : ''}</span></p>
-      <p className="mt-2 text-[10.5px] text-zinc-500">Log a meal to see your net energy.</p>
+    <div className="rounded-[20px] px-4 py-3.5" style={TILE}>
+      <p className="text-[11.5px] font-medium text-zinc-400">{isToday ? 'Net energy so far' : 'Net energy'}</p>
+      {!ready || !(food > 0) ? (
+        <p className="mt-1.5 text-[12.5px] leading-snug text-zinc-400">{ready ? 'Log a meal to see what you ate against what you burned.' : 'Set up your plan to see what you ate against what you burned.'}</p>
+      ) : (
+        <>
+          <p className="mt-1 flex items-baseline gap-2">
+            <span className="font-display text-[26px] leading-none font-semibold text-white tabular-nums">{b.net < 0 ? '−' : b.net > 0 ? '+' : ''}{n(Math.abs(b.net))}<span className="ml-1 text-[11px] font-normal text-zinc-500">kcal</span></span>
+            <span className="text-[12px] text-zinc-400">{b.net === 0 ? 'even' : b.net < 0 ? 'less than you burned' : 'more than you burned'}</span>
+          </p>
+          <div className="mt-3 space-y-2.5">
+            {row('Food', b.food, [[b.food, '#34d399']])}
+            {row('Burned', b.burned, [[b.rest, '#8b5cf6'], [b.active, '#f59e0b']])}
+          </div>
+          <p className="mt-2.5 flex gap-4 text-[11px] text-zinc-500">{dot('#8b5cf6', 'At rest', b.rest)}{dot('#f59e0b', 'Active', b.active)}</p>
+        </>
+      )}
     </div>
   );
 }

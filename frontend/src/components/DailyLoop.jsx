@@ -7,6 +7,7 @@ import { getLocalTodayDate, getOfflineMeals } from '../utils/offlineStore';
 import { slotFromLink } from '../utils/dailyLoop';
 import { slotOf } from '../utils/mealSlots';
 import { logUsual, refreshMealsWidget, refreshReminders } from '../utils/retention';
+import { refreshGymReminders } from '../utils/gymReminders';
 import { track } from '../utils/telemetry';
 
 /** Keeps reminders and the widget in step with the log, and opens the right place when one of them is tapped. */
@@ -20,7 +21,7 @@ export default function DailyLoop() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return undefined;
     let timer;
-    const refresh = () => { clearTimeout(timer); refreshReminders().catch(() => {}); refreshMealsWidget().catch(() => {}); };
+    const refresh = () => { clearTimeout(timer); refreshReminders().catch(() => {}); refreshMealsWidget().catch(() => {}); refreshGymReminders().catch(() => {}); };
     const later = () => { clearTimeout(timer); timer = setTimeout(refresh, 400); }; // a sync fires many updates in a row
     const onVisibility = () => refresh(); // leaving: plan before the app is suspended. Coming back: it may be a new day.
     refresh();
@@ -55,7 +56,8 @@ export default function DailyLoop() {
 
     keep(import('@capacitor/local-notifications').then(({ LocalNotifications }) =>
       LocalNotifications.addListener('localNotificationActionPerformed', async ({ actionId, notification }) => {
-        const { slot, date, usual } = notification?.extra || {};
+        const { slot, date, usual, open } = notification?.extra || {};
+        if (open === 'gym') { navigate('/arena'); return; }
         if (!slot || !date) { navigate('/dashboard'); return; }
         track('reminder_opened', { action: actionId });
         useStore.getState().setSelectedDate(date); // last night's reminder tapped this morning still belongs to last night

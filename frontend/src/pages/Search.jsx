@@ -19,7 +19,6 @@ import {
 import { localFetch } from '../utils/api';
 import { triggerHaptic } from '../utils/haptics';
 import { hasEstimatedFibre, FIBRE_ESTIMATE_TEXT } from '../utils/fibreNote';
-import { playClickSound, playCelebrationChime } from '../utils/audio';
 import { useVoiceInput } from '../utils/useVoiceInput';
 import { searchOfflineFoods } from '../utils/offlineNlu';
 import { searchFoodsUnified, rememberFood } from '../utils/foodSearch';
@@ -85,7 +84,6 @@ export default function Search() {
   };
   const handlePickOrderScreenshot = async () => {
     triggerHaptic('light');
-    playClickSound();
     if (!orderGuideSeen()) { setShowGuide(true); return; }
     await pickThenCrop();
   };
@@ -182,7 +180,6 @@ export default function Search() {
 
   const handleSelectFood = (item) => {
     triggerHaptic('light');
-    playClickSound();
     rememberFood(item);
     setSelectedFood(item);
     const start = startSheet(item);
@@ -219,7 +216,6 @@ export default function Search() {
     });
 
     triggerHaptic('success');
-    playCelebrationChime();
     confetti({
       particleCount: 40,
       spread: 70,
@@ -257,7 +253,6 @@ export default function Search() {
     });
 
     triggerHaptic('success');
-    playCelebrationChime();
     confetti({
       particleCount: 40,
       spread: 70,
@@ -301,7 +296,6 @@ export default function Search() {
           setNluFeedback({ type: 'warning', message: data.reply });
         } else {
           triggerHaptic('success');
-          playCelebrationChime();
           confetti({
             particleCount: 35,
             spread: 60,
@@ -322,7 +316,6 @@ export default function Search() {
   const handleCloseSearch = () => {
     if (isClosing) return;
     triggerHaptic('light');
-    playClickSound();
     setIsClosing(true);
     setTimeout(() => {
       navigate('/dashboard');
@@ -409,7 +402,7 @@ export default function Search() {
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() => { triggerHaptic('light'); playClickSound(); setShowBarcodeScanner(true); }}
+                onClick={() => { triggerHaptic('light'); setShowBarcodeScanner(true); }}
                 className="h-12 rounded-2xl text-[13.5px] font-semibold text-white flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.97] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/30"
               >
                 <ScanBarcode size={18} strokeWidth={2} className="text-white/90" />
@@ -428,7 +421,7 @@ export default function Search() {
             {isStreetFood && (
               <button
                 type="button"
-                onClick={() => { triggerHaptic('light'); playClickSound(); setShowCompass(true); }}
+                onClick={() => { triggerHaptic('light'); setShowCompass(true); }}
                 className="w-full h-10 rounded-2xl bg-amber-500/10 hover:bg-amber-500/15 border border-amber-400/25 text-amber-100 text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98]"
               >
                 <Sparkles size={14} className="text-amber-300" />
@@ -442,7 +435,7 @@ export default function Search() {
       {/* ── MEAL TYPE SELECTOR ── */}
       <div className="space-y-2">
         <span className="text-[11px] text-zinc-500 font-semibold uppercase tracking-[0.14em] px-1">Log for</span>
-        <MealSlotPicker value={mealType} onChange={(k) => { playClickSound(); setMealType(k); }} />
+        <MealSlotPicker value={mealType} onChange={(k) => { setMealType(k); }} />
       </div>
 
       {/* ── TAB 1: FOOD DATABASE SEARCH ── */}
@@ -573,7 +566,6 @@ export default function Search() {
                             type="button"
                             onClick={() => {
                               triggerHaptic('light');
-                              playClickSound();
                               pickUnit(u.key);
                             }}
                             className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer select-none active:scale-95 ${
@@ -608,7 +600,6 @@ export default function Search() {
                               type="button"
                               onClick={() => {
                                 triggerHaptic('light');
-                                playClickSound();
                                 setCookingStyle(style.key);
                               }}
                               className={`py-2 px-2 rounded-xl text-center text-[12px] font-medium transition-all cursor-pointer select-none ${

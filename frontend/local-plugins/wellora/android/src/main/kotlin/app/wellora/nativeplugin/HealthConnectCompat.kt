@@ -7,9 +7,11 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.LeanBodyMassRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
@@ -39,6 +41,8 @@ object HealthConnectCompat {
         HealthPermission.getReadPermission(RestingHeartRateRecord::class),
         HealthPermission.getReadPermission(SleepSessionRecord::class),
         HealthPermission.getReadPermission(WeightRecord::class),
+        HealthPermission.getReadPermission(BodyFatRecord::class),
+        HealthPermission.getReadPermission(LeanBodyMassRecord::class),
         HealthPermission.getReadPermission(ExerciseSessionRecord::class),
         HealthPermission.getReadPermission(HeartRateRecord::class),
     )
@@ -138,6 +142,17 @@ object HealthConnectCompat {
                 out.put("weight_source", "Health Connect")
             }
         } catch (e: Exception) { /* no weight permission */ }
+
+        // Body composition from a smart scale's app, same 30 days
+        val month = Instant.now().let { TimeRangeFilter.between(it.minusSeconds(30L * 86400), it) }
+        try {
+            runBlocking { client.readRecords(ReadRecordsRequest(BodyFatRecord::class, month)).records }.maxByOrNull { it.time }
+                ?.percentage?.value?.takeIf { it > 0 }?.let { out.put("body_fat_pct", Math.round(it * 10.0) / 10.0) }
+        } catch (e: Exception) { /* no body fat permission */ }
+        try {
+            runBlocking { client.readRecords(ReadRecordsRequest(LeanBodyMassRecord::class, month)).records }.maxByOrNull { it.time }
+                ?.mass?.inKilograms?.takeIf { it > 0 }?.let { out.put("lean_mass_kg", Math.round(it * 10.0) / 10.0) }
+        } catch (e: Exception) { /* no lean mass permission */ }
 
         // Exercise sessions (Hevy, Fitbit, Samsung Health...), newest first, in the iOS workout shape
         try {

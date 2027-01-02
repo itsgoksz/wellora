@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { triggerHaptic } from './haptics';
-import { playClickSound } from './audio';
 
 /**
  * On-Device Speech-to-Text using Web Speech API (Safari / iOS / Chrome / Android)
@@ -34,7 +33,6 @@ export function useVoiceInput({ onFinalResult, onInterimResult } = {}) {
       recognition.onstart = () => {
         setIsListening(true);
         triggerHaptic('medium');
-        playClickSound();
       };
 
       recognition.onresult = (event) => {

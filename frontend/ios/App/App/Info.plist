@@ -72,7 +72,7 @@
 		<true/>
 	</dict>
 	<key>NSMotionUsageDescription</key>
-	<string>Wellora uses motion to tilt the figure and the water glass as you move your phone, and to show when you are walking.</string>
+	<string>Wellora uses motion to count your steps on a walk.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Wellora reads your steps, distance, active calories, heart rate, sleep, workouts, weight, body measurements and logged nutrition from Apple Health to show your day and work out your calorie balance.</string>
 	<key>NSHealthUpdateUsageDescription</key>

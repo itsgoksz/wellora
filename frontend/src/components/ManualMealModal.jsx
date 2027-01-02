@@ -15,7 +15,6 @@ import {
 import { localFetch } from '../utils/api';
 import { triggerHaptic } from '../utils/haptics';
 import { hasEstimatedFibre, FIBRE_ESTIMATE_TEXT } from '../utils/fibreNote';
-import { playClickSound, playCelebrationChime } from '../utils/audio';
 import { useVoiceInput } from '../utils/useVoiceInput';
 import { searchOfflineFoods } from '../utils/offlineNlu';
 import { missedKey, recordMissedSearch } from '../utils/missedSearches';
@@ -191,7 +190,6 @@ export default function ManualMealModal({
           setNluFeedback({ type: 'warning', message: data.reply });
         } else {
           triggerHaptic('success');
-          playCelebrationChime();
           confetti({
             particleCount: 35,
             spread: 60,
@@ -212,7 +210,6 @@ export default function ManualMealModal({
 
   const handleSelectFood = (item) => {
     triggerHaptic('light');
-    playClickSound();
     rememberFood(item);
     setSelectedFood(item);
     const start = startSheet(item);
@@ -250,7 +247,6 @@ export default function ManualMealModal({
         dateStr: selectedDate
       });
       triggerHaptic('success');
-      playCelebrationChime();
       confetti({
         particleCount: 35,
         spread: 60,
@@ -285,7 +281,6 @@ export default function ManualMealModal({
 
       if (res.ok) {
         triggerHaptic('success');
-        playCelebrationChime();
         confetti({
           particleCount: 35,
           spread: 60,
@@ -313,7 +308,6 @@ export default function ManualMealModal({
     });
 
     triggerHaptic('success');
-    playCelebrationChime();
     confetti({
       particleCount: 35,
       spread: 60,
@@ -353,7 +347,6 @@ export default function ManualMealModal({
 
       if (res.ok) {
         triggerHaptic('success');
-        playCelebrationChime();
         if (onMealLogged) onMealLogged();
         onClose();
         return;
@@ -374,7 +367,6 @@ export default function ManualMealModal({
     });
 
     triggerHaptic('success');
-    playCelebrationChime();
     if (onMealLogged) onMealLogged();
     onClose();
     setIsSubmitting(false);
@@ -437,7 +429,6 @@ export default function ManualMealModal({
                   type="button"
                   onClick={() => {
                     triggerHaptic('light');
-                    playClickSound();
                     setActiveTab('search');
                   }}
                   className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
@@ -454,7 +445,6 @@ export default function ManualMealModal({
                   type="button"
                   onClick={() => {
                     triggerHaptic('light');
-                    playClickSound();
                     setActiveTab('custom');
                   }}
                   className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
@@ -471,7 +461,6 @@ export default function ManualMealModal({
                   type="button"
                   onClick={() => {
                     triggerHaptic('light');
-                    playClickSound();
                     setActiveTab('ai_pro');
                   }}
                   className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
@@ -510,7 +499,6 @@ export default function ManualMealModal({
                   type="button"
                   onClick={() => {
                     triggerHaptic('light');
-                    playClickSound();
                     setShowBarcode(true);
                   }}
                   className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-cyan-500/10 via-teal-500/10 to-emerald-500/10 border border-cyan-500/20 text-cyan-300 text-xs font-semibold flex items-center justify-between hover:from-cyan-500/20 hover:to-teal-500/20 transition-all cursor-pointer active:scale-[0.99]"
@@ -550,7 +538,6 @@ export default function ManualMealModal({
                       type="button"
                       onClick={() => {
                         triggerHaptic('light');
-                        playClickSound();
                         setShowBarcode(true);
                       }}
                       className="text-zinc-400 hover:text-cyan-300 p-1.5 rounded-lg hover:bg-white/[0.05] cursor-pointer transition-colors"
@@ -849,7 +836,6 @@ export default function ManualMealModal({
                             type="button"
                             onClick={() => {
                               triggerHaptic('light');
-                              playClickSound();
                               pickUnit(u.key);
                             }}
                             className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer select-none active:scale-95 ${
@@ -884,7 +870,6 @@ export default function ManualMealModal({
                               type="button"
                               onClick={() => {
                                 triggerHaptic('light');
-                                playClickSound();
                                 setCookingStyle(style.key);
                               }}
                               className={`py-2 px-2 rounded-xl text-center text-[12px] font-medium transition-all cursor-pointer select-none ${

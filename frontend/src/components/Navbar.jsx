@@ -54,7 +54,7 @@ export default function Navbar() {
         style={{ paddingTop: 'calc(var(--sai-top) + 8px)' }}
       >
         <div className="glass-panel rounded-full px-3.5 md:px-6 py-2 md:py-2.5 flex items-center justify-between w-full max-w-lg md:max-w-none md:justify-center gap-2 sm:gap-6 md:gap-10 pointer-events-auto shadow-xl">
-          <Link to="/" className="flex items-center gap-1.5 md:gap-2 group shrink-0">
+          <Link to="/dashboard" className="flex items-center gap-1.5 md:gap-2 group shrink-0">
             <div className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-gradient-to-tr from-purple-500 to-indigo-500 group-hover:scale-110 transition-transform duration-500"
               style={{ boxShadow: 'var(--shadow-glow)' }}></div>
             <span className="font-display font-medium text-base md:text-lg tracking-wide transition-colors"
